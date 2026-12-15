@@ -150,6 +150,7 @@ import com.mochyy.mochymusic.constants.MediaSessionConstants.CommandToggleShuffl
 import com.mochyy.mochymusic.constants.MediaSessionConstants.CommandToggleStartRadio
 import com.mochyy.mochymusic.constants.OfflineModeKey
 import com.mochyy.mochymusic.constants.PauseListenHistoryKey
+import com.mochyy.mochymusic.constants.AutoDuckVolumeKey
 import com.mochyy.mochymusic.constants.MixWithOtherAppsKey
 import com.mochyy.mochymusic.constants.PauseOnMute
 import com.mochyy.mochymusic.constants.PersistentQueueKey
@@ -382,6 +383,8 @@ class MusicService :
     private var hasAudioFocus = false
     private var reentrantFocusGain = false
     private var mixWithOtherApps = false
+    // the "lower volume for other apps" switch in playback settings
+    private var autoDuck = true
     private var wasPlayingBeforeCall = false
     private val callWatcher by lazy { CallWatcher(this, ::onCallChanged) }
     private var wasPlayingBeforeVolumeMute = false
@@ -1475,6 +1478,17 @@ class MusicService :
             }
 
         dataStore.data
+            .map { it[AutoDuckVolumeKey] ?: true }
+            .distinctUntilChanged()
+            .collect(scope) { duck ->
+                autoDuck = duck
+                // switched off while a sound is playing over us: the song comes back to full volume right away
+                if (!duck && lastAudioFocusState == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK && player.isPlaying) {
+                    player.volume = if (isMuted.value) 0f else playerVolume.value
+                }
+            }
+
+        dataStore.data
             .map { it[MixWithOtherAppsKey] ?: false }
             .distinctUntilChanged()
             .collect(scope) { mix ->
@@ -1958,7 +1972,7 @@ class MusicService :
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
                 hasAudioFocus = false
                 wasPlayingBeforeAudioFocusLoss = player.isPlaying
-                if (player.isPlaying) {
+                if (player.isPlaying && autoDuck) {
                     player.volume = if (isMuted.value) 0f else (playerVolume.value * 0.2f)
                 }
                 lastAudioFocusState = focusChange
@@ -1992,7 +2006,7 @@ class MusicService :
     /** the volume the playing song should be at now: the user's, nothing while muted, a fifth while ducked */
     private fun targetVolume(): Float = when {
         isMuted.value -> 0f
-        !hasAudioFocus && lastAudioFocusState == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> playerVolume.value * 0.2f
+        autoDuck && !hasAudioFocus && lastAudioFocusState == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> playerVolume.value * 0.2f
         else -> playerVolume.value
     }
 
