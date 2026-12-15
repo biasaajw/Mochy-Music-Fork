@@ -13,6 +13,7 @@ import com.mochyy.mochymusic.constants.DeeplFormalityKey
 import com.mochyy.mochymusic.constants.LyricsRomanizeBelarusianKey
 import com.mochyy.mochymusic.constants.LyricsRomanizeBulgarianKey
 import com.mochyy.mochymusic.constants.LyricsRomanizeChineseKey
+import com.mochyy.mochymusic.constants.LyricsRomanizeArabicKey
 import com.mochyy.mochymusic.constants.LyricsRomanizeHindiKey
 import com.mochyy.mochymusic.constants.LyricsRomanizeJapaneseKey
 import com.mochyy.mochymusic.constants.LyricsRomanizeKoreanKey
@@ -189,6 +190,7 @@ private fun switchFor(body: String, script: LyricsUtils.Script): Preferences.Key
     LyricsUtils.Script.HANGUL -> LyricsRomanizeKoreanKey
     LyricsUtils.Script.HAN -> LyricsRomanizeChineseKey
     LyricsUtils.Script.DEVANAGARI -> LyricsRomanizeHindiKey
+    LyricsUtils.Script.ARABIC -> LyricsRomanizeArabicKey
     // the cyrillic languages share one alphabet, so the words tell them apart
     LyricsUtils.Script.CYRILLIC -> when {
         LyricsUtils.isUkrainian(body) -> LyricsRomanizeUkrainianKey
@@ -226,6 +228,7 @@ suspend fun readSong(
         script == LyricsUtils.Script.HANGUL -> LyricsUtils.romanizeKorean(text)
         script == LyricsUtils.Script.HAN -> LyricsUtils.romanizeChinese(text)
         script == LyricsUtils.Script.DEVANAGARI -> LyricsUtils.romanizeHindi(text)
+        script == LyricsUtils.Script.ARABIC -> LyricsUtils.romanizeArabic(text)
         script == LyricsUtils.Script.CYRILLIC -> LyricsUtils.romanizeCyrillic(text)
         else -> null
     }
@@ -290,6 +293,7 @@ val RomanizeLanguageKeys = listOf(
     LyricsRomanizeMacedonianKey,
     LyricsRomanizeHindiKey,
     LyricsRomanizePunjabiKey,
+    LyricsRomanizeArabicKey,
 )
 
 // a line as the settings want it drawn: the original with its readings, or the romanisation as the line with the original underneath

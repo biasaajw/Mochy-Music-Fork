@@ -1623,6 +1623,69 @@ object LyricsUtils {
         sb.toString()
     }
 
+    // arabic letters in latin letters; the three persian-only ones (p, ch, zh, g) ride along since the same script is used for them
+    private val ARABIC_LETTERS: Map<Char, String> = mapOf(
+        '\u0621' to "'", '\u0623' to "'", '\u0625' to "'", '\u0624' to "'", '\u0626' to "'",
+        '\u0628' to "b", '\u062A' to "t", '\u0629' to "h", '\u062B' to "th", '\u062C' to "j",
+        '\u062D' to "h", '\u062E' to "kh", '\u062F' to "d", '\u0630' to "dh", '\u0631' to "r",
+        '\u0632' to "z", '\u0633' to "s", '\u0634' to "sh", '\u0635' to "s", '\u0636' to "d",
+        '\u0637' to "t", '\u0638' to "z", '\u0639' to "'", '\u063A' to "gh", '\u0641' to "f",
+        '\u0642' to "q", '\u0643' to "k", '\u06A9' to "k", '\u0644' to "l", '\u0645' to "m",
+        '\u0646' to "n", '\u0647' to "h", '\u067E' to "p", '\u0686' to "ch", '\u0698' to "zh",
+        '\u06AF' to "g",
+    )
+
+    // the little marks over and under letters that say the short vowels, when a song's text has them
+    private val ARABIC_MARKS: Map<Char, String> = mapOf(
+        '\u064E' to "a", '\u064F' to "u", '\u0650' to "i",
+        '\u064B' to "an", '\u064C' to "un", '\u064D' to "in",
+        '\u0652' to "",
+    )
+
+    fun isArabic(text: String): Boolean = text.any { it in '\u0600'..'\u06FF' && it.isLetter() }
+
+    /**
+     * Arabic is normally written without its short vowels, so no tool can read it back exactly. This reads the
+     * long vowels and consonants, uses the marks when the text has them, and when it has none puts an "a"
+     * between two consonants so the line stays sayable. It's a reading aid, not a perfect transliteration.
+     */
+    suspend fun romanizeArabic(text: String): String = withContext(Dispatchers.Default) {
+        val hasMarks = text.any { it in '\u064B'..'\u0652' }
+        val longVowelLetters = "\u0627\u0622\u0648\u064A\u0649\u06CC"
+        val sb = StringBuilder(text.length * 2)
+        var lastLetter = ""
+        for (i in text.indices) {
+            val c = text[i]
+            val prev = if (i > 0) text[i - 1] else ' '
+            val next = if (i + 1 < text.length) text[i + 1] else ' '
+            val afterLetter = (prev.isLetter() && prev in '\u0600'..'\u06FF') || prev in '\u064B'..'\u0652'
+            val nextIsShortVowel = next in '\u064B'..'\u0650'
+            when {
+                c == '\u0640' -> Unit
+                c == '\u0651' -> sb.append(lastLetter)
+                c in ARABIC_MARKS -> sb.append(ARABIC_MARKS.getValue(c))
+                c == '\u0622' -> sb.append("aa")
+                c == '\u0627' || c == '\u0649' -> sb.append("a")
+                c == '\u0648' -> sb.append(if (!afterLetter || nextIsShortVowel) "w" else "u")
+                c == '\u064A' || c == '\u06CC' -> sb.append(if (!afterLetter || nextIsShortVowel) "y" else "i")
+                c in ARABIC_LETTERS -> {
+                    val letter = ARABIC_LETTERS.getValue(c)
+                    sb.append(letter)
+                    lastLetter = letter
+                    // no marks in the text: a short "a" keeps two consonants in a row from running together
+                    if (!hasMarks && next in '\u0600'..'\u06FF' && next.isLetter() && next !in longVowelLetters && next != '\u0640') {
+                        sb.append("a")
+                    }
+                }
+                c == '\u060C' -> sb.append(',')
+                c == '\u061F' -> sb.append('?')
+                c == '\u061B' -> sb.append(';')
+                else -> sb.append(c)
+            }
+        }
+        sb.toString()
+    }
+
     private fun isCyrillicVowel(char: Char): Boolean {
         return "АаЕеЄєИиІіЇїОоУуЮюЯяЫыЭэ".contains(char)
     }

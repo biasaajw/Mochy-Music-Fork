@@ -52,6 +52,8 @@
     <string name="playback_run_in_background">Let Mochy run in the background</string>
     <string name="playback_run_in_background_desc">Some phones stop the music when you swipe Mochy away. Tap to allow it</string>
     <string name="playback_mix_other_apps">Play alongside other apps</string>
+    <string name="playback_auto_duck">Lower volume for other apps</string>
+    <string name="playback_auto_duck_desc">Turns the song down while a notification or navigation voice speaks, then back up. Calls still pause it.</string>
     <string name="playback_resume_bluetooth">Resume on Bluetooth connection</string>
     <string name="playback_save_state">Save Player\'s last state</string>
     <string name="settings_albums_from_likes">Albums from liked songs</string>
