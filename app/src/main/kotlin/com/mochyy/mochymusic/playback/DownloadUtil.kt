@@ -24,6 +24,8 @@ import com.mochyy.mochymusic.backend.CatalogBackend
 import com.mochyy.mochymusic.constants.AudioQuality
 import com.mochyy.mochymusic.constants.DownloadQuality
 import com.mochyy.mochymusic.constants.DownloadQualityKey
+import com.mochyy.mochymusic.constants.DownloadWifiOnlyKey
+import androidx.media3.exoplayer.scheduler.Requirements
 import com.mochyy.mochymusic.constants.IpVersionKey
 import com.mochyy.mochymusic.constants.OfflineModeKey
 import com.mochyy.mochymusic.module.TrackQuery
@@ -259,6 +261,15 @@ constructor(
             Dispatchers.IO.asExecutor()
         ).apply {
             maxParallelDownloads = 3
+            // "download only on wi-fi": the manager holds downloads until an unmetered network is up, and carries on by itself when it is
+            scope.launch {
+                context.dataStore.data
+                    .map { it[DownloadWifiOnlyKey] ?: false }
+                    .distinctUntilChanged()
+                    .collect { wifiOnly ->
+                        requirements = Requirements(if (wifiOnly) Requirements.NETWORK_UNMETERED else Requirements.NETWORK)
+                    }
+            }
             addListener(
                 object : DownloadManager.Listener {
                     override fun onDownloadChanged(

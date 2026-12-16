@@ -150,6 +150,7 @@ import com.mochyy.mochymusic.constants.MediaSessionConstants.CommandToggleShuffl
 import com.mochyy.mochymusic.constants.MediaSessionConstants.CommandToggleStartRadio
 import com.mochyy.mochymusic.constants.OfflineModeKey
 import com.mochyy.mochymusic.constants.PauseListenHistoryKey
+import com.mochyy.mochymusic.constants.AutoDuckGentleKey
 import com.mochyy.mochymusic.constants.AutoDuckVolumeKey
 import com.mochyy.mochymusic.constants.MixWithOtherAppsKey
 import com.mochyy.mochymusic.constants.PauseOnMute
@@ -385,6 +386,8 @@ class MusicService :
     private var mixWithOtherApps = false
     // the "lower volume for other apps" switch in playback settings
     private var autoDuck = true
+    // how far the song is turned down while ducked: a fifth, or half with the gentle switch
+    private var duckFactor = 0.2f
     private var wasPlayingBeforeCall = false
     private val callWatcher by lazy { CallWatcher(this, ::onCallChanged) }
     private var wasPlayingBeforeVolumeMute = false
@@ -1489,6 +1492,11 @@ class MusicService :
             }
 
         dataStore.data
+            .map { if (it[AutoDuckGentleKey] == true) 0.5f else 0.2f }
+            .distinctUntilChanged()
+            .collect(scope) { duckFactor = it }
+
+        dataStore.data
             .map { it[MixWithOtherAppsKey] ?: false }
             .distinctUntilChanged()
             .collect(scope) { mix ->
@@ -1973,7 +1981,7 @@ class MusicService :
                 hasAudioFocus = false
                 wasPlayingBeforeAudioFocusLoss = player.isPlaying
                 if (player.isPlaying && autoDuck) {
-                    player.volume = if (isMuted.value) 0f else (playerVolume.value * 0.2f)
+                    player.volume = if (isMuted.value) 0f else (playerVolume.value * duckFactor)
                 }
                 lastAudioFocusState = focusChange
             }
@@ -2006,7 +2014,7 @@ class MusicService :
     /** the volume the playing song should be at now: the user's, nothing while muted, a fifth while ducked */
     private fun targetVolume(): Float = when {
         isMuted.value -> 0f
-        autoDuck && !hasAudioFocus && lastAudioFocusState == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> playerVolume.value * 0.2f
+        autoDuck && !hasAudioFocus && lastAudioFocusState == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> playerVolume.value * duckFactor
         else -> playerVolume.value
     }
 

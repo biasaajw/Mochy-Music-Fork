@@ -816,7 +816,7 @@ object LyricsUtils {
     }
 
     // writing systems we tell apart when deciding whether a provider gave the song or a translation of it
-    enum class Script { LATIN, HAN, KANA, HANGUL, CYRILLIC, ARABIC, DEVANAGARI, THAI, GREEK, HEBREW, UNKNOWN }
+    enum class Script { LATIN, HAN, KANA, HANGUL, CYRILLIC, ARABIC, DEVANAGARI, BENGALI, THAI, GREEK, HEBREW, UNKNOWN }
 
     private fun scriptOf(ch: Char): Script? {
         if (!ch.isLetter()) return null
@@ -827,6 +827,7 @@ object LyricsUtils {
             in 0x0590..0x05FF -> Script.HEBREW
             in 0x0600..0x06FF, in 0x0750..0x077F -> Script.ARABIC
             in 0x0900..0x097F -> Script.DEVANAGARI
+            in 0x0980..0x09FF -> Script.BENGALI
             in 0x0E00..0x0E7F -> Script.THAI
             in 0x3040..0x30FF -> Script.KANA
             in 0xAC00..0xD7AF, in 0x1100..0x11FF -> Script.HANGUL
@@ -1681,6 +1682,108 @@ object LyricsUtils {
                 c == '\u061F' -> sb.append('?')
                 c == '\u061B' -> sb.append(';')
                 else -> sb.append(c)
+            }
+        }
+        sb.toString()
+    }
+
+    // greek in latin letters (the common modern reading: β is v, η is i, and so on)
+    private val GREEK_LETTERS: Map<Char, String> = mapOf(
+        'α' to "a", 'β' to "v", 'γ' to "g", 'δ' to "d", 'ε' to "e", 'ζ' to "z", 'η' to "i", 'θ' to "th",
+        'ι' to "i", 'κ' to "k", 'λ' to "l", 'μ' to "m", 'ν' to "n", 'ξ' to "x", 'ο' to "o", 'π' to "p",
+        'ρ' to "r", 'σ' to "s", 'ς' to "s", 'τ' to "t", 'υ' to "y", 'φ' to "f", 'χ' to "ch", 'ψ' to "ps", 'ω' to "o",
+    )
+
+    suspend fun romanizeGreek(text: String): String = withContext(Dispatchers.Default) {
+        // accents and dialytika off first, so ά is α and ϊ is ι
+        val plain = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD)
+            .filter { Character.getType(it) != Character.NON_SPACING_MARK.toInt() }
+            .lowercase()
+        val sb = StringBuilder(plain.length + 8)
+        var i = 0
+        while (i < plain.length) {
+            val c = plain[i]
+            val n = if (i + 1 < plain.length) plain[i + 1] else ' '
+            val pair = "$c$n"
+            val atStart = i == 0 || !plain[i - 1].isLetter()
+            when {
+                pair == "αι" -> { sb.append("ai"); i += 2 }
+                pair == "ει" -> { sb.append("ei"); i += 2 }
+                pair == "οι" -> { sb.append("oi"); i += 2 }
+                pair == "ου" -> { sb.append("ou"); i += 2 }
+                pair == "υι" -> { sb.append("yi"); i += 2 }
+                n == 'υ' && (c == 'α' || c == 'ε' || c == 'η') -> {
+                    // αυ, ευ, ηυ say av/ev/iv before a voiced sound and af/ef/if before a voiceless one
+                    val after = if (i + 2 < plain.length) plain[i + 2] else ' '
+                    val voicedAfter = after in "αεηιουωβγδζλμνρ"
+                    val base = when (c) { 'α' -> "a"; 'ε' -> "e"; else -> "i" }
+                    sb.append(base).append(if (voicedAfter) "v" else "f"); i += 2
+                }
+                pair == "γγ" -> { sb.append("ng"); i += 2 }
+                pair == "γκ" -> { sb.append(if (atStart) "g" else "ng"); i += 2 }
+                pair == "μπ" -> { sb.append(if (atStart) "b" else "mp"); i += 2 }
+                pair == "ντ" -> { sb.append(if (atStart) "d" else "nt"); i += 2 }
+                c == 'γ' && (n == 'ξ' || n == 'χ') -> { sb.append("n"); i += 1 }
+                c in GREEK_LETTERS -> { sb.append(GREEK_LETTERS.getValue(c)); i += 1 }
+                c == ';' || c == '\u037E' -> { sb.append('?'); i += 1 }
+                else -> { sb.append(c); i += 1 }
+            }
+        }
+        sb.toString()
+    }
+
+    // bengali shares its layout with devanagari one block up (0x80 apart), so it is shifted across and read by the hindi reader
+    suspend fun romanizeBengali(text: String): String {
+        val shifted = buildString(text.length) {
+            for (c in text) {
+                when {
+                    c == '\u09F0' -> append('\u0930') // ৰ
+                    c == '\u09F1' -> append('\u0935') // ৱ
+                    c == '\u09CE' -> append("\u0924\u094D") // ৎ
+                    c in '\u0981'..'\u09DF' -> append((c.code - 0x80).toChar())
+                    else -> append(c)
+                }
+            }
+        }
+        return romanizeHindi(shifted)
+    }
+
+    private val THAI_CONSONANTS: Map<Char, String> = mapOf(
+        'ก' to "k", 'ข' to "kh", 'ฃ' to "kh", 'ค' to "kh", 'ฅ' to "kh", 'ฆ' to "kh", 'ง' to "ng",
+        'จ' to "ch", 'ฉ' to "ch", 'ช' to "ch", 'ซ' to "s", 'ฌ' to "ch", 'ญ' to "y",
+        'ฎ' to "d", 'ฏ' to "t", 'ฐ' to "th", 'ฑ' to "th", 'ฒ' to "th", 'ณ' to "n",
+        'ด' to "d", 'ต' to "t", 'ถ' to "th", 'ท' to "th", 'ธ' to "th", 'น' to "n",
+        'บ' to "b", 'ป' to "p", 'ผ' to "ph", 'ฝ' to "f", 'พ' to "ph", 'ฟ' to "f", 'ภ' to "ph", 'ม' to "m",
+        'ย' to "y", 'ร' to "r", 'ฤ' to "rue", 'ล' to "l", 'ฦ' to "lue", 'ว' to "w",
+        'ศ' to "s", 'ษ' to "s", 'ส' to "s", 'ห' to "h", 'ฬ' to "l", 'อ' to "", 'ฮ' to "h",
+    )
+
+    private val THAI_VOWELS: Map<Char, String> = mapOf(
+        'ะ' to "a", 'ั' to "a", 'า' to "a", 'ำ' to "am", 'ิ' to "i", 'ี' to "i", 'ึ' to "ue", 'ื' to "ue",
+        'ุ' to "u", 'ู' to "u", 'ๅ' to "a", 'ฯ' to "",
+    )
+
+    /**
+     * Thai writes some vowels before the consonant they follow in speech, so a leading vowel is held back until
+     * its consonant is out. Like arabic this is a reading aid: short vowels that the script leaves out stay out.
+     */
+    suspend fun romanizeThai(text: String): String = withContext(Dispatchers.Default) {
+        val leading = mapOf('เ' to "e", 'แ' to "ae", 'โ' to "o", 'ไ' to "ai", 'ใ' to "ai")
+        val sb = StringBuilder(text.length * 2)
+        var i = 0
+        while (i < text.length) {
+            val c = text[i]
+            val n = if (i + 1 < text.length) text[i + 1] else ' '
+            when {
+                c in leading && n in THAI_CONSONANTS -> {
+                    sb.append(THAI_CONSONANTS.getValue(n)).append(leading.getValue(c))
+                    i += 2
+                }
+                c in THAI_CONSONANTS -> { sb.append(THAI_CONSONANTS.getValue(c)); i += 1 }
+                c in THAI_VOWELS -> { sb.append(THAI_VOWELS.getValue(c)); i += 1 }
+                // tone marks, the silencer and the repeat sign say nothing in latin letters
+                c in '\u0E48'..'\u0E4C' || c == '\u0E47' || c == '\u0E46' -> i += 1
+                else -> { sb.append(c); i += 1 }
             }
         }
         sb.toString()

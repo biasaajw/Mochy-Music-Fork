@@ -87,6 +87,10 @@ val PauseOnMute = booleanPreferencesKey("pauseOnMute")
 val MixWithOtherAppsKey = booleanPreferencesKey("mixWithOtherApps")
 // lowers the song to a fifth of its volume while another app makes a short sound (a notification, a navigation voice); on until turned off
 val AutoDuckVolumeKey = booleanPreferencesKey("autoDuckVolume")
+// a softer duck: down to half instead of a fifth
+val AutoDuckGentleKey = booleanPreferencesKey("autoDuckGentle")
+// downloads wait for wi-fi (an unmetered network) instead of using mobile data
+val DownloadWifiOnlyKey = booleanPreferencesKey("downloadWifiOnly")
 val ResumeOnBluetoothConnectKey = booleanPreferencesKey("resumeOnBluetoothConnect")
 val StopPlaybackOnTaskRemovedKey = booleanPreferencesKey("stopPlaybackOnTaskRemoved")
 val KeepScreenOn = booleanPreferencesKey("keepScreenOn")
@@ -1020,6 +1024,9 @@ val LyricsRomanizeMacedonianKey = booleanPreferencesKey("lyricsRomanizeMacedonia
 val LyricsRomanizeHindiKey = booleanPreferencesKey("lyricsRomanizeHindi")
 val LyricsRomanizePunjabiKey = booleanPreferencesKey("lyricsRomanizePunjabi")
 val LyricsRomanizeArabicKey = booleanPreferencesKey("lyricsRomanizeArabic")
+val LyricsRomanizeGreekKey = booleanPreferencesKey("lyricsRomanizeGreek")
+val LyricsRomanizeThaiKey = booleanPreferencesKey("lyricsRomanizeThai")
+val LyricsRomanizeBengaliKey = booleanPreferencesKey("lyricsRomanizeBengali")
 val LyricsRomanizeAsMainKey = booleanPreferencesKey("lyricsRomanizeAsMain")
 val LyricsRomanizeCyrillicByLineKey = booleanPreferencesKey("lyricsRomanizeCyrillicByLine")
 val TranslateLyricsKey = booleanPreferencesKey("translateLyrics")
