@@ -30,6 +30,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.navigation.NavController
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.constants.DontSkipOnFailureKey
+import com.mochyy.mochymusic.constants.AutoDuckGentleKey
 import com.mochyy.mochymusic.constants.AutoDuckVolumeKey
 import com.mochyy.mochymusic.constants.MixWithOtherAppsKey
 import com.mochyy.mochymusic.constants.PauseOnMute
@@ -112,6 +113,7 @@ private fun listeningItems(): List<SettingsItem> {
     val (stopOnTaskRemoved, onStopOnTaskRemoved) = rememberPreference(StopPlaybackOnTaskRemovedKey, defaultValue = false)
     val (mixWithOtherApps, onMixWithOtherAppsChange) = rememberPreference(MixWithOtherAppsKey, defaultValue = false)
     val (autoDuck, onAutoDuckChange) = rememberPreference(AutoDuckVolumeKey, defaultValue = true)
+    val (duckGentle, onDuckGentleChange) = rememberPreference(AutoDuckGentleKey, defaultValue = false)
     val (resumeOnBluetooth, onResumeOnBluetoothChange) = rememberPreference(ResumeOnBluetoothConnectKey, defaultValue = false)
     val (pauseOnMute, onPauseOnMuteChange) = rememberPreference(PauseOnMute, defaultValue = false)
     val (persistentQueue, onPersistentQueueChange) = rememberPreference(PersistentQueueKey, defaultValue = true)
@@ -155,6 +157,15 @@ private fun listeningItems(): List<SettingsItem> {
             description = stringResource(R.string.playback_auto_duck_desc),
             // while mixing, mochy never holds focus, so other apps never ask it to lower
             visible = !mixWithOtherApps,
+        ),
+        switchItem(
+            key = "Gentle ducking",
+            title = stringResource(R.string.playback_auto_duck_gentle),
+            icon = painterResource(R.drawable.volume_up),
+            checked = duckGentle,
+            onCheckedChange = onDuckGentleChange,
+            visible = !mixWithOtherApps && autoDuck,
+            description = stringResource(R.string.playback_auto_duck_gentle_desc),
         ),
         switchItem(
             key = "Resume on Bluetooth connection",
