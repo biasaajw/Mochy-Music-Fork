@@ -30,8 +30,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.navigation.NavController
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.constants.DontSkipOnFailureKey
-import com.mochyy.mochymusic.constants.AutoDuckGentleKey
-import com.mochyy.mochymusic.constants.AutoDuckVolumeKey
+import com.mochyy.mochymusic.constants.MixDuckLevelKey
 import com.mochyy.mochymusic.constants.MixWithOtherAppsKey
 import com.mochyy.mochymusic.constants.PauseOnMute
 import com.mochyy.mochymusic.constants.PersistentQueueKey
@@ -112,8 +111,7 @@ private fun upNextItems(navController: NavController): List<SettingsItem> {
 private fun listeningItems(): List<SettingsItem> {
     val (stopOnTaskRemoved, onStopOnTaskRemoved) = rememberPreference(StopPlaybackOnTaskRemovedKey, defaultValue = false)
     val (mixWithOtherApps, onMixWithOtherAppsChange) = rememberPreference(MixWithOtherAppsKey, defaultValue = false)
-    val (autoDuck, onAutoDuckChange) = rememberPreference(AutoDuckVolumeKey, defaultValue = true)
-    val (duckGentle, onDuckGentleChange) = rememberPreference(AutoDuckGentleKey, defaultValue = false)
+    val (mixDuckLevel, onMixDuckLevelChange) = rememberPreference(MixDuckLevelKey, defaultValue = 30)
     val (resumeOnBluetooth, onResumeOnBluetoothChange) = rememberPreference(ResumeOnBluetoothConnectKey, defaultValue = false)
     val (pauseOnMute, onPauseOnMuteChange) = rememberPreference(PauseOnMute, defaultValue = false)
     val (persistentQueue, onPersistentQueueChange) = rememberPreference(PersistentQueueKey, defaultValue = true)
@@ -147,25 +145,26 @@ private fun listeningItems(): List<SettingsItem> {
             icon = painterResource(R.drawable.volume_up),
             checked = mixWithOtherApps,
             onCheckedChange = onMixWithOtherAppsChange,
+            description = stringResource(R.string.playback_mix_desc),
         ),
-        switchItem(
-            key = "Lower volume for other apps",
-            title = stringResource(R.string.playback_auto_duck),
+        // only while the song plays alongside other apps: how loud it stays when one of them makes a sound
+        SettingsItem(
+            title = { ValueTitle(stringResource(R.string.playback_mix_duck_level), "$mixDuckLevel%") },
+            highlightKey = "Song volume while other audio plays",
+            searchText = stringResource(R.string.playback_mix_duck_level),
+            description = {
+                DefaultPlayerSeekBarSlider(
+                    value = mixDuckLevel.toFloat(),
+                    onValueChange = { onMixDuckLevelChange(it.toInt()) },
+                    valueRange = 20f..80f,
+                    steps = 11,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            },
             icon = painterResource(R.drawable.volume_up),
-            checked = autoDuck,
-            onCheckedChange = onAutoDuckChange,
-            description = stringResource(R.string.playback_auto_duck_desc),
-            // while mixing, mochy never holds focus, so other apps never ask it to lower
-            visible = !mixWithOtherApps,
-        ),
-        switchItem(
-            key = "Gentle ducking",
-            title = stringResource(R.string.playback_auto_duck_gentle),
-            icon = painterResource(R.drawable.volume_up),
-            checked = duckGentle,
-            onCheckedChange = onDuckGentleChange,
-            visible = !mixWithOtherApps && autoDuck,
-            description = stringResource(R.string.playback_auto_duck_gentle_desc),
+            iconShape = CircleShape,
+            isVisible = mixWithOtherApps,
+            isSubOption = true,
         ),
         switchItem(
             key = "Resume on Bluetooth connection",

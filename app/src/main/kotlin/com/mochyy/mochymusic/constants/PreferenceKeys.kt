@@ -85,12 +85,10 @@ val SeekExtraSeconds = booleanPreferencesKey("seekExtraSeconds")
 val PauseOnMute = booleanPreferencesKey("pauseOnMute")
 // keep playing when another app makes sound, and don't pause that app either
 val MixWithOtherAppsKey = booleanPreferencesKey("mixWithOtherApps")
-// lowers the song to a fifth of its volume while another app makes a short sound (a notification, a navigation voice); on until turned off
-val AutoDuckVolumeKey = booleanPreferencesKey("autoDuckVolume")
-// a softer duck: down to half instead of a fifth
-val AutoDuckGentleKey = booleanPreferencesKey("autoDuckGentle")
-// downloads wait for wi-fi (an unmetered network) instead of using mobile data
-val DownloadWifiOnlyKey = booleanPreferencesKey("downloadWifiOnly")
+// how loud the song stays (in percent) while another app makes a sound and the song plays alongside it
+val MixDuckLevelKey = intPreferencesKey("mixDuckLevel")
+// which connection downloads may use: ANY, WIFI (waits for an unmetered network) or MOBILE (waits until off wi-fi)
+val DownloadNetworkKey = stringPreferencesKey("downloadNetwork")
 val ResumeOnBluetoothConnectKey = booleanPreferencesKey("resumeOnBluetoothConnect")
 val StopPlaybackOnTaskRemovedKey = booleanPreferencesKey("stopPlaybackOnTaskRemoved")
 val KeepScreenOn = booleanPreferencesKey("keepScreenOn")

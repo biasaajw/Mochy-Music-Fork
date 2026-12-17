@@ -24,7 +24,7 @@ import com.mochyy.mochymusic.backend.CatalogBackend
 import com.mochyy.mochymusic.constants.AudioQuality
 import com.mochyy.mochymusic.constants.DownloadQuality
 import com.mochyy.mochymusic.constants.DownloadQualityKey
-import com.mochyy.mochymusic.constants.DownloadWifiOnlyKey
+import com.mochyy.mochymusic.constants.DownloadNetworkKey
 import androidx.media3.exoplayer.scheduler.Requirements
 import com.mochyy.mochymusic.constants.IpVersionKey
 import com.mochyy.mochymusic.constants.OfflineModeKey
@@ -264,7 +264,7 @@ constructor(
             // "download only on wi-fi": the manager holds downloads until an unmetered network is up, and carries on by itself when it is
             scope.launch {
                 context.dataStore.data
-                    .map { it[DownloadWifiOnlyKey] ?: false }
+                    .map { (it[DownloadNetworkKey] ?: "ANY") == "WIFI" }
                     .distinctUntilChanged()
                     .collect { wifiOnly ->
                         requirements = Requirements(if (wifiOnly) Requirements.NETWORK_UNMETERED else Requirements.NETWORK)
@@ -385,6 +385,44 @@ constructor(
                         }
                     }
                     wasOffline = offline
+                }
+        }
+
+        // "mobile data only": android has no such rule for downloads, so they are held while the phone is on anything but a mobile connection
+        // and let go again after, unless offline mode is holding them for its own reason
+        scope.launch {
+            val connectivity = context.getSystemService(android.net.ConnectivityManager::class.java)
+            val onMobile = kotlinx.coroutines.flow.MutableStateFlow(true)
+            runCatching {
+                connectivity.registerDefaultNetworkCallback(object : android.net.ConnectivityManager.NetworkCallback() {
+                    override fun onCapabilitiesChanged(network: android.net.Network, caps: android.net.NetworkCapabilities) {
+                        onMobile.value = caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR)
+                    }
+
+                    // no connection at all: nothing to hold downloads for, the network requirement already does
+                    override fun onLost(network: android.net.Network) {
+                        onMobile.value = true
+                    }
+                })
+            }
+            var heldByRule = false
+            kotlinx.coroutines.flow.combine(
+                context.dataStore.data.map { (it[DownloadNetworkKey] ?: "ANY") == "MOBILE" }.distinctUntilChanged(),
+                onMobile,
+            ) { mobileOnly, mobile -> mobileOnly && !mobile }
+                .distinctUntilChanged()
+                .collect { hold ->
+                    kotlinx.coroutines.withContext(Dispatchers.Main) {
+                        if (hold) {
+                            if (!downloadManager.downloadsPaused) {
+                                downloadManager.pauseDownloads()
+                                heldByRule = true
+                            }
+                        } else if (heldByRule) {
+                            heldByRule = false
+                            if (context.dataStore.data.first()[OfflineModeKey] != true) downloadManager.resumeDownloads()
+                        }
+                    }
                 }
         }
     }
