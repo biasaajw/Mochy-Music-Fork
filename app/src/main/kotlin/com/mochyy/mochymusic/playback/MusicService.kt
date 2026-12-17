@@ -150,8 +150,7 @@ import com.mochyy.mochymusic.constants.MediaSessionConstants.CommandToggleShuffl
 import com.mochyy.mochymusic.constants.MediaSessionConstants.CommandToggleStartRadio
 import com.mochyy.mochymusic.constants.OfflineModeKey
 import com.mochyy.mochymusic.constants.PauseListenHistoryKey
-import com.mochyy.mochymusic.constants.AutoDuckGentleKey
-import com.mochyy.mochymusic.constants.AutoDuckVolumeKey
+import com.mochyy.mochymusic.constants.MixDuckLevelKey
 import com.mochyy.mochymusic.constants.MixWithOtherAppsKey
 import com.mochyy.mochymusic.constants.PauseOnMute
 import com.mochyy.mochymusic.constants.PersistentQueueKey
@@ -384,10 +383,6 @@ class MusicService :
     private var hasAudioFocus = false
     private var reentrantFocusGain = false
     private var mixWithOtherApps = false
-    // the "lower volume for other apps" switch in playback settings
-    private var autoDuck = true
-    // how far the song is turned down while ducked: a fifth, or half with the gentle switch
-    private var duckFactor = 0.2f
     private var wasPlayingBeforeCall = false
     private val callWatcher by lazy { CallWatcher(this, ::onCallChanged) }
     private var wasPlayingBeforeVolumeMute = false
@@ -1481,20 +1476,12 @@ class MusicService :
             }
 
         dataStore.data
-            .map { it[AutoDuckVolumeKey] ?: true }
+            .map { (it[MixDuckLevelKey] ?: 30).coerceIn(20, 80) / 100f }
             .distinctUntilChanged()
-            .collect(scope) { duck ->
-                autoDuck = duck
-                // switched off while a sound is playing over us: the song comes back to full volume right away
-                if (!duck && lastAudioFocusState == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK && player.isPlaying) {
-                    player.volume = if (isMuted.value) 0f else playerVolume.value
-                }
+            .collect(scope) { factor ->
+                mixDuckFactor = factor
+                if (otherAudioPlaying && playerInitialized.value) player.volume = targetVolume()
             }
-
-        dataStore.data
-            .map { if (it[AutoDuckGentleKey] == true) 0.5f else 0.2f }
-            .distinctUntilChanged()
-            .collect(scope) { duckFactor = it }
 
         dataStore.data
             .map { it[MixWithOtherAppsKey] ?: false }
@@ -1970,19 +1957,12 @@ class MusicService :
                 lastAudioFocusState = focusChange
             }
 
-            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
-                hasAudioFocus = false
-                wasPlayingBeforeAudioFocusLoss = player.isPlaying
-                if (player.isPlaying) pauseForFocus()
-                lastAudioFocusState = focusChange
-            }
-
+            // a notification or a navigation voice used to turn the song down, now every sound from another app pauses it and it carries on after
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
                 hasAudioFocus = false
                 wasPlayingBeforeAudioFocusLoss = player.isPlaying
-                if (player.isPlaying && autoDuck) {
-                    player.volume = if (isMuted.value) 0f else (playerVolume.value * duckFactor)
-                }
+                if (player.isPlaying) pauseForFocus()
                 lastAudioFocusState = focusChange
             }
 
@@ -2011,10 +1991,10 @@ class MusicService :
         isPausedByVolumeMute = false
     }
 
-    /** the volume the playing song should be at now: the user's, nothing while muted, a fifth while ducked */
+    /** the volume the playing song should be at now: the user's, nothing while muted, lowered while another app is heard alongside it */
     private fun targetVolume(): Float = when {
         isMuted.value -> 0f
-        autoDuck && !hasAudioFocus && lastAudioFocusState == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> playerVolume.value * duckFactor
+        mixWithOtherApps && otherAudioPlaying -> playerVolume.value * mixDuckFactor
         else -> playerVolume.value
     }
 
@@ -2055,6 +2035,73 @@ class MusicService :
         hasAudioFocus = false
     }
 
+    // while mixing android never says another app started, what plays on the phone shows up in a list instead: the song's own share of it is measured as it starts, and anything above that is someone else
+    private var mixDuckFactor = 0.3f
+    private var otherAudioPlaying = false
+    private var playbackBaseline = 0
+    private var baselineJob: kotlinx.coroutines.Job? = null
+    private var duckDebounceJob: kotlinx.coroutines.Job? = null
+    private var playbackCallback: AudioManager.AudioPlaybackCallback? = null
+
+    private fun startWatchingOtherAudio() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || playbackCallback != null || !::audioManager.isInitialized) return
+        val callback = object : AudioManager.AudioPlaybackCallback() {
+            override fun onPlaybackConfigChanged(configs: MutableList<android.media.AudioPlaybackConfiguration>) {
+                checkOtherAudio()
+            }
+        }
+        playbackCallback = callback
+        audioManager.registerAudioPlaybackCallback(callback, Handler(Looper.getMainLooper()))
+        checkOtherAudio()
+    }
+
+    private fun stopWatchingOtherAudio(restoreVolume: Boolean = true) {
+        baselineJob?.cancel()
+        duckDebounceJob?.cancel()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && ::audioManager.isInitialized) {
+            playbackCallback?.let { audioManager.unregisterAudioPlaybackCallback(it) }
+        }
+        playbackCallback = null
+        playbackBaseline = 0
+        if (restoreVolume && playerInitialized.value) setOtherAudioPlaying(false) else otherAudioPlaying = false
+    }
+
+    private fun checkOtherAudio() {
+        if (!mixWithOtherApps || Build.VERSION.SDK_INT < Build.VERSION_CODES.O || !playerInitialized.value) return
+        if (!player.isPlaying) {
+            baselineJob?.cancel()
+            duckDebounceJob?.cancel()
+            playbackBaseline = 0
+            setOtherAudioPlaying(false)
+            return
+        }
+        // two songs overlap on purpose in a crossfade, that must not read as another app
+        if (isCrossfading) return
+        val count = audioManager.activePlaybackConfigurations.size
+        if (playbackBaseline == 0) {
+            baselineJob?.cancel()
+            baselineJob = scope.launch {
+                delay(1500)
+                if (player.isPlaying && !isCrossfading) playbackBaseline = audioManager.activePlaybackConfigurations.size.coerceAtLeast(1)
+            }
+            return
+        }
+        val others = count > playbackBaseline
+        duckDebounceJob?.cancel()
+        if (others == otherAudioPlaying) return
+        // a short wait so a sound that is gone in a blink does not make the song dip
+        duckDebounceJob = scope.launch {
+            delay(if (others) 300 else 600)
+            setOtherAudioPlaying(others)
+        }
+    }
+
+    private fun setOtherAudioPlaying(value: Boolean) {
+        if (otherAudioPlaying == value) return
+        otherAudioPlaying = value
+        if (player.isPlaying || !value) player.volume = targetVolume()
+    }
+
     // holding focus while mixing would get us faded out on android 12+ the moment another app starts
     private fun startMixingWithOtherApps() {
         abandonAudioFocus()
@@ -2064,9 +2111,11 @@ class MusicService :
         }
         lastAudioFocusState = AudioManager.AUDIOFOCUS_NONE
         callWatcher.start()
+        startWatchingOtherAudio()
     }
 
     private fun stopMixingWithOtherApps() {
+        stopWatchingOtherAudio()
         callWatcher.stop()
         wasPlayingBeforeCall = false
         if (player.playWhenReady) requestAudioFocus()
@@ -5242,6 +5291,7 @@ class MusicService :
         // sends the last stretch of the song that was playing while the player can still say where it stopped
         playReporter.onSongStop()
         connectivityObserver.unregister()
+        stopWatchingOtherAudio(restoreVolume = false)
         callWatcher.stop()
         abandonAudioFocus()
         releaseLoudnessEnhancer()

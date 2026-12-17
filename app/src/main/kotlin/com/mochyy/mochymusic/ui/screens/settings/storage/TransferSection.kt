@@ -105,5 +105,6 @@ internal fun TransferSection(viewModel: TransferViewModel = hiltViewModel()) {
                 }
             },
         )
+        SettingsOnlyButtons()
     }
 }

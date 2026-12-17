@@ -30,6 +30,7 @@ import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.constants.AlbumsFromLikedSongsKey
 import com.mochyy.mochymusic.constants.DataSaverKey
 import com.mochyy.mochymusic.constants.DataSaverMobileOnlyKey
+import com.mochyy.mochymusic.constants.DownloadNetworkKey
 import com.mochyy.mochymusic.constants.DisableAiFilterKey
 import com.mochyy.mochymusic.constants.HideUpdateNoticeKey
 import com.mochyy.mochymusic.constants.LarpLevelKey
@@ -176,6 +177,7 @@ private fun languageItem(): SettingsItem {
 private fun networkItems(navController: NavController): List<SettingsItem> {
     val (offlineMode, onOfflineModeChange) = rememberPreference(OfflineModeKey, defaultValue = false)
     val (dataSaver, onDataSaverChange) = rememberPreference(DataSaverKey, defaultValue = false)
+    val (downloadNetwork, onDownloadNetworkChange) = rememberPreference(DownloadNetworkKey, defaultValue = "ANY")
     val (dataSaverMobileOnly, onDataSaverMobileOnlyChange) = rememberPreference(DataSaverMobileOnlyKey, defaultValue = true)
     val (proxyOn) = rememberPreference(ProxyEnabledKey, defaultValue = false)
     val (proxyAddress) = rememberPreference(ProxyUrlKey, defaultValue = "")
@@ -186,6 +188,23 @@ private fun networkItems(navController: NavController): List<SettingsItem> {
             icon = painterResource(R.drawable.download),
             checked = offlineMode,
             onCheckedChange = onOfflineModeChange,
+        ),
+        // both switches off: downloads use whatever connection there is
+        switchItem(
+            key = "Download only on Wi-Fi",
+            title = stringResource(R.string.download_wifi_only),
+            icon = painterResource(R.drawable.download),
+            checked = downloadNetwork == "WIFI",
+            onCheckedChange = { on -> onDownloadNetworkChange(if (on) "WIFI" else "ANY") },
+            description = stringResource(R.string.download_wifi_only_desc),
+        ),
+        switchItem(
+            key = "Download only on mobile data",
+            title = stringResource(R.string.download_mobile_only),
+            icon = painterResource(R.drawable.download),
+            checked = downloadNetwork == "MOBILE",
+            onCheckedChange = { on -> onDownloadNetworkChange(if (on) "MOBILE" else "ANY") },
+            description = stringResource(R.string.download_mobile_only_desc),
         ),
         // lighter streams and still covers, for metered plans; the second switch decides whether wi-fi counts too
         switchItem(
