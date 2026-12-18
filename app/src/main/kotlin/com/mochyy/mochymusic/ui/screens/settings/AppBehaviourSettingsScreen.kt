@@ -31,6 +31,7 @@ import com.mochyy.mochymusic.constants.AlbumsFromLikedSongsKey
 import com.mochyy.mochymusic.constants.DataSaverKey
 import com.mochyy.mochymusic.constants.DataSaverMobileOnlyKey
 import com.mochyy.mochymusic.constants.DownloadNetworkKey
+import com.mochyy.mochymusic.constants.LyricsChinesePinyinKey
 import com.mochyy.mochymusic.constants.DisableAiFilterKey
 import com.mochyy.mochymusic.constants.HideUpdateNoticeKey
 import com.mochyy.mochymusic.constants.LarpLevelKey
@@ -353,6 +354,7 @@ private fun lyricsItems(navController: NavController): List<SettingsItem> {
     val overlay = LocalZoomOutOverlayState.current
     val lyrics = slots[com.mochyy.mochymusic.modules.graph.Slot.Lyrics]
     val title = stringResource(R.string.settings_lyrics_sources)
+    val (chinesePinyin, onChinesePinyinChange) = rememberPreference(LyricsChinesePinyinKey, defaultValue = true)
     return listOf(
         SettingsItem(
             title = { Text(title) },
@@ -369,6 +371,15 @@ private fun lyricsItems(navController: NavController): List<SettingsItem> {
                     onOpenGraph = { navController.navigate(com.mochyy.mochymusic.ui.screens.settings.appmanager.appManagerRoute(com.mochyy.mochymusic.modules.graph.Slot.Lyrics)) },
                 )
             },
+        ),
+        // the pinyin key is the other way round on purpose: a song with no setting yet reads in pinyin
+        switchItem(
+            key = "Chinese lyrics in Jyutping",
+            title = stringResource(R.string.lyrics_chinese_jyutping),
+            icon = painterResource(R.drawable.lyrics),
+            checked = !chinesePinyin,
+            onCheckedChange = { on -> onChinesePinyinChange(!on) },
+            description = stringResource(R.string.lyrics_chinese_jyutping_desc),
         ),
     )
 }

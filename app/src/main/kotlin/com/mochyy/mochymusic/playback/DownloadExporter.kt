@@ -53,7 +53,19 @@ private val SyncedLine = Regex("^\\s*\\[\\d+:\\d", RegexOption.MULTILINE)
 // how the exported songs are sorted into folders
 enum class ExportLayout { Playlists, Albums }
 
-data class ExportChoice(val layout: ExportLayout, val covers: Boolean, val lyrics: Boolean)
+// the file format exported songs are written in: Original keeps each song's own file, the others are converted on the way out
+enum class ExportFormat(val extension: String) { Original(""), Aac("m4a"), Mp3("mp3"), Flac("flac") }
+
+data class ExportChoice(
+    val layout: ExportLayout,
+    val covers: Boolean,
+    val lyrics: Boolean,
+    val format: ExportFormat = ExportFormat.Original,
+    // for aac and mp3 only
+    val bitrateKbps: Int = 192,
+    // 0 keeps the song's own sample rate
+    val sampleRateHz: Int = 0,
+)
 
 sealed interface ExportStep {
     data object Idle : ExportStep
@@ -189,7 +201,7 @@ class DownloadExporter @Inject constructor(
             val base = uniqueName(usedNames.getOrPut(entry.path) { HashSet() }, baseName(entry.song))
             val lyrics = if (choice.lyrics) lyricsOf(entry.song.id) else null
             val cover = if (choice.covers) (entry.folderCover ?: entry.song.song.thumbnailUrl)?.let { covers.get(it) } else null
-            val written = writeAudio(sink, folder, base, audio, tagsOf(entry.song, lyrics?.first, cover), copyBuffer)
+            val written = writeAudio(sink, folder, base, audio, tagsOf(entry.song, lyrics?.first, cover), copyBuffer, choice)
             if (move) moved[entry.song.id] = written
 
             lyrics?.let { (text, ext) ->
@@ -285,7 +297,11 @@ class DownloadExporter @Inject constructor(
     }
 
     // the song's own audio, only youtube's webm opus moves into an .opus file since players skip .webm; opus and flac carry the song's tags
-    private fun writeAudio(sink: ExportSink, folder: String, base: String, audio: CachedAudio, tags: ExportTags, buffer: ByteArray): Uri {
+    private fun writeAudio(sink: ExportSink, folder: String, base: String, audio: CachedAudio, tags: ExportTags, buffer: ByteArray, choice: ExportChoice): Uri {
+        if (choice.format != ExportFormat.Original) {
+            // a song that cannot be converted still goes out as it is, a failed conversion never loses it
+            convertedAudio(sink, folder, base, audio, tags, choice)?.let { return it }
+        }
         if (audio.extension == "webm" && Build.VERSION.SDK_INT >= 29) {
             val temp = File.createTempFile("export", ".opus", context.cacheDir)
             try {
@@ -309,6 +325,23 @@ class DownloadExporter @Inject constructor(
                 "flac" -> audio.open().use { ExportTagWriter.copyFlac(it, out, tags) }
                 else -> audio.copyTo(out, buffer)
             }
+        }
+    }
+
+    // the song's pieces joined into one temporary file, converted by FFmpeg, and the result written out; null when anything goes wrong
+    private fun convertedAudio(sink: ExportSink, folder: String, base: String, audio: CachedAudio, tags: ExportTags, choice: ExportChoice): Uri? {
+        val input = File.createTempFile("convert-in", ".${audio.extension}", context.cacheDir)
+        val output = File.createTempFile("convert-out", ".${choice.format.extension}", context.cacheDir)
+        return try {
+            FileOutputStream(input).use { out -> audio.copyTo(out, ByteArray(256 * 1024)) }
+            if (!AudioConverter.convert(input, output, choice, tags)) return null
+            sink.write(folder, "$base.${choice.format.extension}") { out -> output.inputStream().buffered(256 * 1024).use { it.copyTo(out) } }
+        } catch (e: Exception) {
+            Log.e("DownloadExporter", "Conversion stopped", e)
+            null
+        } finally {
+            input.delete()
+            output.delete()
         }
     }
 

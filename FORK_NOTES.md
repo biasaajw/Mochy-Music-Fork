@@ -10,6 +10,8 @@ Mochy credit and AGENTS.md stay as upstream. These notes list what this fork cha
 | Download network | Settings > App behaviour > Network: "Download only on Wi-Fi" or "Download only on mobile data"; both off = any connection. | `AppBehaviourSettingsScreen.kt`, `DownloadUtil.kt` |
 | Lyrics romanization | Arabic, Greek, Thai and Bengali, each with its own on/off key. Arabic and Thai are reading aids (short vowels are guessed or left out). | `LyricsUtils.kt`, `LyricsReadings.kt` |
 | Settings-only backup | Storage > "Moving to a new phone": export settings to a small json file and import it with a choice of groups (audio, downloads, lyrics, other). It is not the same as export/import of all user data (that one is a full zip with library, history and downloads). Logins and API keys never go in. | `SettingsBackup.kt`, `SettingsBackupSection.kt`, `TransferSection.kt` |
+| Cantonese (Jyutping) | Settings > App behaviour > Lyrics: "Chinese lyrics in Jyutping" reads Chinese lyrics the Cantonese way, one reading per character from Rime Cantonese (CC BY 4.0, credited in the app's notices). Off = pinyin as before. | `LyricsUtils.kt` (`hanReading`), `LyricsReadings.kt`, `app/src/main/resources/jyutping.tsv` |
+| Convert on export | Storage > export downloads: choose AAC (M4A), MP3 or FLAC, a bitrate for AAC/MP3 and a sample rate (original, 44.1 or 48 kHz). A song that fails to convert is exported as it is. Adds the FFmpeg Kit library (LGPL-3.0), which makes the APK noticeably bigger. | `AudioConverter.kt`, `DownloadExporter.kt`, `ExportDownloadsSheet.kt`, `libs.versions.toml` |
 
 ## Already in Mochy (not changed)
 
@@ -17,11 +19,9 @@ Provider modules and their order, download location pickers (phone, memory card,
 
 ## Not done yet
 
-- Advanced quality (pick FLAC/MP3, kbps, sample rate across providers): YouTube formats are chosen inside an outside library.
-- Converting downloads to MP3/AAC/FLAC: needs an audio encoder (Android has none for MP3).
-- "Ask every time" download rule (Media3 already shows a "waiting for network" notice while a rule holds downloads).
+- Choosing codec, bitrate or sample rate for **streaming**: streams are resolved by the catalog backend and the providers (`CatalogBackend.resolveAudioStream`), which only take a quality name. Conversion on export is what covers advanced file output.
+- "Ask every time" download rule and the two-mode download screen (a redesign, left for the look-and-feel list).
 - Saving a copy to a chosen folder automatically after each download (the folder is not remembered anywhere yet).
-- Cantonese (Jyutping) romanization.
 
 ## Test checklist
 
@@ -30,3 +30,6 @@ Provider modules and their order, download location pickers (phone, memory card,
 3. Download network: choose Wi-Fi only, turn Wi-Fi off, start a download (it waits), turn Wi-Fi on (it continues). Repeat with mobile data only (waits on Wi-Fi, runs on mobile data). Offline mode must still hold downloads.
 4. Romanization: open a song with Arabic, Greek, Thai or Bengali lyrics with romanization on.
 5. Settings-only backup: export, change a few settings, import and restore only one group.
+6. Cantonese: turn on "Chinese lyrics in Jyutping", open a Chinese song with romanization on: readings like nei5 hou2 instead of ni hao. Off again: pinyin.
+7. Convert on export: export a few downloads as MP3, then as FLAC and AAC; check the files play, have title/artist, and that a song which cannot convert still comes out in its original format.
+8. Check the APK size and that the app starts on a phone with a 32-bit processor if you have one.

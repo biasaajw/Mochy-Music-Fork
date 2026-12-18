@@ -1025,6 +1025,8 @@ val LyricsRomanizeArabicKey = booleanPreferencesKey("lyricsRomanizeArabic")
 val LyricsRomanizeGreekKey = booleanPreferencesKey("lyricsRomanizeGreek")
 val LyricsRomanizeThaiKey = booleanPreferencesKey("lyricsRomanizeThai")
 val LyricsRomanizeBengaliKey = booleanPreferencesKey("lyricsRomanizeBengali")
+// chinese lyrics in pinyin (mandarin) while on, in jyutping (cantonese) once off; kept this way round so a missing value means pinyin
+val LyricsChinesePinyinKey = booleanPreferencesKey("lyricsChinesePinyin")
 val LyricsRomanizeAsMainKey = booleanPreferencesKey("lyricsRomanizeAsMain")
 val LyricsRomanizeCyrillicByLineKey = booleanPreferencesKey("lyricsRomanizeCyrillicByLine")
 val TranslateLyricsKey = booleanPreferencesKey("translateLyrics")

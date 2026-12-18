@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -41,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.playback.ExportChoice
+import com.mochyy.mochymusic.playback.ExportFormat
 import com.mochyy.mochymusic.playback.ExportLayout
 import com.mochyy.mochymusic.playback.ExportStep
 import com.mochyy.mochymusic.playback.StoragePlace
@@ -64,7 +66,11 @@ private class ExportOptions {
     // non-null when exporting directly to a detected SD card; null opens the folder picker
     var targetCard by mutableStateOf<StoragePlace?>(null)
 
-    fun choice() = ExportChoice(layout, covers, lyrics)
+    var format by mutableStateOf(ExportFormat.Original)
+    var bitrate by mutableStateOf(192)
+    var sampleRate by mutableStateOf(0)
+
+    fun choice() = ExportChoice(layout, covers, lyrics, format, bitrate, sampleRate)
 }
 
 // move turns it into move to local: the songs go out into a picked folder and then play from there, so the shortcut straight to a memory card is left out
@@ -148,6 +154,7 @@ private fun ExportSheetContent(viewModel: StorageViewModel, options: ExportOptio
             SwitchRow(R.drawable.image, stringResource(R.string.storage_export_covers), options.covers, !locked) { options.covers = it }
             SwitchRow(R.drawable.lyrics, stringResource(R.string.storage_export_lyrics), options.lyrics, !locked) { options.lyrics = it }
         }
+        FormatOptions(options, !locked)
         if (options.sdCards.isNotEmpty()) {
             Text(
                 stringResource(R.string.storage_export_destination),
@@ -176,6 +183,58 @@ private fun ExportSheetContent(viewModel: StorageViewModel, options: ExportOptio
             }
         }
         ExportStatus(step)
+    }
+}
+
+// the file format and, for a converted one, its bitrate and sample rate
+@Composable
+private fun FormatOptions(options: ExportOptions, enabled: Boolean) {
+    val original = stringResource(R.string.storage_export_format_original)
+    val formats = listOf(
+        ExportFormat.Original to original,
+        ExportFormat.Aac to "AAC (M4A)",
+        ExportFormat.Mp3 to "MP3",
+        ExportFormat.Flac to "FLAC",
+    )
+    OptionLabel(stringResource(R.string.storage_export_format))
+    PillRow(formats.map { it.second to (options.format == it.first) }, enabled) { options.format = formats[it].first }
+    if (options.format == ExportFormat.Aac || options.format == ExportFormat.Mp3) {
+        val rates = listOf(128, 192, 256, 320)
+        OptionLabel(stringResource(R.string.storage_export_bitrate))
+        PillRow(rates.map { "$it kbps" to (options.bitrate == it) }, enabled) { options.bitrate = rates[it] }
+    }
+    if (options.format != ExportFormat.Original) {
+        val hertz = listOf(0, 44100, 48000)
+        OptionLabel(stringResource(R.string.storage_export_samplerate))
+        PillRow(hertz.map { (if (it == 0) original else "${it / 1000f} kHz".replace(".0 ", " ")) to (options.sampleRate == it) }, enabled) { options.sampleRate = hertz[it] }
+        Text(
+            stringResource(R.string.storage_export_convert_note),
+            style = storageText(12f, FontWeight.Medium, StorageMuted, 0f),
+            modifier = Modifier.padding(top = 8.dp, start = 4.dp, end = 4.dp),
+        )
+    }
+}
+
+@Composable
+private fun OptionLabel(text: String) {
+    Text(text, style = storageText(13f, FontWeight.SemiBold, StorageMuted, -0.1f), modifier = Modifier.padding(top = 16.dp, bottom = 8.dp, start = 4.dp))
+}
+
+@Composable
+private fun PillRow(items: List<Pair<String, Boolean>>, enabled: Boolean, onPick: (Int) -> Unit) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items.forEachIndexed { index, (label, selected) ->
+            Text(
+                label,
+                style = storageText(14f, FontWeight.SemiBold, tracking = -0.2f),
+                modifier = Modifier
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MenuRowSurface)
+                    .border(1.5.dp, if (selected) Color.White.copy(alpha = 0.8f) else Color.Transparent, RoundedCornerShape(16.dp))
+                    .clickable(enabled = enabled, interactionSource = remember { MutableInteractionSource() }, indication = RemoteFocus) { onPick(index) }
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+            )
+        }
     }
 }
 

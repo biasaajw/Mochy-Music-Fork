@@ -272,3 +272,22 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 - Apache-2.0: AndroidX, Jetpack Compose, Media3, Ktor, OkHttp, Coil, Dagger/Hilt,
   Guava, Kotlin / kotlinx, Kuromoji, TinyPinyin, Timber, Compose Shimmer,
   Reorderable
+
+
+=======================================================================
+10. DATA
+=======================================================================
+
+- Jyutping readings of Chinese characters: Rime Cantonese (jyut6ping3.chars),
+  maintained by CanCLID, https://github.com/rime/rime-cantonese
+  Licensed under Creative Commons Attribution 4.0 International (CC BY 4.0),
+  https://creativecommons.org/licenses/by/4.0/
+  Changes: reduced to the single most used reading of each character
+  (app/src/main/resources/jyutping.tsv).
+
+- FFmpeg Kit (LGPL-3.0), community build "ffmpeg-kit-lts-full-16kb" by JamaisMagic,
+  https://github.com/JamaisMagic/ffmpeg-kit-16KB; original project by Taner Sener
+  (arthenica), https://github.com/arthenica/ffmpeg-kit. It bundles FFmpeg
+  (https://ffmpeg.org, LGPL-2.1+) and LAME (LGPL-2.0+). It is used to convert
+  exported songs to AAC, MP3 or FLAC. The LGPL-3.0 text is
+  https://www.gnu.org/licenses/lgpl-3.0.html; the app's own license (GPL-3.0) is bundled.
