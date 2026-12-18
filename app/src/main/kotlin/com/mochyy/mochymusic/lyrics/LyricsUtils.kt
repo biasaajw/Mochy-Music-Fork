@@ -982,7 +982,7 @@ object LyricsUtils {
         }
 
     // per word readings placed over the characters they belong to, using kuromoji's own tokens because regrouping onto apple's syllable timings repeated readings, null when there's nothing to show
-    suspend fun rubyFor(text: String, script: Script, spoken: Boolean = false): List<RubyToken>? = when (script) {
+    suspend fun rubyFor(text: String, script: Script, spoken: Boolean = false, cantonese: Boolean = false): List<RubyToken>? = when (script) {
         Script.KANA -> romanizeJapaneseAligned(text, spoken)
             .mapNotNull { (range, reading) ->
                 val clean = reading.trim()
@@ -1000,7 +1000,7 @@ object LyricsUtils {
             // Pinyin is per character, so each Han character is its own ruby.
             text.mapIndexedNotNull { index, ch ->
                 if (ch !in '一'..'鿿') return@mapIndexedNotNull null
-                RubyToken(index, index + 1, Pinyin.toPinyin(ch).lowercase(Locale.getDefault()))
+                RubyToken(index, index + 1, hanReading(ch, cantonese))
             }.takeIf { it.isNotEmpty() }
         }
 
@@ -1237,13 +1237,30 @@ object LyricsUtils {
         romajaBuilder.toString()
     }
 
-    suspend fun romanizeChinese(text: String): String = withContext(Dispatchers.Default) {
+    // one reading for each Han character, the most used one, from the character list of Rime Cantonese (CC BY 4.0, credited in assets/licenses/third_party_notices.txt)
+    private val jyutpingTable: Map<Char, String> by lazy {
+        runCatching {
+            val table = HashMap<Char, String>(32768)
+            LyricsUtils::class.java.getResourceAsStream("/jyutping.tsv")?.bufferedReader(Charsets.UTF_8)?.useLines { lines ->
+                for (line in lines) {
+                    // a character, a tab, its jyutping
+                    if (line.length > 2 && line[1] == '\t') table[line[0]] = line.substring(2)
+                }
+            }
+            table
+        }.getOrDefault(emptyMap())
+    }
+
+    // the cantonese reading of a character, or the mandarin one when asked for pinyin or when the list has nothing for it
+    private fun hanReading(ch: Char, cantonese: Boolean): String =
+        (if (cantonese) jyutpingTable[ch] else null) ?: Pinyin.toPinyin(ch).lowercase(Locale.getDefault())
+
+    suspend fun romanizeChinese(text: String, cantonese: Boolean = false): String = withContext(Dispatchers.Default) {
         if (text.isEmpty()) return@withContext ""
         val builder = StringBuilder(text.length * 2)
         for (ch in text) {
             if (ch in '\u4E00'..'\u9FFF') {
-                val py = Pinyin.toPinyin(ch).lowercase(Locale.getDefault())
-                builder.append(py).append(' ')
+                builder.append(hanReading(ch, cantonese)).append(' ')
             } else {
                 builder.append(ch)
             }

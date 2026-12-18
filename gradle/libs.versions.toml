@@ -95,6 +95,8 @@ media3-transformer = { module = "androidx.media3:media3-transformer", version.re
 media3-effect = { module = "androidx.media3:media3-effect", version.ref = "media3" }
 # jellyfin's prebuilt ffmpeg audio decoder, google doesn't publish one; 1.6.1+2 is the build made against media3 1.7.1, bump it with media3
 media3-ffmpeg = { module = "org.jellyfin.media3:media3-ffmpeg-decoder", version = "1.6.1+2" }
+# FFmpeg Kit (LGPL-3.0) was retired and pulled from Maven Central, this is a community build of its full LTS package with 16 KB alignment; it turns exported songs into aac, mp3 or flac
+ffmpeg-kit = { module = "io.github.jamaismagic.ffmpeg:ffmpeg-kit-lts-full-16kb", version = "6.1.4" }
 
 mediarouter = { module = "androidx.mediarouter:mediarouter", version.ref = "mediarouter" }
 cast-framework = { module = "com.google.android.gms:play-services-cast-framework", version.ref = "castFramework" }

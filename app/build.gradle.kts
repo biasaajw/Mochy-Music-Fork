@@ -463,6 +463,7 @@ dependencies {
     implementation(libs.media3.okhttp)
     // ffmpeg decodes alac (and flac, opus...) on phones that have no decoder of their own for it
     implementation(libs.media3.ffmpeg)
+    implementation(libs.ffmpeg.kit)
     // song share videos: decode the background, mix in the song, encode the mp4
     implementation(libs.media3.transformer)
     implementation(libs.media3.effect)

@@ -13,6 +13,7 @@ import com.mochyy.mochymusic.constants.DeeplFormalityKey
 import com.mochyy.mochymusic.constants.LyricsRomanizeBelarusianKey
 import com.mochyy.mochymusic.constants.LyricsRomanizeBulgarianKey
 import com.mochyy.mochymusic.constants.LyricsRomanizeChineseKey
+import com.mochyy.mochymusic.constants.LyricsChinesePinyinKey
 import com.mochyy.mochymusic.constants.LyricsRomanizeArabicKey
 import com.mochyy.mochymusic.constants.LyricsRomanizeBengaliKey
 import com.mochyy.mochymusic.constants.LyricsRomanizeGreekKey
@@ -227,12 +228,14 @@ suspend fun readSong(
         return@withContext
     }
     val punjabi = LyricsUtils.isPunjabi(body) && allowed(LyricsRomanizePunjabiKey)
+    // chinese lyrics in jyutping when pinyin has been switched off
+    val cantonese = script == LyricsUtils.Script.HAN && !allowed(LyricsChinesePinyinKey)
 
     suspend fun romanizeOne(text: String): String? = when {
         punjabi -> LyricsUtils.romanizePunjabi(text)
         script == LyricsUtils.Script.KANA -> LyricsUtils.romanizeJapanese(text)
         script == LyricsUtils.Script.HANGUL -> LyricsUtils.romanizeKorean(text)
-        script == LyricsUtils.Script.HAN -> LyricsUtils.romanizeChinese(text)
+        script == LyricsUtils.Script.HAN -> LyricsUtils.romanizeChinese(text, cantonese)
         script == LyricsUtils.Script.DEVANAGARI -> LyricsUtils.romanizeHindi(text)
         script == LyricsUtils.Script.ARABIC -> LyricsUtils.romanizeArabic(text)
         script == LyricsUtils.Script.GREEK -> LyricsUtils.romanizeGreek(text)
@@ -244,7 +247,7 @@ suspend fun readSong(
 
     suspend fun readLine(entry: LyricsEntry): LineReading {
         // japanese and chinese get ruby over each word like furigana; alphabets only get a line underneath
-        val ruby = LyricsUtils.rubyFor(entry.text, script, spoken = hangul)?.let { tokens ->
+        val ruby = LyricsUtils.rubyFor(entry.text, script, spoken = hangul, cantonese = cantonese)?.let { tokens ->
             if (hangul) tokens.map { it.copy(text = com.mochyy.mochymusic.lyrics.HangulReading.convert(it.text, script)) } else tokens
         }
         // the whole line's reading too, ruby or not: it's what the line says when the romanisation is shown as the line itself
@@ -306,6 +309,7 @@ val RomanizeLanguageKeys = listOf(
     LyricsRomanizeGreekKey,
     LyricsRomanizeThaiKey,
     LyricsRomanizeBengaliKey,
+    LyricsChinesePinyinKey,
 )
 
 // a line as the settings want it drawn: the original with its readings, or the romanisation as the line with the original underneath
