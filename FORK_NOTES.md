@@ -12,6 +12,7 @@ Mochy credit and AGENTS.md stay as upstream. These notes list what this fork cha
 | Settings-only backup | Storage > "Moving to a new phone": export settings to a small json file and import it with a choice of groups (audio, downloads, lyrics, other). It is not the same as export/import of all user data (that one is a full zip with library, history and downloads). Logins and API keys never go in. | `SettingsBackup.kt`, `SettingsBackupSection.kt`, `TransferSection.kt` |
 | Cantonese (Jyutping) | Settings > App behaviour > Lyrics: "Chinese lyrics in Jyutping" reads Chinese lyrics the Cantonese way, one reading per character from Rime Cantonese (CC BY 4.0, credited in the app's notices). Off = pinyin as before. | `LyricsUtils.kt` (`hanReading`), `LyricsReadings.kt`, `app/src/main/resources/jyutping.tsv` |
 | Convert on export | Storage > export downloads: choose AAC (M4A), MP3 or FLAC, a bitrate for AAC/MP3 and a sample rate (original, 44.1 or 48 kHz). A song that fails to convert is exported as it is. Adds the FFmpeg Kit library (LGPL-3.0), which makes the APK noticeably bigger. | `AudioConverter.kt`, `DownloadExporter.kt`, `ExportDownloadsSheet.kt`, `libs.versions.toml` |
+| Appearance Studio | Settings > Appearance Studio. Six looks and three performance modes, every look setting grouped (theme & colors, player & layout, shapes, effects & animation, lyrics, gestures) at Basic / Advanced / Expert detail, Undo / Redo (merged while a slider moves), Apply / Discard, saved profiles (save, duplicate, rename, delete) and import/export of a profile as json. It only reads and writes the settings the app already has (through the validated settings list look modules use), so nothing of the old design changes. | `ui/screens/settings/appearance/*`, `NavigationBuilder.kt`, `SettingsCatalog.kt` |
 
 ## Already in Mochy (not changed)
 
@@ -20,8 +21,9 @@ Provider modules and their order, download location pickers (phone, memory card,
 ## Not done yet
 
 - Choosing codec, bitrate or sample rate for **streaming**: streams are resolved by the catalog backend and the providers (`CatalogBackend.resolveAudioStream`), which only take a quality name. Conversion on export is what covers advanced file output.
-- "Ask every time" download rule and the two-mode download screen (a redesign, left for the look-and-feel list).
+- "Ask every time" download rule and the two-mode download screen (a redesign).
 - Saving a copy to a chosen folder automatically after each download (the folder is not remembered anywhere yet).
+- Appearance Studio, still to do from its spec: a preview pane that draws components with unsaved values (today the preview is the app itself, changing live, with Discard to go back), thumbnails for looks, and tokens the app has no setting for yet (per-component spacing, typography scale, per-component shapes). Those need the components themselves to read tokens, a change to the existing screens that is best done one screen at a time.
 
 ## Test checklist
 
@@ -33,3 +35,7 @@ Provider modules and their order, download location pickers (phone, memory card,
 6. Cantonese: turn on "Chinese lyrics in Jyutping", open a Chinese song with romanization on: readings like nei5 hou2 instead of ni hao. Off again: pinyin.
 7. Convert on export: export a few downloads as MP3, then as FLAC and AAC; check the files play, have title/artist, and that a song which cannot convert still comes out in its original format.
 8. Check the APK size and that the app starts on a phone with a 32-bit processor if you have one.
+9. Appearance Studio: open it from Settings. Apply a look and check the app changes right away; press Undo (one step takes the whole look back) and Redo; drag a slider and press Undo once.
+10. Press Discard after a few changes: the look from when you opened the page comes back. Change something, leave the page without applying, open it again: it asks to keep or go back.
+11. Save a profile, change things, apply the profile again, then duplicate, rename, export to a file, delete it and import the file back.
+12. Switch Basic / Advanced / Expert and check the lists grow; in Expert each row shows its id and range.

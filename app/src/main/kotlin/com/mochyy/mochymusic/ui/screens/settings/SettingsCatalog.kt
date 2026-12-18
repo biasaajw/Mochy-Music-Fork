@@ -39,6 +39,7 @@ internal val SettingsCategoriesCatalog: List<SettingsCategoryDef> = listOf(
     SettingsCategoryDef("now_playing", NowPlayingSettingsRoute, R.string.settings_now_playing, R.drawable.lyrics),
     SettingsCategoryDef("behaviour", "general_settings", R.string.settings_app_behaviour, R.drawable.settings),
     SettingsCategoryDef("customisation", "customisation_settings", R.string.settings_customisation_category, R.drawable.palette),
+    SettingsCategoryDef("appearance_studio", com.mochyy.mochymusic.ui.screens.settings.appearance.AppearanceStudioRoute, R.string.settings_appearance_studio, R.drawable.palette),
     SettingsCategoryDef("storage", "storage_settings", R.string.storage, R.drawable.storage),
     SettingsCategoryDef("security", SecuritySettingsRoute, R.string.security_settings, R.drawable.security),
     SettingsCategoryDef("integrations", IntegrationsRoute, R.string.integrations, R.drawable.integration),
@@ -186,6 +187,10 @@ internal val SettingsIndex = listOf(
     SettingsEntry("Skip Silence", "Playback", PlaybackSettingsRoute, "silence trim gap interval"),
     SettingsEntry("Don't skip on failure", "Playback", PlaybackSettingsRoute, "fail stream error stay skip"),
     SettingsEntry("Skip timeout failure", "Playback", PlaybackSettingsRoute, "skip timeout seconds failed stream"),
+
+    // Appearance studio
+    SettingsEntry("Appearance Studio", "Appearance Studio", com.mochyy.mochymusic.ui.screens.settings.appearance.AppearanceStudioRoute, "appearance theme look design preset profile undo redo customise customize colors blur performance battery"),
+    SettingsEntry("Appearance profiles", "Appearance Studio", com.mochyy.mochymusic.ui.screens.settings.appearance.AppearanceStudioRoute, "profile save import export look appearance json"),
 
     // Now playing
     SettingsEntry("Now playing", "Now playing", NowPlayingSettingsRoute, "player lyrics video canvas badge format"),
