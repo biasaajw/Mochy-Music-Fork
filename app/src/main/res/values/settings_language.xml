@@ -52,6 +52,7 @@
     <string name="playback_run_in_background">Let Mochy run in the background</string>
     <string name="playback_run_in_background_desc">Some phones stop the music when you swipe Mochy away. Tap to allow it</string>
     <string name="playback_mix_other_apps">Play alongside other apps</string>
+    <string name="settings_appearance_studio">Appearance Studio</string>
     <string name="playback_mix_desc">Off: the song pauses whenever another app makes a sound. On: both play together and the song gets quieter while another app is heard.</string>
     <string name="lyrics_chinese_jyutping">Chinese lyrics in Jyutping</string>
     <string name="lyrics_chinese_jyutping_desc">Reads Chinese lyrics the Cantonese way instead of in pinyin. The romanization switch for Chinese must be on.</string>

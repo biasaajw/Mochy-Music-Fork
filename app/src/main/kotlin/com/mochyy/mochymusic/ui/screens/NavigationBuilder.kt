@@ -524,6 +524,10 @@ fun NavGraphBuilder.navigationBuilder(
         com.mochyy.mochymusic.ui.screens.settings.PlaybackSettingsScreen(navController = navController)
     }
 
+    settingsGridComposable(com.mochyy.mochymusic.ui.screens.settings.appearance.AppearanceStudioRoute) {
+        com.mochyy.mochymusic.ui.screens.settings.appearance.AppearanceStudioScreen(navController = navController)
+    }
+
     settingsGridComposable(com.mochyy.mochymusic.ui.screens.settings.NowPlayingSettingsRoute) {
         com.mochyy.mochymusic.ui.screens.settings.NowPlayingSettingsScreen(navController = navController)
     }

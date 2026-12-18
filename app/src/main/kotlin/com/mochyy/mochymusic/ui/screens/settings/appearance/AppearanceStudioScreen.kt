@@ -1,0 +1,641 @@
+// AppearanceStudioScreen.kt
+
+package com.mochyy.mochymusic.ui.screens.settings.appearance
+
+import android.content.Context
+import android.net.Uri
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.navigation.NavController
+import com.mochyy.mochymusic.R
+import com.mochyy.mochymusic.modules.security.SafeAppSettings
+import com.mochyy.mochymusic.ui.component.DefaultPlayerSeekBarSlider
+import com.mochyy.mochymusic.ui.component.SettingsItem
+import com.mochyy.mochymusic.ui.component.SubSettingsScaffold
+import com.mochyy.mochymusic.ui.screens.settings.SettingsSection
+import com.mochyy.mochymusic.ui.screens.settings.switchItem
+import com.mochyy.mochymusic.ui.theme.CircleShape
+import com.mochyy.mochymusic.utils.dataStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
+
+const val AppearanceStudioRoute = "appearance_studio"
+
+private class Change(val id: String, val old: String, val new: String)
+
+private class Action(val changes: List<Change>, val at: Long)
+
+private enum class NameKind { New, Rename, Duplicate }
+
+private class Naming(val kind: NameKind, val profile: Profile?)
+
+/**
+ * Everything the page does. A change is written straight to the settings the app already reads, so the whole app shows it at
+ * once (that is the live preview); the look the page was opened with is kept as a backup so Discard can put it back, and
+ * every change is remembered one by one for Undo and Redo.
+ */
+@Stable
+private class StudioState(private val context: Context, private val scope: CoroutineScope) {
+    var level by mutableStateOf(StudioLevel.Basic)
+    var profiles by mutableStateOf(ProfilesState())
+    var backup by mutableStateOf<Map<String, String>?>(null)
+    var leftover by mutableStateOf<Map<String, String>?>(null)
+    var menuFor by mutableStateOf<Profile?>(null)
+    var naming by mutableStateOf<Naming?>(null)
+    var importing by mutableStateOf<ImportPreview?>(null)
+    var exportTarget: Profile? = null
+    val undoStack = mutableStateListOf<Action>()
+    val redoStack = mutableStateListOf<Action>()
+    private val pending = HashMap<String, Job>()
+
+    private fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+
+    private fun newId() = "p" + System.currentTimeMillis().toString(36) + (100..999).random()
+
+    suspend fun start() {
+        profiles = AppearanceStore.loadProfiles(context)
+        val stored = AppearanceStore.loadBackup(context)
+        val now = AppearanceStore.snapshot(context)
+        backup = now
+        // the page was left with changes that were never applied or discarded: ask what to do with them
+        if (stored != null && stored != now) leftover = stored else AppearanceStore.saveBackup(context, now)
+    }
+
+    fun keepLeftover() {
+        leftover = null
+        scope.launch { backup?.let { AppearanceStore.saveBackup(context, it) } }
+    }
+
+    fun discardLeftover() {
+        val stored = leftover ?: return
+        leftover = null
+        scope.launch {
+            AppearanceStore.write(context, stored)
+            backup = stored
+            AppearanceStore.saveBackup(context, stored)
+        }
+    }
+
+    private fun record(action: Action) {
+        val last = undoStack.lastOrNull()
+        val same = last != null && last.changes.size == 1 && action.changes.size == 1 &&
+            last.changes[0].id == action.changes[0].id && action.at - last.at < 1500
+        if (same && last != null) {
+            // a slider dragged for a while is one step to undo, not one for every position it passed
+            undoStack[undoStack.lastIndex] = Action(listOf(Change(last.changes[0].id, last.changes[0].old, action.changes[0].new)), action.at)
+        } else {
+            undoStack += action
+        }
+        while (undoStack.size > 100) undoStack.removeAt(0)
+        redoStack.clear()
+    }
+
+    fun change(token: Token, raw: String, debounceMs: Long = 0L) {
+        val value = AppearanceTokens.normalise(token, raw) ?: return
+        pending[token.id]?.cancel()
+        pending[token.id] = scope.launch {
+            if (debounceMs > 0) delay(debounceMs)
+            val old = AppearanceStore.read(context, token)
+            if (old == value) return@launch
+            AppearanceStore.write(context, mapOf(token.id to value))
+            record(Action(listOf(Change(token.id, old, value)), System.currentTimeMillis()))
+        }
+    }
+
+    // several settings as one step, so one Undo takes the whole preset or reset back
+    fun batch(values: Map<String, String>): Job = scope.launch {
+        val before = AppearanceStore.snapshot(context)
+        val written = AppearanceStore.write(context, values)
+        val changes = written.mapNotNull { (id, value) -> before[id]?.takeIf { it != value }?.let { Change(id, it, value) } }
+        if (changes.isNotEmpty()) record(Action(changes, System.currentTimeMillis()))
+    }
+
+    fun undo() {
+        val action = undoStack.removeLastOrNull() ?: return
+        scope.launch {
+            AppearanceStore.write(context, action.changes.associate { it.id to it.old })
+            redoStack += action
+        }
+    }
+
+    fun redo() {
+        val action = redoStack.removeLastOrNull() ?: return
+        scope.launch {
+            AppearanceStore.write(context, action.changes.associate { it.id to it.new })
+            undoStack += action
+        }
+    }
+
+    private suspend fun persist(state: ProfilesState) {
+        profiles = state
+        AppearanceStore.saveProfiles(context, state)
+    }
+
+    // keeps the look: saved into the active profile (or a new one when there is none yet) and the backup moves up to it
+    fun apply() {
+        scope.launch {
+            val now = AppearanceStore.snapshot(context)
+            val state = profiles
+            val active = state.profiles.firstOrNull { it.id == state.active }
+            val time = System.currentTimeMillis()
+            val next = if (active != null) {
+                state.copy(profiles = state.profiles.map { if (it.id == active.id) it.copy(values = now, updated = time) else it })
+            } else {
+                val created = Profile(newId(), "My look", null, now, time)
+                state.copy(profiles = state.profiles + created, active = created.id)
+            }
+            persist(next)
+            backup = now
+            AppearanceStore.saveBackup(context, now)
+            undoStack.clear()
+            redoStack.clear()
+            toast("Look applied")
+        }
+    }
+
+    fun discard() {
+        scope.launch {
+            backup?.let { AppearanceStore.write(context, it) }
+            undoStack.clear()
+            redoStack.clear()
+        }
+    }
+
+    fun applyPreset(preset: Preset) {
+        batch(preset.values)
+        toast("${preset.name} applied")
+    }
+
+    fun applyProfile(profile: Profile) {
+        scope.launch {
+            batch(profile.values).join()
+            persist(profiles.copy(active = profile.id))
+            val now = AppearanceStore.snapshot(context)
+            backup = now
+            AppearanceStore.saveBackup(context, now)
+            undoStack.clear()
+            redoStack.clear()
+            toast("${profile.name} applied")
+        }
+    }
+
+    fun confirmName(naming: Naming, name: String) {
+        this.naming = null
+        if (name.isBlank()) return
+        scope.launch {
+            val time = System.currentTimeMillis()
+            when (naming.kind) {
+                NameKind.New -> {
+                    val created = Profile(newId(), name, null, AppearanceStore.snapshot(context), time)
+                    persist(profiles.copy(profiles = profiles.profiles + created, active = created.id))
+                }
+                NameKind.Duplicate -> naming.profile?.let { source ->
+                    val created = source.copy(id = newId(), name = name, updated = time)
+                    persist(profiles.copy(profiles = profiles.profiles + created))
+                }
+                NameKind.Rename -> naming.profile?.let { source ->
+                    persist(profiles.copy(profiles = profiles.profiles.map { if (it.id == source.id) it.copy(name = name, updated = time) else it }))
+                }
+            }
+        }
+    }
+
+    fun delete(profile: Profile) {
+        scope.launch {
+            val left = profiles.profiles.filter { it.id != profile.id }
+            persist(ProfilesState(left, profiles.active?.takeIf { active -> left.any { it.id == active } }))
+        }
+    }
+
+    fun resetAll() {
+        batch(AppearanceTokens.all.associate { it.id to AppearanceTokens.default(it) })
+        toast("Back to the app's own look")
+    }
+
+    fun exportTo(uri: Uri) {
+        val profile = exportTarget ?: return
+        scope.launch { toast(AppearanceStore.export(context, uri, profile).fold({ "Profile saved to the file" }, { it.message ?: "Could not save" })) }
+    }
+
+    fun importFrom(uri: Uri) {
+        scope.launch {
+            AppearanceStore.read(context, uri)
+                .onSuccess { importing = it }
+                .onFailure { toast(it.message ?: "Could not read the file") }
+        }
+    }
+
+    fun confirmImport(applyNow: Boolean) {
+        val found = importing ?: return
+        importing = null
+        scope.launch {
+            val created = Profile(newId(), found.name, found.base, found.values, System.currentTimeMillis())
+            persist(profiles.copy(profiles = profiles.profiles + created))
+            if (applyNow) applyProfile(created) else toast("Profile added")
+        }
+    }
+}
+
+// settings > appearance studio: presets, every look setting by group, undo and redo, and saved profiles, all on top of the settings the app already has
+@Composable
+fun AppearanceStudioScreen(navController: NavController) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val state = remember { StudioState(context.applicationContext, scope) }
+    val prefs by context.dataStore.data.collectAsState(initial = null)
+    val current = remember(prefs) { prefs?.let { AppearanceStore.snapshot(it) } }
+
+    LaunchedEffect(Unit) { state.start() }
+
+    val exportPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) state.exportTo(uri)
+    }
+    val importPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) state.importFrom(uri)
+    }
+
+    SubSettingsScaffold(title = "Appearance Studio", onBack = { navController.navigateUp() }) {
+        val values = current
+        if (values == null) {
+            Spacer(Modifier.height(24.dp))
+            return@SubSettingsScaffold
+        }
+        val dirty = state.backup != null && state.backup != values
+        val level = state.level
+        val activeName = state.profiles.profiles.firstOrNull { it.id == state.profiles.active }?.name ?: "none yet"
+
+        SettingsSection(null, controlItems(state, dirty, activeName))
+        SettingsSection("Looks", AppearancePresets.looks.map { presetItem(it, state) })
+        SettingsSection("Performance", AppearancePresets.performance.map { presetItem(it, state) })
+
+        val shown = AppearanceTokens.all.filter { level != StudioLevel.Basic || it.basic }
+        StudioGroup.entries.forEach { group ->
+            val inGroup = shown.filter { it.group == group }
+            if (inGroup.isEmpty()) return@forEach
+            val items = inGroup.map { tokenItem(it, state, values, level) } + if (level == StudioLevel.Basic) {
+                emptyList<SettingsItem>()
+            } else {
+                listOf(
+                    SettingsItem(
+                        title = { Text("Reset ${group.label}") },
+                        descriptionText = "Back to the app's own values, one step in Undo",
+                        icon = painterResource(R.drawable.restore),
+                        iconShape = CircleShape,
+                        highlightKey = "Reset ${group.label}",
+                        searchText = "Reset ${group.label}",
+                        onClick = { state.batch(inGroup.associate { it.id to AppearanceTokens.default(it) }) },
+                    ),
+                )
+            }
+            SettingsSection(group.label, items)
+        }
+
+        SettingsSection("Profiles", profileItems(state, level) { importPicker.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) })
+        Spacer(Modifier.height(140.dp))
+    }
+
+    state.menuFor?.let { profile ->
+        AlertDialog(
+            onDismissRequest = { state.menuFor = null },
+            title = { Text(profile.name) },
+            text = {
+                Column {
+                    TextButton(onClick = { state.menuFor = null; state.applyProfile(profile) }) { Text("Apply") }
+                    TextButton(onClick = { state.menuFor = null; state.naming = Naming(NameKind.Duplicate, profile) }) { Text("Duplicate") }
+                    TextButton(onClick = { state.menuFor = null; state.naming = Naming(NameKind.Rename, profile) }) { Text("Rename") }
+                    TextButton(onClick = {
+                        state.menuFor = null
+                        state.exportTarget = profile
+                        exportPicker.launch("mochy-appearance.json")
+                    }) { Text("Export to a file") }
+                    TextButton(onClick = { state.menuFor = null; state.delete(profile) }) { Text("Delete") }
+                }
+            },
+            confirmButton = { TextButton(onClick = { state.menuFor = null }) { Text("Close") } },
+        )
+    }
+
+    state.naming?.let { naming ->
+        var text by remember(naming) {
+            mutableStateOf(
+                when (naming.kind) {
+                    NameKind.New -> "My look"
+                    NameKind.Rename -> naming.profile?.name.orEmpty()
+                    NameKind.Duplicate -> naming.profile?.name.orEmpty() + " copy"
+                },
+            )
+        }
+        AlertDialog(
+            onDismissRequest = { state.naming = null },
+            title = { Text("Profile name") },
+            text = { OutlinedTextField(value = text, onValueChange = { text = it.take(60) }, singleLine = true) },
+            confirmButton = { TextButton(enabled = text.isNotBlank(), onClick = { state.confirmName(naming, text.trim()) }) { Text("Save") } },
+            dismissButton = { TextButton(onClick = { state.naming = null }) { Text("Cancel") } },
+        )
+    }
+
+    state.importing?.let { found ->
+        AlertDialog(
+            onDismissRequest = { state.importing = null },
+            title = { Text(found.name) },
+            text = {
+                Text(
+                    "${found.values.size} settings can be used" +
+                        (if (found.ignored > 0) ", ${found.ignored} were left out because this version does not know them or they are out of range." else ".") +
+                        " Nothing is applied until you choose.",
+                )
+            },
+            confirmButton = { TextButton(onClick = { state.confirmImport(true) }) { Text("Add and apply") } },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = { state.confirmImport(false) }) { Text("Add only") }
+                    TextButton(onClick = { state.importing = null }) { Text("Cancel") }
+                }
+            },
+        )
+    }
+
+    if (state.leftover != null) {
+        AlertDialog(
+            onDismissRequest = { state.keepLeftover() },
+            title = { Text("Unfinished changes") },
+            text = { Text("Last time the look was changed but never applied or discarded. Keep those changes, or go back to how it was before them?") },
+            confirmButton = { TextButton(onClick = { state.keepLeftover() }) { Text("Keep") } },
+            dismissButton = { TextButton(onClick = { state.discardLeftover() }) { Text("Go back") } },
+        )
+    }
+}
+
+@Composable
+private fun controlItems(state: StudioState, dirty: Boolean, activeName: String): List<SettingsItem> = listOf(
+    SettingsItem(
+        title = { Text(if (dirty) "Unapplied changes" else "Your look") },
+        descriptionText = "Profile: $activeName. Changes show across the app right away.",
+        icon = painterResource(R.drawable.palette),
+        iconShape = CircleShape,
+        highlightKey = "Appearance Studio",
+        searchText = "Appearance Studio",
+        trailingContent = null,
+    ),
+    SettingsItem(
+        title = { Text("Steps") },
+        highlightKey = "Appearance Studio steps",
+        searchText = "Undo redo apply discard",
+        description = {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(enabled = state.undoStack.isNotEmpty(), onClick = { state.undo() }) { Text("Undo") }
+                TextButton(enabled = state.redoStack.isNotEmpty(), onClick = { state.redo() }) { Text("Redo") }
+                TextButton(enabled = dirty, onClick = { state.apply() }) { Text("Apply") }
+                TextButton(enabled = dirty, onClick = { state.discard() }) { Text("Discard") }
+            }
+        },
+    ),
+    SettingsItem(
+        title = { Text("Detail") },
+        highlightKey = "Appearance Studio level",
+        searchText = "Basic Advanced Expert",
+        description = {
+            Pills(StudioLevel.entries.map { it.name to it.label }, state.level.name) { state.level = StudioLevel.valueOf(it) }
+        },
+    ),
+)
+
+@Composable
+private fun presetItem(preset: Preset, state: StudioState): SettingsItem = SettingsItem(
+    title = { Text(preset.name) },
+    descriptionText = preset.description,
+    icon = painterResource(R.drawable.palette),
+    iconShape = CircleShape,
+    highlightKey = preset.name,
+    searchText = preset.name,
+    onClick = { state.applyPreset(preset) },
+)
+
+@Composable
+private fun profileItems(state: StudioState, level: StudioLevel, pickImport: () -> Unit): List<SettingsItem> = buildList {
+    state.profiles.profiles.forEach { profile ->
+        add(
+            SettingsItem(
+                title = { Text(profile.name) },
+                descriptionText = (if (profile.id == state.profiles.active) "Active · " else "") + "${profile.values.size} settings",
+                icon = painterResource(R.drawable.palette),
+                iconShape = CircleShape,
+                highlightKey = "Profile ${profile.name}",
+                searchText = profile.name,
+                onClick = { state.menuFor = profile },
+            ),
+        )
+    }
+    add(
+        SettingsItem(
+            title = { Text("Save this look as a new profile") },
+            icon = painterResource(R.drawable.palette),
+            iconShape = CircleShape,
+            highlightKey = "Save look as profile",
+            searchText = "Save look as profile",
+            onClick = { state.naming = Naming(NameKind.New, null) },
+        ),
+    )
+    add(
+        SettingsItem(
+            title = { Text("Import a profile file") },
+            descriptionText = "Only look settings are read, nothing in the file is ever run",
+            icon = painterResource(R.drawable.palette),
+            iconShape = CircleShape,
+            highlightKey = "Import appearance profile",
+            searchText = "Import appearance profile",
+            onClick = pickImport,
+        ),
+    )
+    if (level != StudioLevel.Basic) {
+        add(
+            SettingsItem(
+                title = { Text("Reset every look setting") },
+                descriptionText = "Back to the app's own values, one step in Undo",
+                icon = painterResource(R.drawable.restore),
+                iconShape = CircleShape,
+                highlightKey = "Reset appearance",
+                searchText = "Reset appearance",
+                onClick = { state.resetAll() },
+            ),
+        )
+    }
+}
+
+@Composable
+private fun tokenItem(token: Token, state: StudioState, values: Map<String, String>, level: StudioLevel): SettingsItem {
+    val value = values[token.id] ?: AppearanceTokens.default(token)
+    val title = AppearanceTokens.title(token)
+    val detail = if (level == StudioLevel.Expert) "${token.id}  ·  ${AppearanceTokens.range(token)}" else AppearanceTokens.description(token)
+    val icon = painterResource(R.drawable.palette)
+    val hint = Color.White.copy(alpha = 0.6f)
+    return when (token) {
+        is SpecToken -> when (val spec = token.spec) {
+            is SafeAppSettings.Toggle -> switchItem(
+                key = title,
+                title = title,
+                icon = icon,
+                checked = value == "true",
+                onCheckedChange = { state.change(token, it.toString()) },
+                description = detail,
+            )
+            is SafeAppSettings.Slider -> SettingsItem(
+                title = { Text(title) },
+                icon = icon,
+                iconShape = CircleShape,
+                highlightKey = title,
+                searchText = title,
+                description = {
+                    var shown by remember(value) { mutableStateOf(value.toFloatOrNull() ?: spec.default) }
+                    Column {
+                        Text(
+                            "${formatNumber(shown)}${if (spec.unit.isNotEmpty()) " " + spec.unit else ""}  ·  $detail",
+                            color = hint,
+                            fontSize = 12.sp,
+                        )
+                        DefaultPlayerSeekBarSlider(
+                            value = shown,
+                            onValueChange = {
+                                shown = it
+                                state.change(token, it.toString(), 150L)
+                            },
+                            valueRange = spec.min..spec.max,
+                            steps = stepsOf(spec),
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                    }
+                },
+            )
+            is SafeAppSettings.Choice -> SettingsItem(
+                title = { Text(title) },
+                icon = icon,
+                iconShape = CircleShape,
+                highlightKey = title,
+                searchText = title,
+                description = {
+                    Column {
+                        Text(detail, color = hint, fontSize = 12.sp)
+                        Pills(spec.options, value) { state.change(token, it) }
+                    }
+                },
+            )
+            else -> SettingsItem(title = { Text(title) }, icon = icon, iconShape = CircleShape)
+        }
+        DarkModeToken -> SettingsItem(
+            title = { Text(title) },
+            icon = icon,
+            iconShape = CircleShape,
+            highlightKey = title,
+            searchText = title,
+            description = {
+                Column {
+                    Text(detail, color = hint, fontSize = 12.sp)
+                    Pills(listOf("AUTO" to "System", "ON" to "Dark", "OFF" to "Light"), value) { state.change(token, it) }
+                }
+            },
+        )
+        AccentToken -> SettingsItem(
+            title = { Text(title) },
+            icon = icon,
+            iconShape = CircleShape,
+            highlightKey = title,
+            searchText = title,
+            description = {
+                Column {
+                    Text(detail, color = hint, fontSize = 12.sp)
+                    Row(
+                        Modifier.horizontalScroll(rememberScrollState()).padding(top = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        AppearanceTokens.accentChoices.forEach { argb ->
+                            val selected = value == argb.toString()
+                            Box(
+                                Modifier
+                                    .size(34.dp)
+                                    .clip(androidx.compose.foundation.shape.CircleShape)
+                                    .background(Color(argb))
+                                    .border(2.dp, if (selected) Color.White else Color.Transparent, androidx.compose.foundation.shape.CircleShape)
+                                    .clickable { state.change(token, argb.toString()) },
+                            )
+                        }
+                    }
+                }
+            },
+        )
+    }
+}
+
+private fun stepsOf(spec: SafeAppSettings.Slider): Int {
+    val step = spec.step ?: return 0
+    return (((spec.max - spec.min) / step).roundToInt() - 1).coerceAtLeast(0)
+}
+
+private fun formatNumber(value: Float): String = if (value % 1f == 0f) value.toInt().toString() else String.format("%.1f", value)
+
+// a row of choices, the picked one outlined
+@Composable
+private fun Pills(options: List<Pair<String, String>>, selected: String, onPick: (String) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        options.forEach { (value, label) ->
+            val on = value == selected
+            Text(
+                label,
+                color = Color.White,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color.White.copy(alpha = if (on) 0.22f else 0.08f))
+                    .border(1.dp, if (on) Color.White.copy(alpha = 0.8f) else Color.Transparent, RoundedCornerShape(14.dp))
+                    .clickable { onPick(value) }
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+            )
+        }
+    }
+}
