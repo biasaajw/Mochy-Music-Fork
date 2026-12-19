@@ -17,6 +17,8 @@ internal enum class StudioLevel(val label: String) { Basic("Basic"), Advanced("A
 
 internal enum class StudioGroup(val label: String) {
     ThemeColors("Theme & colors"),
+    Background("Background & panels"),
+    Typography("Text & size"),
     Player("Player & layout"),
     Shapes("Shapes & components"),
     Effects("Effects & animation"),
@@ -86,7 +88,7 @@ internal object AppearanceTokens {
     )
 
     val all: List<Token> by lazy {
-        listOf<Token>(DarkModeToken, AccentToken) + layout.mapNotNull { (id, group, basic) ->
+        listOf<Token>(DarkModeToken, AccentToken) + AppearanceExtras.all + layout.mapNotNull { (id, group, basic) ->
             SafeAppSettings.find(id)?.let { SpecToken(it, group, basic) }
         }
     }
@@ -102,12 +104,14 @@ internal object AppearanceTokens {
         is SpecToken -> token.spec.title
         DarkModeToken -> "Dark mode"
         AccentToken -> "Accent color"
+        is ExtraToken -> token.title
     }
 
     fun description(token: Token): String = when (token) {
         is SpecToken -> token.spec.description
         DarkModeToken -> "Follow the phone, or stay dark or light"
         AccentToken -> "The app's main color while Dynamic theme is off"
+        is ExtraToken -> token.description
     }
 
     // what a value can be, for the expert view
@@ -120,6 +124,7 @@ internal object AppearanceTokens {
         }
         DarkModeToken -> "AUTO / ON / OFF"
         AccentToken -> "any ARGB color"
+        is ExtraToken -> token.range()
     }
 
     fun default(token: Token): String = when (token) {
@@ -131,6 +136,7 @@ internal object AppearanceTokens {
         }
         DarkModeToken -> DarkMode.AUTO.name
         AccentToken -> DefaultThemeColor.toArgb().toString()
+        is ExtraToken -> token.fallbackValue()
     }
 
     /** the value as the user sees it (a toggle that is stored the other way round already turned back) */
@@ -146,6 +152,7 @@ internal object AppearanceTokens {
         }
         DarkModeToken -> prefs[DarkModeKey]?.takeIf { value -> DarkMode.entries.any { it.name == value } } ?: DarkMode.AUTO.name
         AccentToken -> (prefs[SelectedThemeColorKey] ?: DefaultThemeColor.toArgb()).toString()
+        is ExtraToken -> token.read(prefs)
     }
 
     /** a value cleaned up to what the token takes, or null when it is not something the token can be (out of range, unknown option, not a number) */
@@ -158,6 +165,7 @@ internal object AppearanceTokens {
         }
         DarkModeToken -> raw.trim().uppercase().takeIf { value -> DarkMode.entries.any { it.name == value } }
         AccentToken -> raw.trim().toIntOrNull()?.toString()
+        is ExtraToken -> token.normalise(raw)
     }
 
     // inside the range and on the slider's own steps, rounded so 0.7 does not come back as 0.70000005
@@ -182,6 +190,7 @@ internal object AppearanceTokens {
             }
             DarkModeToken -> prefs[DarkModeKey] = value
             AccentToken -> prefs[SelectedThemeColorKey] = value.toIntOrNull() ?: return false
+            is ExtraToken -> if (!token.write(prefs, value)) return false
         }
         return true
     }
