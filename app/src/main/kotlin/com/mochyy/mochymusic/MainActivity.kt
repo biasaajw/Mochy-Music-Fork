@@ -637,6 +637,10 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        // with a gradient or picture behind the app the plain black under it must not cover it
+        val (appBackdropMode) = rememberPreference(com.mochyy.mochymusic.constants.BackgroundModeKey, defaultValue = "NONE")
+        val appBackdropOn = appBackdropMode == "GRADIENT" || appBackdropMode == "WALLPAPER"
+
         MochyTheme(
             darkTheme = useDarkTheme,
             pureBlack = pureBlack,
@@ -647,7 +651,7 @@ class MainActivity : ComponentActivity() {
                 modifier = Modifier
                     .fillMaxSize()
                     .lookScreen()
-                    .background(lookPaper ?: if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface)
+                    .background(lookPaper ?: if (pureBlack && !appBackdropOn) Color.Black else MaterialTheme.colorScheme.surface)
             ) {
                 val rootMaxWidth = maxWidth
                 val glassState = remember { GlassState().also { rootGlassState = it } }

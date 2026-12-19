@@ -8,6 +8,42 @@ internal class Preset(val id: String, val name: String, val description: String,
 internal object AppearancePresets {
     val looks: List<Preset> = listOf(
         Preset(
+            "mochy-original", "Mochy original", "Back to the app's own colors, sizes, corners and background",
+            mapOf(
+                "palettemode" to "DEFAULT", "backgroundmode" to "NONE", "panelopacity" to "1.0", "textscale" to "1.0",
+                "uiscale" to "1.0", "cornerscale" to "1.0",
+            ),
+        ),
+        Preset(
+            "midnight-blue", "Midnight Blue", "Deep navy with a soft blue accent",
+            mapOf(
+                "palettemode" to "CUSTOM", "paletteaccent" to "#5B8CFF", "palettesecondary" to "#8FA6D9", "palettebackground" to "#0A0F1E",
+                "palettepanel" to "#141B30", "palettetext" to "#E8ECF8", "backgroundmode" to "NONE", "panelopacity" to "1.0",
+            ),
+        ),
+        Preset(
+            "forest", "Forest", "Dark green with a fresh leaf accent",
+            mapOf(
+                "palettemode" to "CUSTOM", "paletteaccent" to "#5FD068", "palettesecondary" to "#9BC9A3", "palettebackground" to "#08120C",
+                "palettepanel" to "#11201A", "palettetext" to "#E6F2E8", "backgroundmode" to "NONE", "panelopacity" to "1.0",
+            ),
+        ),
+        Preset(
+            "wine", "Wine", "Dark burgundy with a rose accent",
+            mapOf(
+                "palettemode" to "CUSTOM", "paletteaccent" to "#F06292", "palettesecondary" to "#D9A0B3", "palettebackground" to "#14080C",
+                "palettepanel" to "#24121A", "palettetext" to "#F6E8EC", "backgroundmode" to "NONE", "panelopacity" to "1.0",
+            ),
+        ),
+        Preset(
+            "aurora", "Aurora", "A purple to teal gradient behind see-through panels",
+            mapOf(
+                "palettemode" to "CUSTOM", "paletteaccent" to "#8B80F9", "palettesecondary" to "#B5AEF5", "palettebackground" to "#0E0B1F",
+                "palettepanel" to "#1B1633", "palettetext" to "#F0EEFF", "backgroundmode" to "GRADIENT", "bgcolora" to "#2B1055",
+                "bgcolorb" to "#0B3954", "bgdirection" to "DIAGONAL", "bgdim" to "0.0", "panelopacity" to "0.7",
+            ),
+        ),
+        Preset(
             "premium-modern", "Premium Modern", "Soft glass, rounded covers and a calm pace",
             mapOf(
                 "dynamictheme" to "true", "pureblack" to "false", "blur" to "true", "blurquality" to "HIGH", "blurstrength" to "28",

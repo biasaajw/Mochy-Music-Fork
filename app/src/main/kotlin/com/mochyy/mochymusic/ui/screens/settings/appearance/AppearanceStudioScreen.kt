@@ -45,14 +45,18 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.datastore.preferences.core.edit
 import androidx.navigation.NavController
 import com.mochyy.mochymusic.R
+import com.mochyy.mochymusic.constants.BackgroundModeKey
+import com.mochyy.mochymusic.constants.WallpaperVersionKey
 import com.mochyy.mochymusic.modules.security.SafeAppSettings
 import com.mochyy.mochymusic.ui.component.DefaultPlayerSeekBarSlider
 import com.mochyy.mochymusic.ui.component.SettingsItem
 import com.mochyy.mochymusic.ui.component.SubSettingsScaffold
 import com.mochyy.mochymusic.ui.screens.settings.SettingsSection
 import com.mochyy.mochymusic.ui.screens.settings.switchItem
+import com.mochyy.mochymusic.ui.theme.AppWallpaper
 import com.mochyy.mochymusic.ui.theme.CircleShape
 import com.mochyy.mochymusic.utils.dataStore
 import kotlinx.coroutines.CoroutineScope
@@ -254,6 +258,33 @@ private class StudioState(private val context: Context, private val scope: Corou
         toast("Back to the app's own look")
     }
 
+    // the picture is saved as one shrunk file in the app's storage and the background switches to it; it is not part of profiles or exported files
+    fun setWallpaper(uri: Uri) {
+        scope.launch {
+            val saved = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { AppWallpaper.save(context, uri) }
+            if (saved) {
+                context.dataStore.edit {
+                    it[WallpaperVersionKey] = System.currentTimeMillis()
+                    it[BackgroundModeKey] = "WALLPAPER"
+                }
+                toast("Wallpaper set")
+            } else {
+                toast("Could not use that picture")
+            }
+        }
+    }
+
+    fun removeWallpaper() {
+        scope.launch {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { AppWallpaper.delete(context) }
+            context.dataStore.edit {
+                it[WallpaperVersionKey] = System.currentTimeMillis()
+                if (it[BackgroundModeKey] == "WALLPAPER") it[BackgroundModeKey] = "NONE"
+            }
+            toast("Wallpaper removed")
+        }
+    }
+
     fun exportTo(uri: Uri) {
         val profile = exportTarget ?: return
         scope.launch { toast(AppearanceStore.export(context, uri, profile).fold({ "Profile saved to the file" }, { it.message ?: "Could not save" })) }
@@ -296,6 +327,10 @@ fun AppearanceStudioScreen(navController: NavController) {
         if (uri != null) state.importFrom(uri)
     }
 
+    val wallpaperPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) state.setWallpaper(uri)
+    }
+
     SubSettingsScaffold(title = "Appearance Studio", onBack = { navController.navigateUp() }) {
         val values = current
         if (values == null) {
@@ -314,7 +349,30 @@ fun AppearanceStudioScreen(navController: NavController) {
         StudioGroup.entries.forEach { group ->
             val inGroup = shown.filter { it.group == group }
             if (inGroup.isEmpty()) return@forEach
-            val items = inGroup.map { tokenItem(it, state, values, level) } + if (level == StudioLevel.Basic) {
+            val wallpaperItems = if (group == StudioGroup.Background) {
+                listOf(
+                    SettingsItem(
+                        title = { Text("Choose a wallpaper picture") },
+                        descriptionText = "Used when App background is Wallpaper. The picture stays on this phone and is not part of profiles or exported files",
+                        icon = painterResource(R.drawable.palette),
+                        iconShape = CircleShape,
+                        highlightKey = "Choose wallpaper",
+                        searchText = "Choose wallpaper picture background",
+                        onClick = { wallpaperPicker.launch(arrayOf("image/*")) },
+                    ),
+                    SettingsItem(
+                        title = { Text("Remove the wallpaper picture") },
+                        icon = painterResource(R.drawable.restore),
+                        iconShape = CircleShape,
+                        highlightKey = "Remove wallpaper",
+                        searchText = "Remove wallpaper picture",
+                        onClick = { state.removeWallpaper() },
+                    ),
+                )
+            } else {
+                emptyList<SettingsItem>()
+            }
+            val items = inGroup.map { tokenItem(it, state, values, level) } + wallpaperItems + if (level == StudioLevel.Basic) {
                 emptyList<SettingsItem>()
             } else {
                 listOf(
@@ -576,6 +634,7 @@ private fun tokenItem(token: Token, state: StudioState, values: Map<String, Stri
                 }
             },
         )
+        is ExtraToken -> extraItem(token, state, value, detail)
         AccentToken -> SettingsItem(
             title = { Text(title) },
             icon = icon,
@@ -601,6 +660,106 @@ private fun tokenItem(token: Token, state: StudioState, values: Map<String, Stri
                             )
                         }
                     }
+                }
+            },
+        )
+    }
+}
+
+private val ColorChoices: List<Int> = listOf(
+    0xFF000000.toInt(), 0xFF0A0F1E.toInt(), 0xFF08120C.toInt(), 0xFF14080C.toInt(), 0xFF1A1A1A.toInt(), 0xFF2B2B2B.toInt(),
+    0xFF8E8E8E.toInt(), 0xFFEDEDED.toInt(), 0xFFFFFFFF.toInt(), 0xFF8B80F9.toInt(), 0xFF4C8DFF.toInt(), 0xFF2BC4B0.toInt(),
+    0xFF5FD068.toInt(), 0xFFF2C94C.toInt(), 0xFFF2994A.toInt(), 0xFFEB5757.toInt(), 0xFFF06292.toInt(),
+)
+
+// the studio's own settings: a number on a slider, one of a few choices, or a color from swatches or a hex code
+@Composable
+private fun extraItem(token: ExtraToken, state: StudioState, value: String, detail: String): SettingsItem {
+    val icon = painterResource(R.drawable.palette)
+    val hint = Color.White.copy(alpha = 0.6f)
+    val title = token.title
+    return when (token) {
+        is NumberExtra -> SettingsItem(
+            title = { Text(title) },
+            icon = icon,
+            iconShape = CircleShape,
+            highlightKey = title,
+            searchText = title,
+            description = {
+                var shown by remember(value) { mutableStateOf(value.toFloatOrNull() ?: token.fallback) }
+                val steps = (((token.max - token.min) / token.step).roundToInt() - 1).coerceAtLeast(0)
+                Column {
+                    Text(
+                        "${formatNumber(shown)}${if (token.unit.isNotEmpty()) " " + token.unit else ""}  ·  $detail",
+                        color = hint,
+                        fontSize = 12.sp,
+                    )
+                    DefaultPlayerSeekBarSlider(
+                        value = shown,
+                        onValueChange = {
+                            shown = it
+                            state.change(token, it.toString(), 150L)
+                        },
+                        valueRange = token.min..token.max,
+                        steps = steps,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+            },
+        )
+        is ChoiceExtra -> SettingsItem(
+            title = { Text(title) },
+            icon = icon,
+            iconShape = CircleShape,
+            highlightKey = title,
+            searchText = title,
+            description = {
+                Column {
+                    Text(detail, color = hint, fontSize = 12.sp)
+                    Pills(token.options, value) { state.change(token, it) }
+                }
+            },
+        )
+        is ColorExtra -> SettingsItem(
+            title = { Text(title) },
+            icon = icon,
+            iconShape = CircleShape,
+            highlightKey = title,
+            searchText = title,
+            description = {
+                val current = value.toIntOrNull() ?: token.fallback
+                var hex by remember(value) { mutableStateOf(String.format("#%06X", current and 0xFFFFFF)) }
+                Column {
+                    Text(detail, color = hint, fontSize = 12.sp)
+                    Row(
+                        Modifier.horizontalScroll(rememberScrollState()).padding(top = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        ColorChoices.forEach { argb ->
+                            Box(
+                                Modifier
+                                    .size(34.dp)
+                                    .clip(androidx.compose.foundation.shape.CircleShape)
+                                    .background(Color(argb))
+                                    .border(
+                                        2.dp,
+                                        if (argb == current) Color.White else Color.White.copy(alpha = 0.18f),
+                                        androidx.compose.foundation.shape.CircleShape,
+                                    )
+                                    .clickable { state.change(token, argb.toString()) },
+                            )
+                        }
+                    }
+                    OutlinedTextField(
+                        value = hex,
+                        onValueChange = { text ->
+                            hex = text.take(9)
+                            if (parseColorValue(text) != null) state.change(token, text)
+                        },
+                        singleLine = true,
+                        label = { Text("Hex color, like #5B8CFF") },
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    )
                 }
             },
         )

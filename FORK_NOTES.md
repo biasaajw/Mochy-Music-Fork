@@ -13,6 +13,7 @@ Mochy credit and AGENTS.md stay as upstream. These notes list what this fork cha
 | Cantonese (Jyutping) | Settings > App behaviour > Lyrics: "Chinese lyrics in Jyutping" reads Chinese lyrics the Cantonese way, one reading per character from Rime Cantonese (CC BY 4.0, credited in the app's notices). Off = pinyin as before. | `LyricsUtils.kt` (`hanReading`), `LyricsReadings.kt`, `app/src/main/resources/jyutping.tsv` |
 | Convert on export | Storage > export downloads: choose AAC (M4A), MP3 or FLAC, a bitrate for AAC/MP3 and a sample rate (original, 44.1 or 48 kHz). A song that fails to convert is exported as it is. Adds the FFmpeg Kit library (LGPL-3.0), which makes the APK noticeably bigger. | `AudioConverter.kt`, `DownloadExporter.kt`, `ExportDownloadsSheet.kt`, `libs.versions.toml` |
 | Appearance Studio | Settings > Appearance Studio. Six looks and three performance modes, every look setting grouped (theme & colors, player & layout, shapes, effects & animation, lyrics, gestures) at Basic / Advanced / Expert detail, Undo / Redo (merged while a slider moves), Apply / Discard, saved profiles (save, duplicate, rename, delete) and import/export of a profile as json. It only reads and writes the settings the app already has (through the validated settings list look modules use), so nothing of the old design changes. | `ui/screens/settings/appearance/*`, `NavigationBuilder.kt`, `SettingsCatalog.kt` |
+| New look settings (patch 6) | Settings home now has an **Appearance Studio** tile under Customisation. New settings that did not exist before, all read in `MochyTheme` so they reach every screen: Colors (Mochy / System Material You on Android 12+ / Custom with accent, secondary, background, cards and text colors), text size, interface size, corner roundness (every corner drawn through mochy's own corner helper, 220 files, plus material's), app background (gradient, or a picture you pick, with dimming), panel opacity. Six more looks use them. | `MochyTheme` in `Theme.kt`, `AppBackdrop.kt`, `ThemedShapes.kt`, `AppearanceKeys.kt`, `AppearanceExtras.kt`, `SettingsGridView.kt` |
 
 ## Already in Mochy (not changed)
 
@@ -23,7 +24,7 @@ Provider modules and their order, download location pickers (phone, memory card,
 - Choosing codec, bitrate or sample rate for **streaming**: streams are resolved by the catalog backend and the providers (`CatalogBackend.resolveAudioStream`), which only take a quality name. Conversion on export is what covers advanced file output.
 - "Ask every time" download rule and the two-mode download screen (a redesign).
 - Saving a copy to a chosen folder automatically after each download (the folder is not remembered anywhere yet).
-- Appearance Studio, still to do from its spec: a preview pane that draws components with unsaved values (today the preview is the app itself, changing live, with Discard to go back), thumbnails for looks, and tokens the app has no setting for yet (per-component spacing, typography scale, per-component shapes). Those need the components themselves to read tokens, a change to the existing screens that is best done one screen at a time.
+- Appearance Studio, still to do: a preview pane that draws components with unsaved values (today the preview is the app itself, changing live, with Discard to go back), thumbnails for looks, a real light theme (the app is dark only on purpose, large parts hardcode white text), mini player options (the keys for them exist but nothing reads them), per-component shapes, and fonts inside the studio (the font picker still lives in Customisation). Screens that paint their own solid black (some pages and sheets) stay black over a gradient or wallpaper.
 
 ## Test checklist
 
@@ -39,3 +40,9 @@ Provider modules and their order, download location pickers (phone, memory card,
 10. Press Discard after a few changes: the look from when you opened the page comes back. Change something, leave the page without applying, open it again: it asks to keep or go back.
 11. Save a profile, change things, apply the profile again, then duplicate, rename, export to a file, delete it and import the file back.
 12. Switch Basic / Advanced / Expert and check the lists grow; in Expert each row shows its id and range.
+
+13. Settings home: the Appearance Studio tile sits right under Customisation.
+14. Studio > Colors: set Custom and change the five colors; the whole app follows. Set it to System on Android 12+ and the wallpaper colors take over.
+15. Text size and Interface size sliders: everything scales; check nothing overflows at 1.3x text and 1.15x interface.
+16. Corner roundness: 0 squares the cards and buttons (circles stay round), 1.6 rounds them more.
+17. App background: Gradient shows behind the screens; Wallpaper > Choose a picture; drag Dim and Panel opacity. Note which screens stay solid black.

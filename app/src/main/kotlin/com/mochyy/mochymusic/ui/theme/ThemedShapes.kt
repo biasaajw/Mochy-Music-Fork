@@ -36,21 +36,26 @@ fun RoundedCornerShape(
     topEnd: Dp = 0.dp,
     bottomEnd: Dp = 0.dp,
     bottomStart: Dp = 0.dp,
-): ComposeRounded = if (LookShapes.square) Square else ComposeRounded(topStart, topEnd, bottomEnd, bottomStart)
+): ComposeRounded = if (LookShapes.square) Square else LookShapes.cornerScale.let { k -> ComposeRounded(topStart * k, topEnd * k, bottomEnd * k, bottomStart * k) }
 
 fun RoundedCornerShape(
     topStart: Float = 0f,
     topEnd: Float = 0f,
     bottomEnd: Float = 0f,
     bottomStart: Float = 0f,
-): ComposeRounded = if (LookShapes.square) Square else ComposeRounded(topStart, topEnd, bottomEnd, bottomStart)
+): ComposeRounded = if (LookShapes.square) Square else LookShapes.cornerScale.let { k -> ComposeRounded(topStart * k, topEnd * k, bottomEnd * k, bottomStart * k) }
 
 fun RoundedCornerShape(
     topStartPercent: Int = 0,
     topEndPercent: Int = 0,
     bottomEndPercent: Int = 0,
     bottomStartPercent: Int = 0,
-): ComposeRounded = if (LookShapes.square) Square else ComposeRounded(topStartPercent, topEndPercent, bottomEndPercent, bottomStartPercent)
+): ComposeRounded = if (LookShapes.square) Square else LookShapes.cornerScale.let { k ->
+    ComposeRounded(
+        (topStartPercent * k).toInt().coerceIn(0, 50), (topEndPercent * k).toInt().coerceIn(0, 50),
+        (bottomEndPercent * k).toInt().coerceIn(0, 50), (bottomStartPercent * k).toInt().coerceIn(0, 50),
+    )
+}
 
 fun RoundedCornerShape(
     topStart: CornerSize,

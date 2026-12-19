@@ -207,6 +207,15 @@ internal fun SettingsGridContent(
                 modifier = Modifier.fillMaxWidth(),
                 artwork = { CustomisationsCardArtwork() },
             )
+            SettingsGridCard(
+                title = stringResource(R.string.settings_appearance_studio),
+                iconRes = R.drawable.palette,
+                selected = selected == com.mochyy.mochymusic.ui.screens.settings.appearance.AppearanceStudioRoute,
+                transformKey = if (enableExpandTransform) settingsCardTransformKey(com.mochyy.mochymusic.ui.screens.settings.appearance.AppearanceStudioRoute) else null,
+                onClick = { openFromGridCard(com.mochyy.mochymusic.ui.screens.settings.appearance.AppearanceStudioRoute) },
+                modifier = Modifier.fillMaxWidth(),
+                artwork = { CustomisationsCardArtwork() },
+            )
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(SettingsGridGap),
