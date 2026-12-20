@@ -17,6 +17,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape as ComposeRounded
 object LookShapes {
     /** set by the theme that's on; read in composition, so flipping it redraws what's on screen with its new corners */
     var square by mutableStateOf(false)
+
+    /** from the appearance studio: 1 is the app's own corners, 0 squares them, above 1 rounds them more; read in composition like square is */
+    var cornerScale by mutableStateOf(1f)
 }
 
 private val Square = ComposeRounded(0)
@@ -25,11 +28,11 @@ val CircleShape: ComposeRounded get() = if (LookShapes.square) Square else Compo
 
 fun RoundedCornerShape(corner: CornerSize): ComposeRounded = if (LookShapes.square) Square else ComposeRounded(corner)
 
-fun RoundedCornerShape(size: Dp): ComposeRounded = if (LookShapes.square) Square else ComposeRounded(size)
+fun RoundedCornerShape(size: Dp): ComposeRounded = if (LookShapes.square) Square else ComposeRounded(size * LookShapes.cornerScale)
 
-fun RoundedCornerShape(size: Float): ComposeRounded = if (LookShapes.square) Square else ComposeRounded(size)
+fun RoundedCornerShape(size: Float): ComposeRounded = if (LookShapes.square) Square else ComposeRounded(size * LookShapes.cornerScale)
 
-fun RoundedCornerShape(percent: Int): ComposeRounded = if (LookShapes.square) Square else ComposeRounded(percent)
+fun RoundedCornerShape(percent: Int): ComposeRounded = if (LookShapes.square) Square else ComposeRounded((percent * LookShapes.cornerScale).toInt().coerceIn(0, 50))
 
 fun RoundedCornerShape(
     topStart: Dp = 0.dp,
