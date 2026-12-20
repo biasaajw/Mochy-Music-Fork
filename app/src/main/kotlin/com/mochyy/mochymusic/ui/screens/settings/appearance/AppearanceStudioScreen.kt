@@ -179,6 +179,7 @@ private class StudioState(private val context: Context, private val scope: Corou
 
     // keeps the look: saved into the active profile (or a new one when there is none yet) and the backup moves up to it
     fun apply() {
+        // Auto-apply: called silently on change / exit without requiring a dedicated Apply button
         scope.launch {
             val now = AppearanceStore.snapshot(context)
             val state = profiles
@@ -195,16 +196,12 @@ private class StudioState(private val context: Context, private val scope: Corou
             AppearanceStore.saveBackup(context, now)
             undoStack.clear()
             redoStack.clear()
-            toast("Look applied")
         }
     }
 
     fun discard() {
-        scope.launch {
-            backup?.let { AppearanceStore.write(context, it) }
-            undoStack.clear()
-            redoStack.clear()
-        }
+        // Replaced Discard behavior with Reset to Mochy's default appearance (still undoable in session)
+        resetAll()
     }
 
     fun applyPreset(preset: Preset) {
@@ -255,7 +252,7 @@ private class StudioState(private val context: Context, private val scope: Corou
 
     fun resetAll() {
         batch(AppearanceTokens.all.associate { it.id to AppearanceTokens.default(it) })
-        toast("Back to the app's own look")
+        toast("Tampilan dipulihkan ke bawaan Mochy")
     }
 
     // the picture is saved as one shrunk file in the app's storage and the background switches to it; it is not part of profiles or exported files

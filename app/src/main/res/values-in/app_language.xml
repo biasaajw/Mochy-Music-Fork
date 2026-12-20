@@ -30,6 +30,15 @@
     <string name="home_start_listening">Mulai dengarkan sekarang</string>
     <string name="home_hop_in">Mulai dengarkan</string>
     <string name="home_your_playlists">Daftar putar Anda</string>
+    <string name="settings_recommendations">Rekomendasi</string>
+    <string name="settings_now_playing">Sedang diputar</string>
+    <string name="settings_app_language">Bahasa aplikasi</string>
+    <string name="appearance_reset_default">Pulihkan tampilan bawaan Mochy</string>
+    <string name="appearance_wallpaper_scope">Tampilkan wallpaper di</string>
+    <string name="appearance_wallpaper_all_pages">Semua halaman</string>
+    <string name="appearance_wallpaper_selected_pages">Pilih halaman</string>
+    <string name="appearance_bottom_bar_style">Gaya bilah bawah</string>
+    <string name="appearance_auto_contrast">Kontras teks dan kartu</string>
     <string name="profile_label">Profil</string>
     <string name="library_tab_all">Semua</string>
     <string name="library_tab_local">Lokal &amp; diunduh</string>

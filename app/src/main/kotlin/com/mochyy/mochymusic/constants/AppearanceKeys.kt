@@ -2,6 +2,7 @@
 
 package com.mochyy.mochymusic.constants
 
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
@@ -36,6 +37,13 @@ val BackgroundDimKey = floatPreferencesKey("backgroundDim")
 
 // changes whenever a new wallpaper picture is saved, so the screen knows to load it again
 val WallpaperVersionKey = longPreferencesKey("wallpaperVersion")
+
+// Patch 7: global wallpaper scope, bottom bar style & auto contrast
+val WallpaperApplyAllPagesKey = booleanPreferencesKey("wallpaperApplyAllPages")
+val WallpaperOnSearchKey = booleanPreferencesKey("wallpaperOnSearch")
+val WallpaperOnLibraryKey = booleanPreferencesKey("wallpaperOnLibrary")
+val BottomBarStyleKey = stringPreferencesKey("bottomBarStyle") // THEME, GLASS, SOLID
+val AutoContrastCardsKey = booleanPreferencesKey("autoContrastCards")
 
 object PaletteDefaults {
     val accent = 0xFFE0E0E0.toInt()
