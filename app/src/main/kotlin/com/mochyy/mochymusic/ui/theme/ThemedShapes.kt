@@ -17,6 +17,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape as ComposeRounded
 object LookShapes {
     /** set by the theme that's on; read in composition, so flipping it redraws what's on screen with its new corners */
     var square by mutableStateOf(false)
+
+    /** from the appearance studio: 1 is the app's own corners, 0 squares them, above 1 rounds them more; read in composition like square is */
+    var cornerScale by mutableStateOf(1f)
 }
 
 private val Square = ComposeRounded(0)
@@ -25,32 +28,37 @@ val CircleShape: ComposeRounded get() = if (LookShapes.square) Square else Compo
 
 fun RoundedCornerShape(corner: CornerSize): ComposeRounded = if (LookShapes.square) Square else ComposeRounded(corner)
 
-fun RoundedCornerShape(size: Dp): ComposeRounded = if (LookShapes.square) Square else ComposeRounded(size)
+fun RoundedCornerShape(size: Dp): ComposeRounded = if (LookShapes.square) Square else ComposeRounded(size * LookShapes.cornerScale)
 
-fun RoundedCornerShape(size: Float): ComposeRounded = if (LookShapes.square) Square else ComposeRounded(size)
+fun RoundedCornerShape(size: Float): ComposeRounded = if (LookShapes.square) Square else ComposeRounded(size * LookShapes.cornerScale)
 
-fun RoundedCornerShape(percent: Int): ComposeRounded = if (LookShapes.square) Square else ComposeRounded(percent)
+fun RoundedCornerShape(percent: Int): ComposeRounded = if (LookShapes.square) Square else ComposeRounded((percent * LookShapes.cornerScale).toInt().coerceIn(0, 50))
 
 fun RoundedCornerShape(
     topStart: Dp = 0.dp,
     topEnd: Dp = 0.dp,
     bottomEnd: Dp = 0.dp,
     bottomStart: Dp = 0.dp,
-): ComposeRounded = if (LookShapes.square) Square else ComposeRounded(topStart, topEnd, bottomEnd, bottomStart)
+): ComposeRounded = if (LookShapes.square) Square else LookShapes.cornerScale.let { k -> ComposeRounded(topStart * k, topEnd * k, bottomEnd * k, bottomStart * k) }
 
 fun RoundedCornerShape(
     topStart: Float = 0f,
     topEnd: Float = 0f,
     bottomEnd: Float = 0f,
     bottomStart: Float = 0f,
-): ComposeRounded = if (LookShapes.square) Square else ComposeRounded(topStart, topEnd, bottomEnd, bottomStart)
+): ComposeRounded = if (LookShapes.square) Square else LookShapes.cornerScale.let { k -> ComposeRounded(topStart * k, topEnd * k, bottomEnd * k, bottomStart * k) }
 
 fun RoundedCornerShape(
     topStartPercent: Int = 0,
     topEndPercent: Int = 0,
     bottomEndPercent: Int = 0,
     bottomStartPercent: Int = 0,
-): ComposeRounded = if (LookShapes.square) Square else ComposeRounded(topStartPercent, topEndPercent, bottomEndPercent, bottomStartPercent)
+): ComposeRounded = if (LookShapes.square) Square else LookShapes.cornerScale.let { k ->
+    ComposeRounded(
+        (topStartPercent * k).toInt().coerceIn(0, 50), (topEndPercent * k).toInt().coerceIn(0, 50),
+        (bottomEndPercent * k).toInt().coerceIn(0, 50), (bottomStartPercent * k).toInt().coerceIn(0, 50),
+    )
+}
 
 fun RoundedCornerShape(
     topStart: CornerSize,
