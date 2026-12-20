@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_patch7_readability">Keterbacaan</string>
+    <string name="studio_patch7_readability_sub">Seberapa terang latar di belakang konten, dan seberapa tebal kartu di atasnya.</string>
+    <string name="studio_patch7_dim">Redupkan wallpaper</string>
+    <string name="studio_patch7_dim_desc">Menggelapkan gambar latar saja. Judul lagu, ikon, dan sampul album tidak ikut gelap.</string>
+    <string name="studio_patch7_card_opacity">Ketebalan kartu &amp; panel</string>
+    <string name="studio_patch7_card_opacity_desc">Makin tebal, makin kecil wallpaper yang terlihat di balik kartu, dan makin mudah teks dibaca.</string>
+    <string name="studio_patch7_wallpaper_pages">Tampilkan wallpaper di</string>
+    <string name="studio_patch7_wallpaper_pages_desc">Semua halaman sekaligus, atau pilih sendiri supaya sebagian layar tetap polos.</string>
+    <string name="studio_patch7_all_pages">Semua halaman</string>
+    <string name="studio_patch7_pick_pages">Pilih halaman</string>
+    <string name="studio_patch7_nav_style">Gaya bilah bawah</string>
+    <string name="studio_patch7_nav_style_desc">Kaca membiarkan wallpaper terlihat di balik tombol tab, tanpa menyulitkan tab aktif.</string>
+    <string name="studio_patch7_auto_contrast">Kontras otomatis</string>
+    <string name="studio_patch7_auto_contrast_desc">Menambah lapisan tipis di belakang teks kalau wallpaper terlalu ramai, supaya judul tetap terbaca.</string>
+    <string name="studio_patch7_reduce_motion">Kurangi gerakan</string>
+    <string name="studio_patch7_reduce_motion_desc">Mempersingkat semua animasi jadi fade singkat. Fungsi setiap setelan tetap sama.</string>
+    <string name="studio_patch7_undo">Urungkan</string>
+    <string name="studio_patch7_redo">Ulangi</string>
+    <string name="studio_patch7_reset">Reset ke bawaan Mochy</string>
+    <string name="studio_patch7_reset_desc">Hanya tampilan yang direset. Bahasa, akun, unduhan, dan pustaka musik tidak tersentuh.</string>
+    <string name="studio_patch7_language">Bahasa aplikasi</string>
+    <string name="studio_patch7_language_desc">Seluruh menu, dialog, dan pesan memakai bahasa ini.</string>
+    <string name="studio_patch7_language_search">Cari bahasa</string>
+    <string name="studio_patch7_scope_all_pages">Berlaku di: semua halaman yang memakai wallpaper</string>
+    <string name="studio_patch7_scope_cards">Berlaku di: kartu, panel, dan sheet di seluruh aplikasi</string>
+    <string name="studio_patch7_scope_tabs">Berlaku di: latar setiap tab</string>
+    <string name="studio_patch7_scope_nav">Berlaku di: bilah navigasi bawah</string>
+    <string name="studio_patch7_scope_text">Berlaku di: judul, kolom cari, dan label di atas gambar</string>
+    <string name="studio_patch7_scope_app">Berlaku di: seluruh aplikasi</string>
+    <string name="studio_patch7_hero_seam">Kelembutan sambungan banner</string>
+    <string name="studio_patch7_hero_seam_desc">Seberapa halus banner beranda menyatu dengan daftar di bawahnya. 0 meninggalkan batas tajam.</string>
+</resources>
