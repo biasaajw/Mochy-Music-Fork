@@ -16,14 +16,14 @@ import kotlin.math.roundToInt
 internal enum class StudioLevel(val label: String) { Basic("Basic"), Advanced("Advanced"), Expert("Expert") }
 
 internal enum class StudioGroup(val label: String) {
-    ThemeColors("Theme & colors"),
-    Background("Background & panels"),
-    Typography("Text & size"),
-    Player("Player & layout"),
-    Shapes("Shapes & components"),
-    Effects("Effects & animation"),
-    Lyrics("Lyrics"),
-    Interaction("Gestures & interaction"),
+    ThemeColors("Tema & warna"),
+    Background("Latar & panel"),
+    Typography("Teks & ukuran"),
+    Player("Pemutar & tata letak"),
+    Shapes("Bentuk & komponen"),
+    Effects("Efek & animasi"),
+    Lyrics("Lirik"),
+    Interaction("Gestur & interaksi"),
 }
 
 /**

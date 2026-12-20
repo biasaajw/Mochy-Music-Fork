@@ -378,6 +378,14 @@ fun MochySettingsScreen(navController: NavController, pane: SettingsPane? = null
                                         .padding(horizontal = 20.dp),
                                     verticalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
+                                    // Patch 8: pintasan cepat Bahasa aplikasi langsung di atas daftar kategori
+                                    CategoryBubble(
+                                        title = stringResource(R.string.settings_app_language),
+                                        iconRes = R.drawable.language,
+                                        selected = selected == "language_settings",
+                                        onClick = { open("language_settings") }
+                                    )
+
                                     // in the order of the design: sound first, then how the app acts and looks, then the rest
                                     CategoryBubble(
                                         title = stringResource(R.string.settings_audio_lab_category),

@@ -85,13 +85,20 @@ fun MochyTheme(
     val (backdropColorA) = rememberPreference(BackgroundColorAKey, defaultValue = PaletteDefaults.gradientA)
     val (backdropColorB) = rememberPreference(BackgroundColorBKey, defaultValue = PaletteDefaults.gradientB)
     val (backdropDirection) = rememberPreference(BackgroundDirectionKey, defaultValue = "DIAGONAL")
-    val (backdropDimPref) = rememberPreference(BackgroundDimKey, defaultValue = 0.3f)
+    // the picture starts at full brightness: 0 means untouched, and the user raises it only if they want to
+    val (backdropDimPref) = rememberPreference(BackgroundDimKey, defaultValue = 0f)
     val (wallpaperVersion) = rememberPreference(WallpaperVersionKey, defaultValue = 0L)
     val panelOpacity = panelOpacityPref.coerceIn(0.3f, 1f)
     val cornerScale = cornerScalePref.coerceIn(0f, 1.6f)
     val textScale = textScalePref.coerceIn(0.85f, 1.3f)
     val uiScale = uiScalePref.coerceIn(0.85f, 1.15f)
     val backdropOn = backdropMode == "GRADIENT" || backdropMode == "WALLPAPER"
+    // what the background may show through, and on which pages; written by the readability cards in the studio
+    val (cardOpacityPref) = rememberPreference(com.mochyy.mochymusic.constants.CardOpacityKey, defaultValue = 0.85f)
+    val (backdropPagesPref) = rememberPreference(com.mochyy.mochymusic.constants.BackdropPagesKey, defaultValue = "all")
+    val (navBarStylePref) = rememberPreference(com.mochyy.mochymusic.constants.NavBarStyleKey, defaultValue = "theme")
+    val (autoContrastPref) = rememberPreference(com.mochyy.mochymusic.constants.AutoContrastKey, defaultValue = true)
+    val cardOpacity = cardOpacityPref.coerceIn(0.3f, 1f)
 
     // dynamic material you colour is only used when asked for in the studio (the default palette stays mochy's own), and only where android has it (api 31)
     val baseColorScheme = run {
@@ -142,7 +149,7 @@ fun MochyTheme(
     val look = ActiveSkin.theme
     val colorScheme = remember(
         baseColorScheme, pureBlack, darkTheme, look, paletteMode, paletteAccent, paletteSecondary,
-        paletteBackground, palettePanel, paletteText, panelOpacity, backdropOn,
+        paletteBackground, palettePanel, paletteText, panelOpacity, backdropOn, cardOpacity,
     ) {
         var scheme = if (darkTheme && pureBlack) {
             baseColorScheme.pureBlack(true)
@@ -155,8 +162,20 @@ fun MochyTheme(
             )
         }
         if (panelOpacity < 1f) scheme = scheme.withPanelOpacity(panelOpacity)
-        // a gradient or picture behind the app: the plain backgrounds go clear so it shows, the cards and sheets keep their own colours
-        if (backdropOn) scheme = scheme.copy(background = Color.Transparent, surface = Color.Transparent)
+        // a gradient or picture behind the app: every plain background goes clear so it shows, while cards turn translucent
+        // by the user's own amount instead of vanishing, so a busy picture never swallows the text sitting on them
+        if (backdropOn) {
+            scheme = scheme.copy(
+                background = Color.Transparent,
+                surface = Color.Transparent,
+                surfaceVariant = scheme.surfaceVariant.copy(alpha = cardOpacity),
+                surfaceContainerLowest = scheme.surfaceContainerLowest.copy(alpha = cardOpacity),
+                surfaceContainerLow = scheme.surfaceContainerLow.copy(alpha = cardOpacity),
+                surfaceContainer = scheme.surfaceContainer.copy(alpha = cardOpacity),
+                surfaceContainerHigh = scheme.surfaceContainerHigh.copy(alpha = cardOpacity),
+                surfaceContainerHighest = scheme.surfaceContainerHighest.copy(alpha = cardOpacity),
+            )
+        }
         scheme
     }
 
@@ -165,6 +184,15 @@ fun MochyTheme(
 
     // the corners mochy draws itself follow this one number, material's own below
     SideEffect { LookShapes.cornerScale = cornerScale }
+    // the same pattern for the background: plain helpers (SearchColors.page and friends) read this to know when to stay clear
+    SideEffect {
+        BackdropRuntime.active = backdropOn
+        BackdropRuntime.dim = backdropDimPref.coerceIn(0f, 0.8f)
+        BackdropRuntime.pages = backdropPagesPref
+        BackdropRuntime.navStyle = navBarStylePref
+        BackdropRuntime.autoContrast = autoContrastPref
+        BackdropRuntime.cardOpacity = cardOpacity
+    }
     val materialShapes = if (LookShapes.square) SquareShapes else scaledShapes(cornerScale)
 
     // text size and interface size are the same thing the phone's own display settings do: a different density and font scale for everything inside

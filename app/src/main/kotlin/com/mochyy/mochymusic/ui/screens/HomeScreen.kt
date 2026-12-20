@@ -812,9 +812,15 @@ fun HomeScreen(
     // the glass layer only switches on or off once, so reading the raw progress would redraw the list on every scroll frame; paused when obscured or blur is off
     val disableBlurState = rememberPreference(com.mochyy.mochymusic.constants.DisableBlurKey, defaultValue = false)
     val obscuredState = com.mochyy.mochymusic.LocalAppContentObscured.current
+    // the seam under the banner is drawn whatever the scroll position is; without it a rest at the very top left a hard edge
+    val (heroSeamPref) = com.mochyy.mochymusic.utils.rememberPreference(
+        com.mochyy.mochymusic.constants.HeroSeamKey,
+        defaultValue = 0.6f,
+    )
+    val heroSeamStrength = heroSeamPref.coerceIn(0f, 1f)
     val heroGlassActive = remember(obscuredState) {
         derivedStateOf {
-            heroScrollProgress > 0f &&
+            heroScrollProgress > 0.015f &&
                 !obscuredState.value &&
                 !com.mochyy.mochymusic.ui.theme.LookTheme.noBlur &&
                 !disableBlurState.value
@@ -1860,7 +1866,10 @@ fun HomeScreen(
                                 val p = heroScrollProgressProvider().coerceIn(0f, 1f)
                                 val sp = (playerBottomSheetState?.progress ?: 0f).coerceIn(0f, 1f)
                                 // fade by alpha as the player rises instead of mutating maxBlurRadius and rebuilding the blur shader every frame
-                                alpha = p * (1f - sp * 1.5f).coerceIn(0f, 1f)
+                                // strength keeps a floor under the fade: 0 leaves the old hard edge, 0.6 keeps
+                                // 42% of the glass visible even at rest, which is what removes the seam
+                                val seamFloor = 0.7f * heroSeamStrength
+                                alpha = (seamFloor + (1f - seamFloor) * p) * (1f - sp * 1.5f).coerceIn(0f, 1f)
                             }
                     ) {
                         ProgressiveGlassBackground(
@@ -1891,7 +1900,9 @@ fun HomeScreen(
                                     androidx.compose.ui.graphics.SolidColor(Color.Black.copy(alpha = com.mochyy.mochymusic.ui.component.FlatBarScrimAlpha))
                                 }
                                 onDrawBehind {
-                                    drawRect(brush = fade, alpha = heroScrollProgressProvider().coerceIn(0f, 1f))
+                                    val seamFloor = 0.7f * heroSeamStrength
+                                    val barAlpha = (seamFloor + (1f - seamFloor) * heroScrollProgressProvider().coerceIn(0f, 1f))
+                                    drawRect(brush = fade, alpha = barAlpha)
                                 }
                             }
                     )

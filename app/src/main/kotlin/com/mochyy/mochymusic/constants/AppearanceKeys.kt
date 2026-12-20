@@ -2,6 +2,7 @@
 
 package com.mochyy.mochymusic.constants
 
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
@@ -37,6 +38,13 @@ val BackgroundDimKey = floatPreferencesKey("backgroundDim")
 // changes whenever a new wallpaper picture is saved, so the screen knows to load it again
 val WallpaperVersionKey = longPreferencesKey("wallpaperVersion")
 
+// Patch 8 (merged): global wallpaper scope, bottom bar style & auto contrast
+val WallpaperApplyAllPagesKey = booleanPreferencesKey("wallpaperApplyAllPages")
+val WallpaperOnSearchKey = booleanPreferencesKey("wallpaperOnSearch")
+val WallpaperOnLibraryKey = booleanPreferencesKey("wallpaperOnLibrary")
+val BottomBarStyleKey = stringPreferencesKey("bottomBarStyle") // THEME, GLASS, SOLID
+val AutoContrastCardsKey = booleanPreferencesKey("autoContrastCards")
+
 object PaletteDefaults {
     val accent = 0xFFE0E0E0.toInt()
     val secondary = 0xFFB0B0B0.toInt()
@@ -46,3 +54,23 @@ object PaletteDefaults {
     val gradientA = 0xFF2B1055.toInt()
     val gradientB = 0xFF0B3954.toInt()
 }
+
+// ---- feature patch 7: the app background reaching every screen, plus reachability controls ----
+
+// which pages may show the picture or gradient: "all", or a comma separated list of home/search/library/settings
+val BackdropPagesKey = stringPreferencesKey("backdropPages")
+
+// how solid cards and panels stay while a picture is behind them, 1 is fully solid
+val CardOpacityKey = floatPreferencesKey("cardOpacity")
+
+// how the bottom bar sits over the picture: "theme", "glass" or "solid"
+val NavBarStyleKey = stringPreferencesKey("navBarStyle")
+
+// keeps labels readable over a busy picture by adding a scrim where the contrast would fail
+val AutoContrastKey = androidx.datastore.preferences.core.booleanPreferencesKey("autoContrast")
+
+// how soft the join between the home banner and the list under it is, 0 is a hard edge
+val HeroSeamKey = floatPreferencesKey("heroSeamStrength")
+
+// one switch that shortens every transition, also followed automatically when the phone asks for reduced motion
+val ReduceMotionKey = androidx.datastore.preferences.core.booleanPreferencesKey("reduceMotion")
