@@ -2,6 +2,8 @@
 
 package com.mochyy.mochymusic.ui.screens.search
 
+import com.mochyy.mochymusic.ui.theme.AppPage
+
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -140,7 +142,7 @@ fun GenreScreen(
         modifier =
             Modifier
                 .fillMaxSize()
-                .background(SearchColors.page(pureBlack)),
+                .background(SearchColors.page(pureBlack, AppPage.SEARCH)),
     ) {
         Box(modifier = Modifier.fillMaxSize().glassRoot(glassState)) {
             LazyColumn(

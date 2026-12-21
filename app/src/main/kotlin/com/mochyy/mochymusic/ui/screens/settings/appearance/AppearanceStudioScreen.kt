@@ -62,6 +62,7 @@ import com.mochyy.mochymusic.utils.dataStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -82,7 +83,15 @@ private class Naming(val kind: NameKind, val profile: Profile?)
  */
 @Stable
 private class StudioState(private val context: Context, private val scope: CoroutineScope) {
-    var level by mutableStateOf(StudioLevel.Basic)
+    // kept in the settings instead of only in memory: leaving the page used to drop the user back to Basic and
+    // made them open every card again just to see the same settings
+    var level: StudioLevel
+        get() = levelValue
+        set(value) {
+            levelValue = value
+            scope.launch { context.dataStore.edit { it[com.mochyy.mochymusic.constants.StudioLevelKey] = value.name } }
+        }
+    private var levelValue by mutableStateOf(StudioLevel.Basic)
     var profiles by mutableStateOf(ProfilesState())
     var backup by mutableStateOf<Map<String, String>?>(null)
     var leftover by mutableStateOf<Map<String, String>?>(null)
@@ -100,11 +109,18 @@ private class StudioState(private val context: Context, private val scope: Corou
 
     suspend fun start() {
         profiles = AppearanceStore.loadProfiles(context)
+        levelValue = runCatching {
+            StudioLevel.valueOf(
+                context.dataStore.data.first()[com.mochyy.mochymusic.constants.StudioLevelKey]
+                    ?: StudioLevel.Basic.name,
+            )
+        }.getOrDefault(StudioLevel.Basic)
         val stored = AppearanceStore.loadBackup(context)
         val now = AppearanceStore.snapshot(context)
         backup = now
-        // the page was left with changes that were never applied or discarded: ask what to do with them
-        if (stored != null && stored != now) leftover = stored else AppearanceStore.saveBackup(context, now)
+        // every tap and every finished drag is written at once, so there is never anything half applied to ask about;
+        // the backup is kept only so Undo has a place to step back to
+        AppearanceStore.saveBackup(context, now)
     }
 
     fun keepLeftover() {
@@ -338,7 +354,10 @@ fun AppearanceStudioScreen(navController: NavController) {
         val level = state.level
         val activeName = state.profiles.profiles.firstOrNull { it.id == state.profiles.active }?.name ?: "none yet"
 
+        LanguagePickerRow()
+        Spacer(Modifier.height(10.dp))
         SettingsSection(null, controlItems(state, dirty, activeName))
+        ReadabilityStudioSection()
         SettingsSection("Looks", AppearancePresets.looks.map { presetItem(it, state) })
         SettingsSection("Performance", AppearancePresets.performance.map { presetItem(it, state) })
 
@@ -452,15 +471,7 @@ fun AppearanceStudioScreen(navController: NavController) {
         )
     }
 
-    if (state.leftover != null) {
-        AlertDialog(
-            onDismissRequest = { state.keepLeftover() },
-            title = { Text("Unfinished changes") },
-            text = { Text("Last time the look was changed but never applied or discarded. Keep those changes, or go back to how it was before them?") },
-            confirmButton = { TextButton(onClick = { state.keepLeftover() }) { Text("Keep") } },
-            dismissButton = { TextButton(onClick = { state.discardLeftover() }) { Text("Go back") } },
-        )
-    }
+    // nothing is left half applied any more, so the dialog that asked about it is gone
 }
 
 @Composable
@@ -480,10 +491,12 @@ private fun controlItems(state: StudioState, dirty: Boolean, activeName: String)
         searchText = "Undo redo apply discard",
         description = {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                TextButton(enabled = state.undoStack.isNotEmpty(), onClick = { state.undo() }) { Text("Undo") }
-                TextButton(enabled = state.redoStack.isNotEmpty(), onClick = { state.redo() }) { Text("Redo") }
-                TextButton(enabled = dirty, onClick = { state.apply() }) { Text("Apply") }
-                TextButton(enabled = dirty, onClick = { state.discard() }) { Text("Discard") }
+                TextButton(enabled = state.undoStack.isNotEmpty(), onClick = { state.undo() }) { Text("Urungkan") }
+                TextButton(enabled = state.redoStack.isNotEmpty(), onClick = { state.redo() }) { Text("Ulangi") }
+                TextButton(
+                    enabled = true,
+                    onClick = { state.batch(AppearanceTokens.all.associate { it.id to AppearanceTokens.default(it) }) },
+                ) { Text("Reset ke bawaan Mochy") }
             }
         },
     ),

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_patch7_readability">Readability</string>
+    <string name="studio_patch7_readability_sub">How bright the background stays behind content, and how solid the cards on it are.</string>
+    <string name="studio_patch7_dim">Dim the wallpaper</string>
+    <string name="studio_patch7_dim_desc">Darkens the picture only. Song titles, icons and album covers stay untouched.</string>
+    <string name="studio_patch7_card_opacity">Card and panel thickness</string>
+    <string name="studio_patch7_card_opacity_desc">Thicker means less picture shows through the card, and the text on it is easier to read.</string>
+    <string name="studio_patch7_wallpaper_pages">Show the wallpaper on</string>
+    <string name="studio_patch7_wallpaper_pages_desc">Every page at once, or choose which ones so some screens stay plain.</string>
+    <string name="studio_patch7_all_pages">All pages</string>
+    <string name="studio_patch7_pick_pages">Pick pages</string>
+    <string name="studio_patch7_nav_style">Bottom bar style</string>
+    <string name="studio_patch7_nav_style_desc">Glass lets the wallpaper show behind the tabs without losing the active one.</string>
+    <string name="studio_patch7_auto_contrast">Automatic contrast</string>
+    <string name="studio_patch7_auto_contrast_desc">Adds a thin layer behind text when the picture is too busy, so titles keep reading.</string>
+    <string name="studio_patch7_reduce_motion">Reduce motion</string>
+    <string name="studio_patch7_reduce_motion_desc">Shortens every animation to a quick fade. Every setting keeps working the same.</string>
+    <string name="studio_patch7_undo">Undo</string>
+    <string name="studio_patch7_redo">Redo</string>
+    <string name="studio_patch7_reset">Reset to Mochy defaults</string>
+    <string name="studio_patch7_reset_desc">Only the look is reset. Language, account, downloads and your music library are not touched.</string>
+    <string name="studio_patch7_language">App language</string>
+    <string name="studio_patch7_language_desc">Every menu, dialog and message uses this language.</string>
+    <string name="studio_patch7_language_search">Search a language</string>
+    <string name="studio_patch7_scope_all_pages">Applies to: every page using the wallpaper</string>
+    <string name="studio_patch7_scope_cards">Applies to: cards, panels and sheets across the app</string>
+    <string name="studio_patch7_scope_tabs">Applies to: the background of every tab</string>
+    <string name="studio_patch7_scope_nav">Applies to: the bottom navigation bar</string>
+    <string name="studio_patch7_scope_text">Applies to: titles, search fields and labels over pictures</string>
+    <string name="studio_patch7_scope_app">Applies to: the whole app</string>
+    <string name="studio_patch7_hero_seam">Banner join softness</string>
+    <string name="studio_patch7_hero_seam_desc">How gently the home banner blends into the list under it. 0 leaves a hard edge.</string>
+</resources>

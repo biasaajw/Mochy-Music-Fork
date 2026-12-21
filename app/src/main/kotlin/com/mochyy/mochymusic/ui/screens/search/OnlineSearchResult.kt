@@ -2,6 +2,8 @@
 
 package com.mochyy.mochymusic.ui.screens.search
 
+import com.mochyy.mochymusic.ui.theme.AppPage
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -667,7 +669,7 @@ fun OnlineSearchResult(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(SearchColors.page(pureBlack)),
+                        .background(SearchColors.page(pureBlack, AppPage.SEARCH)),
                 ) {
                     SearchActiveContent(
                         listState = activeListState,

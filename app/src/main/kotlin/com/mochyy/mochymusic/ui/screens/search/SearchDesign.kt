@@ -2,6 +2,9 @@
 
 package com.mochyy.mochymusic.ui.screens.search
 
+import com.mochyy.mochymusic.ui.theme.AppPage
+import com.mochyy.mochymusic.ui.theme.BackdropRuntime
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -102,16 +105,23 @@ val SearchTitleBlockHeight = 62.dp
 val SearchTopClearance = 18.dp
 
 object SearchColors {
-    val Field: Color get() = LookTheme.cardFill(Color(0xFF141416))
-    val FieldFocused: Color get() = LookTheme.cardFill(Color(0xFF1E1E21))
-    val Tile: Color get() = LookTheme.cardFill(Color(0xFF121214))
-    val TileHigh: Color get() = LookTheme.cardFill(Color(0xFF1C1C1F))
+    // these three follow the user's card thickness and the automatic contrast, which is what makes that setting
+    // visible on the library, the search results and the genre pages instead of only on the settings cards
+    val Field: Color get() = BackdropRuntime.panelFill(LookTheme.cardFill(Color(0xFF141416)))
+    val FieldFocused: Color get() = BackdropRuntime.panelFill(LookTheme.cardFill(Color(0xFF1E1E21)))
+    val Tile: Color get() = BackdropRuntime.panelFill(LookTheme.cardFill(Color(0xFF121214)))
+    val TileHigh: Color get() = BackdropRuntime.panelFill(LookTheme.cardFill(Color(0xFF1C1C1F)))
     val Divider: Color get() = LookTheme.line ?: Color(0xFF232326)
     val Primary: Color get() = LookTheme.ink ?: Color.White
     val Secondary: Color get() = LookTheme.muted ?: Color(0xFF9A9AA0)
     val Placeholder: Color get() = LookTheme.muted ?: Color(0xFF77777D)
 
-    fun page(pureBlack: Boolean): Color = LookTheme.background ?: Color.Black
+    /**
+     * A screen's own fill. It stays clear while a picture is behind the app and this page is allowed to show it,
+     * so "show the wallpaper on" finally has something to switch; it is the black page that used to cover the picture.
+     */
+    fun page(pureBlack: Boolean, page: AppPage = AppPage.OTHER): Color =
+        BackdropRuntime.pageFill(LookTheme.background ?: Color.Black, page)
 }
 
 val SearchCollapseEasing = CubicBezierEasing(0.57f, 0.53f, 0f, 1f)

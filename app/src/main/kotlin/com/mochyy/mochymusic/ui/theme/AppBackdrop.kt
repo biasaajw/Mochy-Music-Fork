@@ -35,6 +35,8 @@ internal fun AppBackdrop(mode: String, colorA: Color, colorB: Color, direction: 
             "WALLPAPER" -> {
                 val picture by produceState<ImageBitmap?>(null, wallpaperVersion) {
                     value = withContext(Dispatchers.IO) { AppWallpaper.load(context) }
+                    // the brightness is what automatic contrast works from, so it is measured once per picture
+                    BackdropRuntime.imageLuminance = withContext(Dispatchers.IO) { AppWallpaper.luminance(context) }
                 }
                 val image = picture
                 if (image != null) {
@@ -83,5 +85,36 @@ internal object AppWallpaper {
 
     fun delete(context: Context) {
         file(context).delete()
+        BackdropRuntime.imageLuminance = 0f
+    }
+
+    /** average brightness of the saved picture, sampled on a 24 by 24 grid so it stays cheap */
+    fun luminance(context: Context): Float {
+        val picture = file(context)
+        if (!picture.exists()) return 0f
+        return runCatching {
+            val bitmap = BitmapFactory.decodeFile(picture.absolutePath) ?: return 0f
+            val stepX = (bitmap.width / 24).coerceAtLeast(1)
+            val stepY = (bitmap.height / 24).coerceAtLeast(1)
+            var sum = 0.0
+            var count = 0
+            var y = 0
+            while (y < bitmap.height) {
+                var x = 0
+                while (x < bitmap.width) {
+                    val c = bitmap.getPixel(x, y)
+                    sum += (
+                        0.2126 * ((c shr 16) and 0xFF) +
+                            0.7152 * ((c shr 8) and 0xFF) +
+                            0.0722 * (c and 0xFF)
+                        ) / 255.0
+                    count++
+                    x += stepX
+                }
+                y += stepY
+            }
+            bitmap.recycle()
+            (sum / count.coerceAtLeast(1)).toFloat()
+        }.getOrDefault(0f)
     }
 }
