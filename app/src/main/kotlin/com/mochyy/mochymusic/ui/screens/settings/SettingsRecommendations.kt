@@ -325,7 +325,7 @@ internal fun RecommendedCard(recommendations: List<RecommendedSetting>, open: (S
             .fillMaxWidth()
             .padding(horizontal = 20.dp)
             .clip(RoundedCornerShape(24.dp))
-            .background(BubbleColor)
+            .background(com.mochyy.mochymusic.ui.theme.BackdropRuntime.panelFill(BubbleColor))
             .padding(horizontal = 8.dp, vertical = 10.dp),
     ) {
         Text(
@@ -371,7 +371,7 @@ private fun RecommendationRow(recommendation: RecommendedSetting, onClick: () ->
             modifier = Modifier
                 .size(44.dp)
                 .clip(CircleShape)
-                .background(IconBgColor),
+                .background(com.mochyy.mochymusic.ui.theme.BackdropRuntime.panelFill(IconBgColor)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(

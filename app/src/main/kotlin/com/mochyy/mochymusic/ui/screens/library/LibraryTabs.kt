@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.ui.screens.search.SearchColors
+import com.mochyy.mochymusic.ui.theme.BackdropRuntime
 import com.mochyy.mochymusic.ui.screens.search.SearchHorizontalPadding
 import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 import com.mochyy.mochymusic.viewmodels.LibraryShelfKind
@@ -68,7 +69,7 @@ fun LibraryTabChips(
     Layout(
         modifier = modifier,
         content = {
-            LibraryTab.entries.forEach { _ -> Box(Modifier.background(ChipTrack, RoundedCornerShape(percent = 50))) }
+            LibraryTab.entries.forEach { _ -> Box(Modifier.background(BackdropRuntime.panelFill(ChipTrack), RoundedCornerShape(percent = 50))) }
             LibraryTab.entries.forEach { tab -> LibraryTabChip(tab, isSelected = tab == selected, onSelect = onSelect) }
         },
     ) { measurables, constraints ->
@@ -120,7 +121,7 @@ fun LibraryTabChips(
 @Composable
 private fun LibraryTabChip(tab: LibraryTab, isSelected: Boolean, onSelect: (LibraryTab) -> Unit) {
     val background by animateColorAsState(
-        targetValue = if (isSelected) ChipSelected else Chip,
+        targetValue = BackdropRuntime.panelFill(if (isSelected) ChipSelected else Chip),
         animationSpec = tween(220),
         label = "libraryTabChip",
     )
@@ -168,7 +169,7 @@ fun LibraryManagePill(text: String, onClick: () -> Unit, modifier: Modifier = Mo
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .clip(RoundedCornerShape(percent = 50))
-                .background(Color(0xFF2E2E31))
+                .background(BackdropRuntime.panelFill(Color(0xFF2E2E31)))
                 .clickable(role = Role.Button, onClick = onClick)
                 .heightIn(min = 30.dp)
                 .padding(horizontal = 18.dp, vertical = 6.dp),

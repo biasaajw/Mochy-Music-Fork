@@ -161,19 +161,22 @@ fun MochyTheme(
                 Color(paletteAccent), Color(paletteSecondary), Color(paletteBackground), Color(palettePanel), Color(paletteText),
             )
         }
-        if (panelOpacity < 1f) scheme = scheme.withPanelOpacity(panelOpacity)
+        // without a picture the Panel opacity slider thins the panels by itself; over a picture it joins with the
+        // card thickness instead of being overwritten by it, so both sliders do something there
+        if (panelOpacity < 1f && !backdropOn) scheme = scheme.withPanelOpacity(panelOpacity)
+        val surfaceAlpha = (cardOpacity * panelOpacity).coerceIn(0.3f, 1f)
         // a gradient or picture behind the app: every plain background goes clear so it shows, while cards turn translucent
         // by the user's own amount instead of vanishing, so a busy picture never swallows the text sitting on them
         if (backdropOn) {
             scheme = scheme.copy(
                 background = Color.Transparent,
                 surface = Color.Transparent,
-                surfaceVariant = scheme.surfaceVariant.copy(alpha = cardOpacity),
-                surfaceContainerLowest = scheme.surfaceContainerLowest.copy(alpha = cardOpacity),
-                surfaceContainerLow = scheme.surfaceContainerLow.copy(alpha = cardOpacity),
-                surfaceContainer = scheme.surfaceContainer.copy(alpha = cardOpacity),
-                surfaceContainerHigh = scheme.surfaceContainerHigh.copy(alpha = cardOpacity),
-                surfaceContainerHighest = scheme.surfaceContainerHighest.copy(alpha = cardOpacity),
+                surfaceVariant = scheme.surfaceVariant.copy(alpha = surfaceAlpha),
+                surfaceContainerLowest = scheme.surfaceContainerLowest.copy(alpha = surfaceAlpha),
+                surfaceContainerLow = scheme.surfaceContainerLow.copy(alpha = surfaceAlpha),
+                surfaceContainer = scheme.surfaceContainer.copy(alpha = surfaceAlpha),
+                surfaceContainerHigh = scheme.surfaceContainerHigh.copy(alpha = surfaceAlpha),
+                surfaceContainerHighest = scheme.surfaceContainerHighest.copy(alpha = surfaceAlpha),
             )
         }
         scheme
@@ -192,6 +195,7 @@ fun MochyTheme(
         BackdropRuntime.navStyle = navBarStylePref
         BackdropRuntime.autoContrast = autoContrastPref
         BackdropRuntime.cardOpacity = cardOpacity
+        BackdropRuntime.panelOpacity = panelOpacity
     }
     val materialShapes = if (LookShapes.square) SquareShapes else scaledShapes(cornerScale)
 

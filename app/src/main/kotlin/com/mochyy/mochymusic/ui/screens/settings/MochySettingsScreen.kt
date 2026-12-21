@@ -68,6 +68,7 @@ import com.mochyy.mochymusic.ui.screens.search.SearchField
 import com.mochyy.mochymusic.ui.screens.search.SearchGlassTopBar
 import com.mochyy.mochymusic.ui.screens.search.rememberScrollCollapseProgress
 import com.mochyy.mochymusic.ui.screens.search.searchTopBarHeight
+import com.mochyy.mochymusic.ui.theme.BackdropRuntime
 import com.mochyy.mochymusic.ui.theme.CircleShape
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
 import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
@@ -162,11 +163,13 @@ fun MochySettingsScreen(navController: NavController, pane: SettingsPane? = null
     val customBg = ActiveSkin.appBackground?.let { bg ->
         bg.background.screens.isEmpty() || "mochy_settings" in bg.background.screens || "settings" in bg.background.screens
     } == true
+    // the user's own wallpaper is allowed here just like the home, search and library pages, when "Tampilkan wallpaper di" includes Settings
+    val pageFill = if (customBg) Color.Transparent else com.mochyy.mochymusic.ui.theme.BackdropRuntime.pageFill(Color.Black, com.mochyy.mochymusic.ui.theme.AppPage.SETTINGS)
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(if (customBg) Color.Transparent else Color.Black),
+            .background(pageFill),
     ) {
         Box(
             modifier = Modifier
@@ -208,7 +211,7 @@ fun MochySettingsScreen(navController: NavController, pane: SettingsPane? = null
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(20.dp))
-                                        .background(BubbleColor)
+                                        .background(BackdropRuntime.panelFill(BubbleColor))
                                         .clickable {
                                             SettingsHighlight.pending = item.key
                                             open(com.mochyy.mochymusic.ui.screens.devices.steeredSettingsRoute(section.id))
@@ -220,7 +223,7 @@ fun MochySettingsScreen(navController: NavController, pane: SettingsPane? = null
                                             modifier = Modifier
                                                 .size(38.dp)
                                                 .clip(CircleShape)
-                                                .background(IconBgColor),
+                                                .background(BackdropRuntime.panelFill(IconBgColor)),
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Icon(
@@ -264,7 +267,7 @@ fun MochySettingsScreen(navController: NavController, pane: SettingsPane? = null
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(20.dp))
-                                    .background(BubbleColor)
+                                    .background(BackdropRuntime.panelFill(BubbleColor))
                                     .clickable {
                                         SettingsHighlight.pending = entry.highlightKey
                                         open(entry.route)
@@ -276,7 +279,7 @@ fun MochySettingsScreen(navController: NavController, pane: SettingsPane? = null
                                         modifier = Modifier
                                             .size(38.dp)
                                             .clip(CircleShape)
-                                            .background(IconBgColor),
+                                            .background(BackdropRuntime.panelFill(IconBgColor)),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
@@ -317,6 +320,10 @@ fun MochySettingsScreen(navController: NavController, pane: SettingsPane? = null
                         .graphicsLayer { alpha = contentAlpha }
                 ) {
                     SteeringNote(devices)
+                    // the app's own language, right on the Settings front page so it is easy to reach
+                    Box(Modifier.padding(horizontal = 20.dp)) {
+                        SettingsSection(null, listOf(languageItem()))
+                    }
                     // while this phone steers a device, settings shows only the categories that device has too, in the phone's own category structure
                     val steered = steeredDevice
                     if (steered != null) {
@@ -565,7 +572,7 @@ internal fun CategoryBubble(
             .fillMaxWidth()
             .height(64.dp)
             .clip(RoundedCornerShape(22.dp))
-            .background(if (selected) SelectedBubbleColor else BubbleColor)
+            .background(BackdropRuntime.panelFill(if (selected) SelectedBubbleColor else BubbleColor))
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp),
         contentAlignment = Alignment.CenterStart
@@ -578,7 +585,7 @@ internal fun CategoryBubble(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(CircleShape)
-                    .background(IconBgColor),
+                    .background(BackdropRuntime.panelFill(IconBgColor)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(

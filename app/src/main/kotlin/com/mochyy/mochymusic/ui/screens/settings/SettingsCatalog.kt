@@ -188,8 +188,10 @@ internal val SettingsIndex = listOf(
     SettingsEntry("Skip timeout failure", "Playback", PlaybackSettingsRoute, "skip timeout seconds failed stream"),
 
     // Appearance studio
-    SettingsEntry("Appearance Studio", "Appearance Studio", com.mochyy.mochymusic.ui.screens.settings.appearance.AppearanceStudioRoute, "appearance theme look design preset profile undo redo customise customize colors blur performance battery"),
-    SettingsEntry("Appearance profiles", "Appearance Studio", com.mochyy.mochymusic.ui.screens.settings.appearance.AppearanceStudioRoute, "profile save import export look appearance json"),
+    SettingsEntry("Appearance Studio", "Customisation", "customisation_settings", "appearance theme look design preset profile undo redo customise customize colors blur performance battery"),
+    SettingsEntry("Appearance profiles", "Customisation", "customisation_settings", "profile save import export look appearance json"),
+    SettingsEntry("Warna & tema", "Customisation", "customisation_settings", "theme colors looks preset performa performance editorial advance palette wallpaper background panel"),
+    SettingsEntry("Editorial dan advance", "Customisation", "customisation_settings", "editorial advance warna latar panel navigasi ramping slim nav bar"),
 
     // Now playing
     SettingsEntry("Now playing", "Now playing", NowPlayingSettingsRoute, "player lyrics video canvas badge format"),

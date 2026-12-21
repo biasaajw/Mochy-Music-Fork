@@ -1459,6 +1459,12 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
+                    // the quick language switch sits on Home, Search and Library and slides between its three spots
+                    com.mochyy.mochymusic.ui.component.QuickLanguageSwitch(
+                        selectedTabRoute = selectedTabRoute,
+                        obscured = !playerBottomSheetState.isDismissed,
+                    )
+
                     // action feedback ("Added to Queue", "Undo"...) drops in over the sheets too
                     com.mochyy.mochymusic.ui.component.TopToastHost()
 

@@ -74,3 +74,7 @@ val HeroSeamKey = floatPreferencesKey("heroSeamStrength")
 
 // which detail level the studio page was left on, so it opens where the user stopped instead of back at Basic
 val StudioLevelKey = stringPreferencesKey("studioLevel")
+
+// "preset" while a Looks preset or a Performance preset is in charge, "editorial" while Editorial dan advance is;
+// the two sides dim and switch off each other the way the Warna & tema group asks
+val AppearanceSideKey = stringPreferencesKey("appearanceSide")

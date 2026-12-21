@@ -263,6 +263,18 @@ fun SearchScreen(
             .background(SearchColors.page(pureBlack))
     ) {
 
+        // while the field is being typed in over a wallpaper, a soft dark wash keeps the typed words readable;
+        // it follows the app's Kontras otomatis switch and fades with the search's own open-close motion
+        val searchScrim = com.mochyy.mochymusic.ui.theme.BackdropRuntime.searchScrim()
+        if (showActive && searchScrim != Color.Transparent) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = activeProgress.value }
+                    .background(searchScrim)
+            )
+        }
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
