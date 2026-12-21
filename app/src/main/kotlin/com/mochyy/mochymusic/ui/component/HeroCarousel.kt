@@ -1112,17 +1112,35 @@ internal fun BoxScope.HeroScrims() {
                 val topEnd = 0.463f
                 val bottomStart = 0.533f
                 val bottomEnd = 0.989f
-                val scrim = Brush.verticalGradient(
-                    0f to heroScrimBlack(0.86f),
-                    0.475f * topEnd to heroScrimBlack(0.59f),
-                    topEnd to heroScrimBlack(0f),
-                    bottomStart to heroScrimBlack(0f),
-                    bottomStart + 0.457f * (bottomEnd - bottomStart) to heroScrimBlack(0.59f),
-                    bottomEnd to heroScrimBlack(1f),
-                    1f to heroScrimBlack(1f),
-                    startY = 0f,
-                    endY = size.height,
-                )
+                // with the user's own wallpaper behind the app the bottom of the banner eases out into the picture
+                // instead of ending in solid black, which is what made the hard line under the banner
+                val intoWallpaper = com.mochyy.mochymusic.ui.theme.BackdropRuntime.pageVisible(com.mochyy.mochymusic.ui.theme.AppPage.HOME)
+                val scrim = if (intoWallpaper) {
+                    Brush.verticalGradient(
+                        0f to heroScrimBlack(0.86f),
+                        0.475f * topEnd to heroScrimBlack(0.59f),
+                        topEnd to heroScrimBlack(0f),
+                        bottomStart to heroScrimBlack(0f),
+                        bottomStart + 0.457f * (bottomEnd - bottomStart) to heroScrimBlack(0.59f),
+                        0.86f to Color.Black.copy(alpha = 0.50f),
+                        0.93f to Color.Black.copy(alpha = 0.22f),
+                        1f to Color.Transparent,
+                        startY = 0f,
+                        endY = size.height,
+                    )
+                } else {
+                    Brush.verticalGradient(
+                        0f to heroScrimBlack(0.86f),
+                        0.475f * topEnd to heroScrimBlack(0.59f),
+                        topEnd to heroScrimBlack(0f),
+                        bottomStart to heroScrimBlack(0f),
+                        bottomStart + 0.457f * (bottomEnd - bottomStart) to heroScrimBlack(0.59f),
+                        bottomEnd to heroScrimBlack(1f),
+                        1f to heroScrimBlack(1f),
+                        startY = 0f,
+                        endY = size.height,
+                    )
+                }
                 onDrawBehind { drawRect(scrim) }
             }
     )

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="customise_theme_colors">Warna &amp; tema</string>
+    <string name="customise_background_panel">Latar &amp; panel</string>
+    <string name="customise_profiles">Profil tampilan</string>
+    <string name="quick_language">Bahasa</string>
+</resources>

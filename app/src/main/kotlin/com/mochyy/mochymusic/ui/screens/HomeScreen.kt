@@ -1866,9 +1866,9 @@ fun HomeScreen(
                                 val p = heroScrollProgressProvider().coerceIn(0f, 1f)
                                 val sp = (playerBottomSheetState?.progress ?: 0f).coerceIn(0f, 1f)
                                 // fade by alpha as the player rises instead of mutating maxBlurRadius and rebuilding the blur shader every frame
-                                // strength keeps a floor under the fade: 0 leaves the old hard edge, 0.6 keeps
-                                // 42% of the glass visible even at rest, which is what removes the seam
-                                val seamFloor = 0.7f * heroSeamStrength
+                                // strength keeps a light floor under the fade so the top bar stays readable at rest,
+                                // but low enough that resting at the top no longer leaves a dark band over the picture
+                                val seamFloor = 0.42f * heroSeamStrength
                                 alpha = (seamFloor + (1f - seamFloor) * p) * (1f - sp * 1.5f).coerceIn(0f, 1f)
                             }
                     ) {
@@ -1889,18 +1889,28 @@ fun HomeScreen(
                             .matchParentSize()
                             .drawWithCache {
                                 // every stop is black, so the fade is built once and only its alpha follows the scroll
+                                // always a soft multi-step fade, never a flat rectangle: the flat one ended in a hard
+                                // horizontal line where the bar met the wallpaper
                                 val fade = if (progressiveBar) {
                                     Brush.verticalGradient(
-                                        0f to Color.Black.copy(alpha = 0.9f),
-                                        0.3f to Color.Black.copy(alpha = 0.6f),
-                                        0.6f to Color.Black.copy(alpha = 0.3f),
+                                        0f to Color.Black.copy(alpha = 0.90f),
+                                        0.16f to Color.Black.copy(alpha = 0.78f),
+                                        0.34f to Color.Black.copy(alpha = 0.58f),
+                                        0.55f to Color.Black.copy(alpha = 0.36f),
+                                        0.78f to Color.Black.copy(alpha = 0.14f),
                                         1f to Color.Transparent
                                     )
                                 } else {
-                                    androidx.compose.ui.graphics.SolidColor(Color.Black.copy(alpha = com.mochyy.mochymusic.ui.component.FlatBarScrimAlpha))
+                                    Brush.verticalGradient(
+                                        0f to Color.Black.copy(alpha = 0.78f),
+                                        0.25f to Color.Black.copy(alpha = 0.58f),
+                                        0.5f to Color.Black.copy(alpha = 0.36f),
+                                        0.75f to Color.Black.copy(alpha = 0.15f),
+                                        1f to Color.Transparent
+                                    )
                                 }
                                 onDrawBehind {
-                                    val seamFloor = 0.7f * heroSeamStrength
+                                    val seamFloor = 0.42f * heroSeamStrength
                                     val barAlpha = (seamFloor + (1f - seamFloor) * heroScrollProgressProvider().coerceIn(0f, 1f))
                                     drawRect(brush = fade, alpha = barAlpha)
                                 }

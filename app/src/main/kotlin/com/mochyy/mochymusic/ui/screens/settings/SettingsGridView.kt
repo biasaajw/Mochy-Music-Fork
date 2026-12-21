@@ -76,6 +76,7 @@ import com.mochyy.mochymusic.ui.screens.settings.modules.ModuleBrowserRoute
 import com.mochyy.mochymusic.ui.screens.settings.modules.ModuleSettingsGridPages
 import com.mochyy.mochymusic.ui.screens.settings.modules.ModulesRoute
 import com.mochyy.mochymusic.ui.screens.settings.storage.StorageRoute
+import com.mochyy.mochymusic.ui.theme.BackdropRuntime
 import com.mochyy.mochymusic.ui.theme.InterFontFamily
 import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
 import com.mochyy.mochymusic.ui.theme.squarable
@@ -204,15 +205,6 @@ internal fun SettingsGridContent(
                 selected = selected == "customisation_settings",
                 transformKey = if (enableExpandTransform) settingsCardTransformKey("customisation_settings") else null,
                 onClick = { openFromGridCard("customisation_settings") },
-                modifier = Modifier.fillMaxWidth(),
-                artwork = { CustomisationsCardArtwork() },
-            )
-            SettingsGridCard(
-                title = stringResource(R.string.settings_appearance_studio),
-                iconRes = R.drawable.palette,
-                selected = selected == com.mochyy.mochymusic.ui.screens.settings.appearance.AppearanceStudioRoute,
-                transformKey = if (enableExpandTransform) settingsCardTransformKey(com.mochyy.mochymusic.ui.screens.settings.appearance.AppearanceStudioRoute) else null,
-                onClick = { openFromGridCard(com.mochyy.mochymusic.ui.screens.settings.appearance.AppearanceStudioRoute) },
                 modifier = Modifier.fillMaxWidth(),
                 artwork = { CustomisationsCardArtwork() },
             )
@@ -374,7 +366,7 @@ private fun GridRecommendationsCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(SettingsGridCardShape)
-            .background(SettingsGridCardColor),
+            .background(BackdropRuntime.panelFill(SettingsGridCardColor)),
     ) {
         recommendations.forEachIndexed { index, recommendation ->
             if (index > 0) {
@@ -456,7 +448,7 @@ internal fun SettingsGridCard(
                 },
             )
             .clip(SettingsGridCardShape)
-            .background(bgColor)
+            .background(BackdropRuntime.panelFill(bgColor))
             .then(
                 if (selected) {
                     Modifier.border(1.dp, Color.White.copy(alpha = 0.14f), SettingsGridCardShape)

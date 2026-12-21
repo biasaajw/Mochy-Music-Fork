@@ -36,7 +36,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -85,8 +87,18 @@ import com.mochyy.mochymusic.constants.PlayerSwipeDownAnywhereKey
 import com.mochyy.mochymusic.constants.PlayerSwipeUpFollowsKey
 import com.mochyy.mochymusic.ui.screens.audiolab.LabToggleRow
 import com.mochyy.mochymusic.ui.theme.RoundedCornerShape
+import com.mochyy.mochymusic.utils.dataStore
 import com.mochyy.mochymusic.utils.rememberEnumPreference
 import com.mochyy.mochymusic.utils.rememberPreference
+import com.mochyy.mochymusic.ui.screens.settings.appearance.AppearanceStore
+import com.mochyy.mochymusic.ui.screens.settings.appearance.StudioBackgroundSection
+import com.mochyy.mochymusic.ui.screens.settings.appearance.StudioProfilesSection
+import com.mochyy.mochymusic.ui.screens.settings.appearance.StudioState
+import com.mochyy.mochymusic.ui.screens.settings.appearance.StudioThemeSection
+import com.mochyy.mochymusic.ui.screens.settings.appearance.StudioTokenRows
+import com.mochyy.mochymusic.ui.screens.settings.appearance.StudioTopControls
+import com.mochyy.mochymusic.ui.theme.AppPage
+import com.mochyy.mochymusic.ui.theme.BackdropRuntime
 import com.mochyy.mochymusic.ui.utils.stableStatusBars
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -127,6 +139,8 @@ fun GestureScreen(navController: NavController) = CustomisationScreen(navControl
 
 // the customize page's parts in order, with what a search or a settings result can find each one by
 private enum class CustomiseSection(@StringRes val titleRes: Int, val keys: List<String>, val words: String) {
+    THEME(R.string.customise_theme_colors, listOf("Warna & tema", "Theme & colors", "Looks preset", "Performa", "Editorial dan advance"), "theme colors warna tema look looks preset performa performance editorial advance palette accent background panel gradient wallpaper dark mode"),
+    BACKGROUND(R.string.customise_background_panel, listOf("Latar & panel", "Background & panels", "App background", "Panel opacity"), "background panel latar wallpaper gradient dim opacity transparency kontras otomatis readability"),
     ICONS(R.string.customise_icons, listOf("Icons", "App icon"), "icon icons app launcher home screen mochy outline anime material you white black dark transparent"),
     FONT(R.string.customise_font, listOf(FontHighlightKey), "font typeface ttf otf import system heading subheading global bold italic light customizer 폰트 글꼴"),
     ROUNDING(R.string.customise_cover_rounding, listOf("Cover rounding"), "cover rounding corner radius square rounded art"),
@@ -139,7 +153,8 @@ private enum class CustomiseSection(@StringRes val titleRes: Int, val keys: List
     LYRICS(R.string.appearance_lyrics_animation, listOf("Lyrics animation"), "lyrics animation style 1 2 boring plain shader glow wave"),
     TOP_BAR(R.string.customise_top_bar, listOf(TopBarHighlightKey), "top bar status bar player clock battery icons hide"),
     BOTTOM_BAR(R.string.customise_bottom_bar, listOf(BottomBarHighlightKey), "bottom bar navigation bar nav buttons gesture handle back home recents player hide"),
-    GESTURE(R.string.customise_gesture, listOf("Gesture", "Swipe right", "Swipe left", "Swipe down anywhere to close"), "gesture swipe left right slide songs player close down");
+    GESTURE(R.string.customise_gesture, listOf("Gesture", "Swipe right", "Swipe left", "Swipe down anywhere to close"), "gesture swipe left right slide songs player close down"),
+    PROFILES(R.string.customise_profiles, listOf("Profil tampilan", "Appearance profiles", "Profiles"), "profile profil tampilan simpan import export undo redo reset undo ulangi");
 
     // launcher icons only switch on android 8+, where launchers draw adaptive icons
     val available: Boolean get() = this != ICONS || android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O
@@ -170,12 +185,21 @@ fun CustomisationScreen(navController: NavController) {
     val scroll = rememberScrollState()
     val settingsScroll = remember(scroll, statusTop) { SettingsScroll(scroll, statusTop + 16.dp) }
 
+    // the old Appearance Studio's state, now hosted here: every look setting lives in this page once
+    val studioContext = LocalContext.current
+    val studioScope = rememberCoroutineScope()
+    val studio = remember { StudioState(studioContext.applicationContext, studioScope) }
+    LaunchedEffect(Unit) { studio.start() }
+    val studioPrefs by studioContext.dataStore.data.collectAsState(initial = null)
+    val studioValues = remember(studioPrefs) { studioPrefs?.let { AppearanceStore.snapshot(it) } } ?: emptyMap()
+    val pageFill = BackdropRuntime.pageFill(Color.Black, AppPage.SETTINGS)
+
     CompositionLocalProvider(LocalSettingsScroll provides settingsScroll) {
         BoxWithConstraints(
             contentAlignment = Alignment.TopCenter,
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black)
+                .background(pageFill)
                 .verticalScroll(scroll),
         ) {
             val landscape = maxWidth > maxHeight && maxWidth >= 600.dp
@@ -220,6 +244,10 @@ fun CustomisationScreen(navController: NavController) {
                     Spacer(Modifier.height(18.dp))
                 }
 
+                if (query.isBlank()) {
+                    StudioTopControls(studio)
+                }
+
                 if (shown.isEmpty()) {
                     Text(
                         text = stringResource(R.string.customise_nothing_matches, query),
@@ -241,7 +269,7 @@ fun CustomisationScreen(navController: NavController) {
                             left.forEachIndexed { index, section ->
                                 if (index > 0) SectionRule()
                                 Box(Modifier.highlightTarget(section.keys)) {
-                                    CustomiseSectionContent(section, fontSectionState, bleedPager = false)
+                                    CustomiseSectionContent(section, fontSectionState, studio, studioValues, bleedPager = false)
                                 }
                             }
                         }
@@ -249,7 +277,7 @@ fun CustomisationScreen(navController: NavController) {
                             right.forEachIndexed { index, section ->
                                 if (index > 0) SectionRule()
                                 Box(Modifier.highlightTarget(section.keys)) {
-                                    CustomiseSectionContent(section, fontSectionState, bleedPager = false)
+                                    CustomiseSectionContent(section, fontSectionState, studio, studioValues, bleedPager = false)
                                 }
                             }
                         }
@@ -258,7 +286,7 @@ fun CustomisationScreen(navController: NavController) {
                     shown.forEachIndexed { index, section ->
                         if (index > 0) SectionRule()
                         Box(Modifier.highlightTarget(section.keys)) {
-                            CustomiseSectionContent(section, fontSectionState, bleedPager = !landscape)
+                            CustomiseSectionContent(section, fontSectionState, studio, studioValues, bleedPager = !landscape)
                         }
                     }
                 }
@@ -268,12 +296,17 @@ fun CustomisationScreen(navController: NavController) {
 }
 
 @Composable
-private fun CustomiseSectionContent(section: CustomiseSection, fontSectionState: FontSectionState, bleedPager: Boolean = true) {
+private fun CustomiseSectionContent(section: CustomiseSection, fontSectionState: FontSectionState, studio: StudioState, studioValues: Map<String, String>, bleedPager: Boolean = true) {
     val pagerBleed = if (bleedPager) Modifier.bleedHorizontally(CustomisePageMargin) else Modifier
     when (section) {
+        CustomiseSection.THEME -> StudioThemeSection(studio, studioValues)
+        CustomiseSection.BACKGROUND -> StudioBackgroundSection(studio, studioValues)
         CustomiseSection.ICONS -> IconsSection()
-        CustomiseSection.FONT -> FontSection(fontSectionState)
-        CustomiseSection.ROUNDING -> {
+        CustomiseSection.FONT -> Column {
+            FontSection(fontSectionState)
+            StudioTokenRows(listOf("textscale", "uiscale"), studio, studioValues)
+        }
+        CustomiseSection.ROUNDING -> Column {
             val (coverRadiusPx, onCoverRadiusChange) = rememberPreference(ThumbnailCornerRadiusKey, defaultValue = DefaultCoverRadius)
             CoverRoundingSection(
                 radiusPx = coverRadiusPx,
@@ -282,6 +315,7 @@ private fun CustomiseSectionContent(section: CustomiseSection, fontSectionState:
                     HomeCardCornerRadius = next.dp
                 },
             )
+            StudioTokenRows(listOf("cornerscale"), studio, studioValues)
         }
         CustomiseSection.PLAYLIST -> {
             val (coverRadiusPx) = rememberPreference(ThumbnailCornerRadiusKey, defaultValue = 25f)
@@ -295,7 +329,10 @@ private fun CustomiseSectionContent(section: CustomiseSection, fontSectionState:
                 modifier = pagerBleed,
             ) { PlaylistStylePreview(style = it, coverRadius = coverRadiusPx.dp) }
         }
-        CustomiseSection.PLAYER -> PlayerSection()
+        CustomiseSection.PLAYER -> Column {
+            PlayerSection()
+            StudioTokenRows(listOf("playerbackground", "flagshipbackground"), studio, studioValues)
+        }
         CustomiseSection.HOME -> {
             val (coverRadiusPx) = rememberPreference(ThumbnailCornerRadiusKey, defaultValue = 25f)
             val (homeStyle, onHomeStyleChange) = rememberEnumPreference(HomeStyleKey, defaultValue = HomeStyle.MOCHYY)
@@ -310,11 +347,21 @@ private fun CustomiseSectionContent(section: CustomiseSection, fontSectionState:
         }
         CustomiseSection.BLUR -> BlurSection()
         CustomiseSection.ELEMENT_BLUR -> ElementBlurSection()
-        CustomiseSection.ANIMATION -> AnimationSection()
-        CustomiseSection.LYRICS -> LyricsStyleSection(modifier = pagerBleed)
+        CustomiseSection.ANIMATION -> Column {
+            AnimationSection()
+            StudioTokenRows(listOf("highrefreshrate"), studio, studioValues)
+        }
+        CustomiseSection.LYRICS -> Column {
+            LyricsStyleSection(modifier = pagerBleed)
+            StudioTokenRows(listOf("lyricsbloom", "lyricssoftlight", "lyricsglow", "lyricstextsize", "lyricslinespacing", "floatinglyrics"), studio, studioValues)
+        }
         CustomiseSection.TOP_BAR -> TopBarSection()
-        CustomiseSection.BOTTOM_BAR -> BottomBarSection()
+        CustomiseSection.BOTTOM_BAR -> Column {
+            BottomBarSection()
+            StudioTokenRows(listOf("bottombar"), studio, studioValues)
+        }
         CustomiseSection.GESTURE -> GestureSection()
+        CustomiseSection.PROFILES -> StudioProfilesSection(studio)
     }
 }
 

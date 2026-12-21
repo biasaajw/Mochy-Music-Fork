@@ -68,13 +68,13 @@ import kotlin.math.roundToInt
 
 const val AppearanceStudioRoute = "appearance_studio"
 
-private class Change(val id: String, val old: String, val new: String)
+internal class Change(val id: String, val old: String, val new: String)
 
-private class Action(val changes: List<Change>, val at: Long)
+internal class Action(val changes: List<Change>, val at: Long)
 
-private enum class NameKind { New, Rename, Duplicate }
+internal enum class NameKind { New, Rename, Duplicate }
 
-private class Naming(val kind: NameKind, val profile: Profile?)
+internal class Naming(val kind: NameKind, val profile: Profile?)
 
 /**
  * Everything the page does. A change is written straight to the settings the app already reads, so the whole app shows it at
@@ -82,7 +82,7 @@ private class Naming(val kind: NameKind, val profile: Profile?)
  * every change is remembered one by one for Undo and Redo.
  */
 @Stable
-private class StudioState(private val context: Context, private val scope: CoroutineScope) {
+internal class StudioState(private val context: Context, private val scope: CoroutineScope) {
     // kept in the settings instead of only in memory: leaving the page used to drop the user back to Basic and
     // made them open every card again just to see the same settings
     var level: StudioLevel
@@ -354,8 +354,6 @@ fun AppearanceStudioScreen(navController: NavController) {
         val level = state.level
         val activeName = state.profiles.profiles.firstOrNull { it.id == state.profiles.active }?.name ?: "none yet"
 
-        LanguagePickerRow()
-        Spacer(Modifier.height(10.dp))
         SettingsSection(null, controlItems(state, dirty, activeName))
         ReadabilityStudioSection()
         SettingsSection("Looks", AppearancePresets.looks.map { presetItem(it, state) })
@@ -511,7 +509,7 @@ private fun controlItems(state: StudioState, dirty: Boolean, activeName: String)
 )
 
 @Composable
-private fun presetItem(preset: Preset, state: StudioState): SettingsItem = SettingsItem(
+internal fun presetItem(preset: Preset, state: StudioState): SettingsItem = SettingsItem(
     title = { Text(preset.name) },
     descriptionText = preset.description,
     icon = painterResource(R.drawable.palette),
@@ -522,7 +520,7 @@ private fun presetItem(preset: Preset, state: StudioState): SettingsItem = Setti
 )
 
 @Composable
-private fun profileItems(state: StudioState, level: StudioLevel, pickImport: () -> Unit): List<SettingsItem> = buildList {
+internal fun profileItems(state: StudioState, level: StudioLevel, pickImport: () -> Unit): List<SettingsItem> = buildList {
     state.profiles.profiles.forEach { profile ->
         add(
             SettingsItem(
@@ -573,11 +571,11 @@ private fun profileItems(state: StudioState, level: StudioLevel, pickImport: () 
 }
 
 @Composable
-private fun tokenItem(token: Token, state: StudioState, values: Map<String, String>, level: StudioLevel): SettingsItem {
+internal fun tokenItem(token: Token, state: StudioState, values: Map<String, String>, level: StudioLevel): SettingsItem {
     val value = values[token.id] ?: AppearanceTokens.default(token)
     val title = AppearanceTokens.title(token)
     val detail = if (level == StudioLevel.Expert) "${token.id}  ·  ${AppearanceTokens.range(token)}" else AppearanceTokens.description(token)
-    val icon = painterResource(R.drawable.palette)
+    val icon = painterResource(tokenIconRes(token.id))
     val hint = Color.White.copy(alpha = 0.6f)
     return when (token) {
         is SpecToken -> when (val spec = token.spec) {
@@ -685,7 +683,7 @@ private val ColorChoices: List<Int> = listOf(
 // the studio's own settings: a number on a slider, one of a few choices, or a color from swatches or a hex code
 @Composable
 private fun extraItem(token: ExtraToken, state: StudioState, value: String, detail: String): SettingsItem {
-    val icon = painterResource(R.drawable.palette)
+    val icon = painterResource(tokenIconRes(token.id))
     val hint = Color.White.copy(alpha = 0.6f)
     val title = token.title
     return when (token) {
@@ -776,16 +774,16 @@ private fun extraItem(token: ExtraToken, state: StudioState, value: String, deta
     }
 }
 
-private fun stepsOf(spec: SafeAppSettings.Slider): Int {
+internal fun stepsOf(spec: SafeAppSettings.Slider): Int {
     val step = spec.step ?: return 0
     return (((spec.max - spec.min) / step).roundToInt() - 1).coerceAtLeast(0)
 }
 
-private fun formatNumber(value: Float): String = if (value % 1f == 0f) value.toInt().toString() else String.format("%.1f", value)
+internal fun formatNumber(value: Float): String = if (value % 1f == 0f) value.toInt().toString() else String.format("%.1f", value)
 
 // a row of choices, the picked one outlined
 @Composable
-private fun Pills(options: List<Pair<String, String>>, selected: String, onPick: (String) -> Unit) {
+internal fun Pills(options: List<Pair<String, String>>, selected: String, onPick: (String) -> Unit) {
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),

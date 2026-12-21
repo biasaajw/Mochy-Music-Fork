@@ -223,7 +223,13 @@ private fun NavGraphBuilder.settingsGridComposable(
                         sourceCornerRadius = com.mochyy.mochymusic.ui.screens.settings.SettingsGridCardCornerRadius,
                         requireSource = true,
                     )
-                    .background(if (customBg) androidx.compose.ui.graphics.Color.Transparent else androidx.compose.ui.graphics.Color.Black),
+                    .background(
+                        if (customBg) androidx.compose.ui.graphics.Color.Transparent
+                        else com.mochyy.mochymusic.ui.theme.BackdropRuntime.pageFill(
+                            androidx.compose.ui.graphics.Color.Black,
+                            com.mochyy.mochymusic.ui.theme.AppPage.SETTINGS,
+                        ),
+                    ),
             ) {
                 content(entry)
             }
@@ -524,8 +530,9 @@ fun NavGraphBuilder.navigationBuilder(
         com.mochyy.mochymusic.ui.screens.settings.PlaybackSettingsScreen(navController = navController)
     }
 
+    // Appearance Studio now lives inside Customisation; the old address still opens there so old links keep working
     settingsGridComposable(com.mochyy.mochymusic.ui.screens.settings.appearance.AppearanceStudioRoute) {
-        com.mochyy.mochymusic.ui.screens.settings.appearance.AppearanceStudioScreen(navController = navController)
+        com.mochyy.mochymusic.ui.screens.gesture.CustomisationScreen(navController = navController)
     }
 
     settingsGridComposable(com.mochyy.mochymusic.ui.screens.settings.NowPlayingSettingsRoute) {

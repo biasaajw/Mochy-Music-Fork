@@ -47,6 +47,9 @@ object BackdropRuntime {
     /** how solid cards and panels stay over the picture, 0.3 to 1 */
     var cardOpacity by mutableStateOf(0.85f)
 
+    /** the user's Panel opacity slider (0.3 to 1); multiplies with the card thickness on top of a picture */
+    var panelOpacity by mutableStateOf(1f)
+
     /** average brightness of the picture, 0 to 1; drives the automatic contrast */
     var imageLuminance by mutableStateOf(0f)
 
@@ -71,8 +74,14 @@ object BackdropRuntime {
     fun panelFill(fallback: Color): Color {
         if (!active) return fallback
         val lift = if (autoContrast) (imageLuminance - 0.5f).coerceAtLeast(0f) * 0.55f else 0f
-        return fallback.copy(alpha = (cardOpacity + lift).coerceIn(0.3f, 1f))
+        // the thickness and the Panel opacity slider both decide how much of the picture stays visible
+        return fallback.copy(alpha = ((cardOpacity * panelOpacity) + lift).coerceIn(0.3f, 1f))
     }
+
+    /** the dark wash the search screen puts under its working content while the field is being typed in */
+    fun searchScrim(): Color =
+        if (!active || !autoContrast || !pageVisible(AppPage.SEARCH)) Color.Transparent
+        else Color.Black.copy(alpha = (0.45f + (imageLuminance - 0.5f).coerceAtLeast(0f) * 0.25f).coerceIn(0.3f, 0.62f))
 
     /** the bottom bar: solid like before, mostly clear, or frosted */
     fun navFill(fallback: Color): Color {

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="customise_theme_colors">Theme &amp; colors</string>
+    <string name="customise_background_panel">Background &amp; panels</string>
+    <string name="customise_profiles">Appearance profiles</string>
+    <string name="quick_language">Language</string>
+</resources>

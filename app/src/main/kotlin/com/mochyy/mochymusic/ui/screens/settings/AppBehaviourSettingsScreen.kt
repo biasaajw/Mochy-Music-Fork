@@ -141,7 +141,7 @@ private fun generalItems(): List<SettingsItem> {
 
 // the app's own language, apart from the phone's; android 13+ keeps it in the system's per-app setting too
 @Composable
-private fun languageItem(): SettingsItem {
+internal fun languageItem(): SettingsItem {
     val overlay = LocalZoomOutOverlayState.current
     val context = LocalContext.current
     val activity = remember(context) { context.activityOrNull() }
