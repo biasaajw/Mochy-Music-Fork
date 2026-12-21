@@ -72,5 +72,5 @@ val AutoContrastKey = androidx.datastore.preferences.core.booleanPreferencesKey(
 // how soft the join between the home banner and the list under it is, 0 is a hard edge
 val HeroSeamKey = floatPreferencesKey("heroSeamStrength")
 
-// one switch that shortens every transition, also followed automatically when the phone asks for reduced motion
-val ReduceMotionKey = androidx.datastore.preferences.core.booleanPreferencesKey("reduceMotion")
+// which detail level the studio page was left on, so it opens where the user stopped instead of back at Basic
+val StudioLevelKey = stringPreferencesKey("studioLevel")

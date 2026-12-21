@@ -40,8 +40,9 @@ import com.mochyy.mochymusic.constants.BackdropPagesKey
 import com.mochyy.mochymusic.constants.BackgroundDimKey
 import com.mochyy.mochymusic.constants.CardOpacityKey
 import com.mochyy.mochymusic.constants.NavBarStyleKey
-import com.mochyy.mochymusic.constants.ReduceMotionKey
 import com.mochyy.mochymusic.ui.theme.AppPage
+import com.mochyy.mochymusic.constants.BackgroundModeKey
+import com.mochyy.mochymusic.ui.theme.BackdropRuntime
 import com.mochyy.mochymusic.utils.rememberPreference
 import kotlin.math.roundToInt
 
@@ -89,7 +90,9 @@ internal fun StudioCard(
             .fillMaxWidth()
             .padding(vertical = 4.dp)
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.9f))
+            // the user's thickness and the automatic contrast decide this, not a fixed number, which is why the
+            // card thickness setting used to do nothing at all on this very page
+            .background(BackdropRuntime.panelFill(MaterialTheme.colorScheme.surfaceContainerHigh))
             .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
             .padding(16.dp)
             .animateContentSize(animationSpec = spring(dampingRatio = 0.8f, stiffness = 380f)),
@@ -173,7 +176,7 @@ internal fun StudioSegmented(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.6f))
+            .background(BackdropRuntime.panelFill(MaterialTheme.colorScheme.surfaceContainerHighest))
             .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
@@ -262,12 +265,10 @@ internal fun StudioHint(text: String) {
 @Composable
 internal fun ReadabilityStudioSection() {
     val context = LocalContext.current
-    val (dim, setDim) = rememberPreference(BackgroundDimKey, defaultValue = 0f)
     val (cardOpacity, setCardOpacity) = rememberPreference(CardOpacityKey, defaultValue = 0.85f)
     val (pages, setPages) = rememberPreference(BackdropPagesKey, defaultValue = "all")
     val (navStyle, setNavStyle) = rememberPreference(NavBarStyleKey, defaultValue = "theme")
     val (autoContrast, setAutoContrast) = rememberPreference(AutoContrastKey, defaultValue = true)
-    val (reduceMotion, setReduceMotion) = rememberPreference(ReduceMotionKey, defaultValue = false)
 
     fun togglePage(page: AppPage, on: Boolean) {
         val current = pages.split(',').map { it.trim() }.filter { it.isNotEmpty() && it != "all" }.toMutableSet()
@@ -278,19 +279,14 @@ internal fun ReadabilityStudioSection() {
     val customPages = pages.trim().lowercase() != "all"
     val pageStyle = pages.trim().lowercase()
 
+    // nothing here means anything without a picture behind the app, so the group appears with one and disappears
+    // without one instead of sitting there doing nothing
+    val (backdropMode) = rememberPreference(BackgroundModeKey, defaultValue = "NONE")
+    if (backdropMode != "WALLPAPER") return
+
     StudioHeader(
         "Keterbacaan",
-        "Seberapa terang latar di belakang konten, dan seberapa tebal kartu di atasnya.",
-    )
-
-    StudioSliderCard(
-        title = "Redupkan wallpaper",
-        value = dim,
-        range = 0f..0.8f,
-        description = "Menggelapkan gambar latar saja. Judul lagu, ikon, dan sampul album tidak ikut gelap.",
-        scope = "Berlaku di: semua halaman yang memakai wallpaper",
-        onChange = { setDim(it) },
-        onCommit = { setDim(it) },
+        "Seberapa terang wallpaper di belakang konten, dan seberapa tebal kartu di atasnya.",
     )
 
     StudioSliderCard(
@@ -333,7 +329,7 @@ internal fun ReadabilityStudioSection() {
                             .clip(RoundedCornerShape(11.dp))
                             .background(
                                 if (on) MaterialTheme.colorScheme.primaryContainer
-                                else MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.6f),
+                                else BackdropRuntime.panelFill(MaterialTheme.colorScheme.surfaceContainerHighest),
                             )
                             .clickable { togglePage(page, !on) }
                             .padding(vertical = 8.dp),
@@ -363,21 +359,78 @@ internal fun ReadabilityStudioSection() {
         )
     }
 
-    StudioCard(
+    StudioSwitchCard(
         title = "Kontras otomatis",
-        value = if (autoContrast) "Aktif" else "Mati",
-        description = "Menambah lapisan tipis di belakang teks kalau wallpaper terlalu ramai, supaya judul tetap terbaca.",
-        scope = "Berlaku di: judul, kolom cari, dan label di atas gambar",
-        onClick = { setAutoContrast(!autoContrast) },
+        on = autoContrast,
+        description = "Menebalkan kartu dan bilah sesuai kecerahan wallpaper, supaya judul tetap terbaca di atas foto terang.",
+        scope = "Berlaku di: kartu, kolom cari, dan bilah bawah",
+        onToggle = { setAutoContrast(!autoContrast) },
     )
 
-    StudioCard(
-        title = "Kurangi gerakan",
-        value = if (reduceMotion) "Aktif" else "Mati",
-        description = "Mempersingkat semua animasi jadi fade singkat. Fungsi setiap setelan tetap sama.",
-        scope = "Berlaku di: seluruh aplikasi",
-        onClick = { setReduceMotion(!reduceMotion) },
+}
+
+/**
+ * A two state card. The value is a filled pill instead of plain text, because "Aktif" and "Mati" in the same grey
+ * looked identical at a glance and people could not tell whether they had pressed it.
+ */
+@Composable
+internal fun StudioSwitchCard(
+    title: String,
+    on: Boolean,
+    description: String? = null,
+    scope: String? = null,
+    onToggle: () -> Unit,
+) {
+    val trackWidth by animateFloatAsState(
+        targetValue = if (on) 1f else 0f,
+        animationSpec = spring(dampingRatio = 0.8f, stiffness = 380f),
+        label = "switch",
     )
+    StudioCard(
+        title = title,
+        description = description,
+        scope = scope,
+        onClick = onToggle,
+    ) {
+        Row(
+            modifier = Modifier
+                .padding(top = 4.dp)
+                .clip(RoundedCornerShape(50))
+                .background(
+                    if (on) MaterialTheme.colorScheme.primaryContainer
+                    else MaterialTheme.colorScheme.surfaceContainerHighest,
+                )
+                .padding(horizontal = 14.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(10.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(
+                        if (on) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                    ),
+            )
+            Text(
+                text = if (on) "Aktif" else "Mati",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = if (on) MaterialTheme.colorScheme.onPrimaryContainer
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 8.dp),
+            )
+        }
+        Box(Modifier.fillMaxWidth().height(3.dp).padding(top = 6.dp)) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(trackWidth)
+                    .height(3.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(if (on) MaterialTheme.colorScheme.primary else Color.Transparent),
+            )
+        }
+    }
 }
 
 /** Undo, redo and the way back to Mochy's own look, as one row of plain buttons. */

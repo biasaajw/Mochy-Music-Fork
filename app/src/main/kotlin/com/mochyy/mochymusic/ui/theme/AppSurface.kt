@@ -47,6 +47,9 @@ object BackdropRuntime {
     /** how solid cards and panels stay over the picture, 0.3 to 1 */
     var cardOpacity by mutableStateOf(0.85f)
 
+    /** average brightness of the picture, 0 to 1; drives the automatic contrast */
+    var imageLuminance by mutableStateOf(0f)
+
     fun pageVisible(page: AppPage): Boolean {
         if (!active) return false
         val raw = pages.trim()
@@ -58,16 +61,28 @@ object BackdropRuntime {
     fun pageFill(fallback: Color, page: AppPage = AppPage.OTHER): Color =
         if (pageVisible(page)) Color.Transparent else fallback
 
-    /** cards and panels keep a little body of their own, otherwise text over a photo turns unreadable */
-    fun panelFill(fallback: Color): Color =
-        if (!active) fallback else fallback.copy(alpha = cardOpacity.coerceIn(0.3f, 1f))
+    /**
+     * Cards and panels keep a body of their own, otherwise text over a photo turns unreadable.
+     *
+     * The user's thickness is the base. Automatic contrast then lifts it only as far as the picture is bright,
+     * which is the part that makes the switch do something a person can actually see: a dark picture gets almost
+     * no lift, a white one gets a noticeably denser card.
+     */
+    fun panelFill(fallback: Color): Color {
+        if (!active) return fallback
+        val lift = if (autoContrast) (imageLuminance - 0.5f).coerceAtLeast(0f) * 0.55f else 0f
+        return fallback.copy(alpha = (cardOpacity + lift).coerceIn(0.3f, 1f))
+    }
 
     /** the bottom bar: solid like before, mostly clear, or frosted */
-    fun navFill(fallback: Color): Color = when {
-        !active -> fallback
-        navStyle.equals("solid", ignoreCase = true) -> fallback
-        navStyle.equals("glass", ignoreCase = true) -> fallback.copy(alpha = 0.55f)
-        else -> fallback.copy(alpha = 0.78f)
+    fun navFill(fallback: Color): Color {
+        if (!active) return fallback
+        val lift = if (autoContrast) (imageLuminance - 0.5f).coerceAtLeast(0f) * 0.35f else 0f
+        return when {
+            navStyle.equals("solid", ignoreCase = true) -> fallback
+            navStyle.equals("glass", ignoreCase = true) -> fallback.copy(alpha = (0.55f + lift).coerceAtMost(1f))
+            else -> fallback.copy(alpha = (0.78f + lift).coerceAtMost(1f))
+        }
     }
 
     /** a soft dark wash used behind text that sits straight on the picture */

@@ -39,7 +39,6 @@ internal val SettingsCategoriesCatalog: List<SettingsCategoryDef> = listOf(
     SettingsCategoryDef("now_playing", NowPlayingSettingsRoute, R.string.settings_now_playing, R.drawable.lyrics),
     SettingsCategoryDef("behaviour", "general_settings", R.string.settings_app_behaviour, R.drawable.settings),
     SettingsCategoryDef("customisation", "customisation_settings", R.string.settings_customisation_category, R.drawable.palette),
-    SettingsCategoryDef("appearance_studio", com.mochyy.mochymusic.ui.screens.settings.appearance.AppearanceStudioRoute, R.string.settings_appearance_studio, R.drawable.palette),
     SettingsCategoryDef("storage", "storage_settings", R.string.storage, R.drawable.storage),
     SettingsCategoryDef("security", SecuritySettingsRoute, R.string.security_settings, R.drawable.security),
     SettingsCategoryDef("integrations", IntegrationsRoute, R.string.integrations, R.drawable.integration),

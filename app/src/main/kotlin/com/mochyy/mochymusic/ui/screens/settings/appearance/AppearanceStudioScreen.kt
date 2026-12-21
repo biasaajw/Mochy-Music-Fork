@@ -62,6 +62,7 @@ import com.mochyy.mochymusic.utils.dataStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -82,7 +83,15 @@ private class Naming(val kind: NameKind, val profile: Profile?)
  */
 @Stable
 private class StudioState(private val context: Context, private val scope: CoroutineScope) {
-    var level by mutableStateOf(StudioLevel.Basic)
+    // kept in the settings instead of only in memory: leaving the page used to drop the user back to Basic and
+    // made them open every card again just to see the same settings
+    var level: StudioLevel
+        get() = levelValue
+        set(value) {
+            levelValue = value
+            scope.launch { context.dataStore.edit { it[com.mochyy.mochymusic.constants.StudioLevelKey] = value.name } }
+        }
+    private var levelValue by mutableStateOf(StudioLevel.Basic)
     var profiles by mutableStateOf(ProfilesState())
     var backup by mutableStateOf<Map<String, String>?>(null)
     var leftover by mutableStateOf<Map<String, String>?>(null)
@@ -100,6 +109,12 @@ private class StudioState(private val context: Context, private val scope: Corou
 
     suspend fun start() {
         profiles = AppearanceStore.loadProfiles(context)
+        levelValue = runCatching {
+            StudioLevel.valueOf(
+                context.dataStore.data.first()[com.mochyy.mochymusic.constants.StudioLevelKey]
+                    ?: StudioLevel.Basic.name,
+            )
+        }.getOrDefault(StudioLevel.Basic)
         val stored = AppearanceStore.loadBackup(context)
         val now = AppearanceStore.snapshot(context)
         backup = now
