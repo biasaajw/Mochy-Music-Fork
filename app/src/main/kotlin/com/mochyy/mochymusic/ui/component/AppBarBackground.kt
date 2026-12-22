@@ -111,7 +111,8 @@ fun AppBarBackground(
         else -> {
             // Ikut Sistem: the phone's own Material You colour where android has it, the app's surface otherwise
             val system = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                dynamicDarkColorScheme(context).surfaceContainer
+                runCatching { dynamicDarkColorScheme(context).surfaceContainer }
+                    .getOrElse { MaterialTheme.colorScheme.surfaceContainer }
             } else {
                 MaterialTheme.colorScheme.surfaceContainer
             }
