@@ -302,30 +302,6 @@ class ModuleRegistry @Inject constructor(
         }.onFailure { Timber.w(it, "Couldn't put the preinstalled pack in") }
     }
 
-    // VitroGlass 2.3 comes inside the app, but is only installed the moment someone picks the Kaca bottom bar style,
-    // so a fresh install never loads a module while the app is still starting
-    suspend fun ensureVitroGlass() {
-        runCatching {
-            val existing = modules.firstOrNull { it.first.info.id.startsWith("local.vitro-glass") }
-            if (existing != null) {
-                if (!isEnabled(existing.first.info.id)) setEnabled(existing.first.info.id, true)
-                return
-            }
-            val file = File(context.cacheDir, "vitroglass.zip")
-            context.assets.open("packs/vitroglass.zip").use { input ->
-                file.outputStream().use { output -> input.copyTo(output) }
-            }
-            val ready = checkZip(Uri.fromFile(file))
-            if (ready is LinkCheck.Ready) {
-                val id = install(ready)
-                if (id != null) setEnabled(id, true)
-            } else {
-                Timber.w("Bundled VitroGlass didn't pass its checks: %s", ready)
-            }
-            file.delete()
-        }.onFailure { Timber.w(it, "Couldn't install the bundled VitroGlass module") }
-    }
-
     /** waits until the pack that comes with mochy is in, so a first start or an update doesn't ask for a pack it already has */
     suspend fun awaitStartup() = startup.join()
 

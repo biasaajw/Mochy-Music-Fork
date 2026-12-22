@@ -139,7 +139,7 @@
     <string name="p10_bottombar_solid">Solid</string>
     <string name="p10_bottombar_gradient">Gradien</string>
     <string name="p10_bottombar_wallpaper">Wallpaper</string>
-    <string name="p10_bottombar_glass_desc">Kaca memakai shader kaca modul VitroGlass supaya gambar di belakang bilah terlihat.</string>
+    <string name="p10_bottombar_glass_desc">Kaca sekarang memakai efek kaca bawaan Mochy supaya tidak force close. Modul kaca pihak ketiga tetap bisa dipakai lewat sakelar Kaca bilah bawah.</string>
     <string name="p10_bottombar_solid_desc">Solid memakai warna latar panel dari setelan warna lanjutan.</string>
     <string name="p10_bottombar_gradient_desc">Gradien memakai warna dan arah gradien dari latar aplikasi.</string>
     <string name="p10_bottombar_wallpaper_desc">Wallpaper memakai gambar latar aplikasi sebagai latar bilah bawah.</string>
@@ -328,4 +328,5 @@
     <string name="settings_view_label">tampilan</string>
     <string name="settings_view_grid">Tampilan kisi</string>
     <string name="settings_view_list">Tampilan daftar</string>
+    <string name="p10_glass_notice">Kaca sekarang memakai efek kaca bawaan Mochy supaya tidak force close. Modul kaca pihak ketiga tetap bisa dipakai lewat sakelar Kaca bilah bawah.</string>
 </resources>

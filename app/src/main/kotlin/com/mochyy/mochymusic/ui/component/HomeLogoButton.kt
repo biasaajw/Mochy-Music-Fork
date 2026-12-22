@@ -40,6 +40,7 @@ import com.mochyy.mochymusic.constants.SYSTEM_DEFAULT
 import com.mochyy.mochymusic.i18n.AppLanguage
 import com.mochyy.mochymusic.i18n.activityOrNull
 import com.mochyy.mochymusic.i18n.resolveUiLocale
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
 
@@ -50,10 +51,17 @@ private val GoogleDots = listOf(
     Color(0xFF34A853), // green
 )
 
+private fun isIndonesian(locale: Locale): Boolean = locale.language == "id" || locale.language == "in"
+
 private fun languageCodeName(tag: String): Pair<String, String> {
     val locale = Locale.forLanguageTag(tag)
-    val code = locale.language.uppercase(Locale.ROOT).ifBlank { tag.uppercase(Locale.ROOT) }
-    val name = when (locale.language) {
+    val language = locale.language.lowercase(Locale.ROOT)
+    val code = when (language) {
+        "in", "id" -> "ID"
+        "en" -> "EN"
+        else -> language.uppercase(Locale.ROOT).ifBlank { tag.uppercase(Locale.ROOT) }
+    }
+    val name = when (language) {
         "in", "id" -> "Indonesia"
         "en" -> "English"
         else -> locale.getDisplayName(locale)
@@ -87,6 +95,14 @@ fun HomeLogoButton(
     val gather = remember { Animatable(0f) }
     val scale = remember { Animatable(1f) }
 
+    // plays by itself every few seconds, and again on every tap; the dots are only drawn during the short flight
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(5_200)
+            taps += 1
+        }
+    }
+
     LaunchedEffect(taps) {
         if (taps > 0) {
             gather.snapTo(0f)
@@ -104,8 +120,9 @@ fun HomeLogoButton(
             .clickable(enabled = activity != null) {
                 taps += 1
                 val current = runCatching { AppLanguage.selection(context) }.getOrDefault(selection)
-                val next = if (runCatching { resolveUiLocale(current, AppLanguage.systemLocale(context)) }
-                        .getOrElse { Locale.getDefault() }.language == "id") "en" else "id"
+                val currentLocale = runCatching { resolveUiLocale(current, AppLanguage.systemLocale(context)) }
+                    .getOrElse { Locale.getDefault() }
+                val next = if (isIndonesian(currentLocale)) "en" else "id"
                 val (nextCode, nextName) = languageCodeName(next)
                 Toast.makeText(context, "$nextCode → $nextName", Toast.LENGTH_SHORT).show()
                 if (activity != null) {

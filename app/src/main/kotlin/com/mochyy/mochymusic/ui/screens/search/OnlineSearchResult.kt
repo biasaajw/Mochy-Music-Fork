@@ -285,7 +285,7 @@ fun OnlineSearchResult(
         modifier = Modifier
             .fillMaxSize()
             .background(SearchColors.page(pureBlack))
-            .searchScrim(searchActive || query.text.isNotBlank())
+            .searchScrim(true)
     ) {
         BoxWithConstraints(
             modifier = Modifier

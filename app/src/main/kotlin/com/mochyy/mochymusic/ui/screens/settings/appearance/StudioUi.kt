@@ -280,14 +280,7 @@ internal fun StudioBackdropCards(bgMode: String) {
     val (pages, setPages) = rememberPreference(BackdropPagesKey, defaultValue = "all")
     val (navStyle, setNavStyle) = rememberPreference(NavBarStyleKey, defaultValue = "system")
     val (autoContrast, setAutoContrast) = rememberPreference(AutoContrastKey, defaultValue = true)
-    val appContext = LocalContext.current.applicationContext
-    val glassScope = rememberCoroutineScope()
-    val moduleRegistry = remember(appContext) {
-        dagger.hilt.android.EntryPointAccessors.fromApplication(
-            appContext,
-            com.mochyy.mochymusic.di.ModulesEntryPoint::class.java,
-        ).moduleRegistry()
-    }
+    val uiContext = LocalContext.current
 
     fun togglePage(page: AppPage, on: Boolean) {
         val current = pages.split(',').map { it.trim() }.filter { it.isNotEmpty() && it != "all" }.toMutableSet()
@@ -400,8 +393,11 @@ internal fun StudioBackdropCards(bgMode: String) {
                     onSelect = { picked ->
                         setNavStyle(picked)
                         if (picked == "glass") {
-                            // VitroGlass stays out of the way until Kaca is actually chosen
-                            glassScope.launch { moduleRegistry.ensureVitroGlass() }
+                            android.widget.Toast.makeText(
+                                uiContext,
+                                uiContext.getString(R.string.p10_glass_notice),
+                                android.widget.Toast.LENGTH_SHORT,
+                            ).show()
                         }
                     },
                 )

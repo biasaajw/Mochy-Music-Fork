@@ -89,7 +89,7 @@ fun MochyTheme(
     val (backdropDimPref) = rememberPreference(BackgroundDimKey, defaultValue = 0f)
     val (wallpaperVersion) = rememberPreference(WallpaperVersionKey, defaultValue = 0L)
     val panelOpacity = if (panelOpacityPref.isFinite()) panelOpacityPref.coerceIn(0f, 1f) else 1f
-    val cornerScale = if (cornerScalePref.isFinite()) cornerScalePref.coerceIn(0f, 1f) else 1f
+    val cornerScale = if (cornerScalePref.isFinite()) cornerScalePref.coerceIn(0f, 1.6f) else 1f
     val textScale = textScalePref.coerceIn(0.85f, 1.3f)
     val uiScale = uiScalePref.coerceIn(0.85f, 1.15f)
     val backdropOn = backdropMode == "GRADIENT" || backdropMode == "WALLPAPER"
