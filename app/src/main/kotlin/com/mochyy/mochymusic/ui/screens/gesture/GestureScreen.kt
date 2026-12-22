@@ -91,10 +91,9 @@ import com.mochyy.mochymusic.utils.dataStore
 import com.mochyy.mochymusic.utils.rememberEnumPreference
 import com.mochyy.mochymusic.utils.rememberPreference
 import com.mochyy.mochymusic.ui.screens.settings.appearance.AppearanceStore
-import com.mochyy.mochymusic.ui.screens.settings.appearance.StudioBackgroundSection
-import com.mochyy.mochymusic.ui.screens.settings.appearance.StudioProfilesSection
 import com.mochyy.mochymusic.ui.screens.settings.appearance.StudioState
-import com.mochyy.mochymusic.ui.screens.settings.appearance.StudioThemeSection
+import com.mochyy.mochymusic.ui.screens.settings.appearance.StudioLooksSection
+import com.mochyy.mochymusic.ui.screens.settings.appearance.WallpaperEditorRoute
 import com.mochyy.mochymusic.ui.screens.settings.appearance.StudioTokenRows
 import com.mochyy.mochymusic.ui.screens.settings.appearance.StudioTopControls
 import com.mochyy.mochymusic.ui.theme.AppPage
@@ -139,8 +138,7 @@ fun GestureScreen(navController: NavController) = CustomisationScreen(navControl
 
 // the customize page's parts in order, with what a search or a settings result can find each one by
 private enum class CustomiseSection(@StringRes val titleRes: Int, val keys: List<String>, val words: String) {
-    THEME(R.string.customise_theme_colors, listOf("Warna & tema", "Theme & colors", "Looks preset", "Performa", "Editorial dan advance"), "theme colors warna tema look looks preset performa performance editorial advance palette accent background panel gradient wallpaper dark mode"),
-    BACKGROUND(R.string.customise_background_panel, listOf("Latar & panel", "Background & panels", "App background", "Panel opacity"), "background panel latar wallpaper gradient dim opacity transparency kontras otomatis readability"),
+    LOOKS(R.string.customise_theme_colors, listOf("Looks", "Latar & panel", "Warna & tema", "Theme & colors", "Preset & looks", "Performa", "Editorial dan advance"), "looks latar panel warna tema theme colors background wallpaper gradient dim opacity transparency panel opacity preset performa performance editorial advance palette accent kontras otomatis readability gaya bilah bawah bottom bar"),
     ICONS(R.string.customise_icons, listOf("Icons", "App icon"), "icon icons app launcher home screen mochy outline anime material you white black dark transparent"),
     FONT(R.string.customise_font, listOf(FontHighlightKey), "font typeface ttf otf import system heading subheading global bold italic light customizer 폰트 글꼴"),
     ROUNDING(R.string.customise_cover_rounding, listOf("Cover rounding"), "cover rounding corner radius square rounded art"),
@@ -153,8 +151,7 @@ private enum class CustomiseSection(@StringRes val titleRes: Int, val keys: List
     LYRICS(R.string.appearance_lyrics_animation, listOf("Lyrics animation"), "lyrics animation style 1 2 boring plain shader glow wave"),
     TOP_BAR(R.string.customise_top_bar, listOf(TopBarHighlightKey), "top bar status bar player clock battery icons hide"),
     BOTTOM_BAR(R.string.customise_bottom_bar, listOf(BottomBarHighlightKey), "bottom bar navigation bar nav buttons gesture handle back home recents player hide"),
-    GESTURE(R.string.customise_gesture, listOf("Gesture", "Swipe right", "Swipe left", "Swipe down anywhere to close"), "gesture swipe left right slide songs player close down"),
-    PROFILES(R.string.customise_profiles, listOf("Profil tampilan", "Appearance profiles", "Profiles"), "profile profil tampilan simpan import export undo redo reset undo ulangi");
+    GESTURE(R.string.customise_gesture, listOf("Gesture", "Swipe right", "Swipe left", "Swipe down anywhere to close"), "gesture swipe left right slide songs player close down");
 
     // launcher icons only switch on android 8+, where launchers draw adaptive icons
     val available: Boolean get() = this != ICONS || android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O
@@ -269,7 +266,7 @@ fun CustomisationScreen(navController: NavController) {
                             left.forEachIndexed { index, section ->
                                 if (index > 0) SectionRule()
                                 Box(Modifier.highlightTarget(section.keys)) {
-                                    CustomiseSectionContent(section, fontSectionState, studio, studioValues, bleedPager = false)
+                                    CustomiseSectionContent(section, fontSectionState, studio, studioValues, navController, bleedPager = false)
                                 }
                             }
                         }
@@ -277,7 +274,7 @@ fun CustomisationScreen(navController: NavController) {
                             right.forEachIndexed { index, section ->
                                 if (index > 0) SectionRule()
                                 Box(Modifier.highlightTarget(section.keys)) {
-                                    CustomiseSectionContent(section, fontSectionState, studio, studioValues, bleedPager = false)
+                                    CustomiseSectionContent(section, fontSectionState, studio, studioValues, navController, bleedPager = false)
                                 }
                             }
                         }
@@ -286,7 +283,7 @@ fun CustomisationScreen(navController: NavController) {
                     shown.forEachIndexed { index, section ->
                         if (index > 0) SectionRule()
                         Box(Modifier.highlightTarget(section.keys)) {
-                            CustomiseSectionContent(section, fontSectionState, studio, studioValues, bleedPager = !landscape)
+                            CustomiseSectionContent(section, fontSectionState, studio, studioValues, navController, bleedPager = !landscape)
                         }
                     }
                 }
@@ -296,11 +293,10 @@ fun CustomisationScreen(navController: NavController) {
 }
 
 @Composable
-private fun CustomiseSectionContent(section: CustomiseSection, fontSectionState: FontSectionState, studio: StudioState, studioValues: Map<String, String>, bleedPager: Boolean = true) {
+private fun CustomiseSectionContent(section: CustomiseSection, fontSectionState: FontSectionState, studio: StudioState, studioValues: Map<String, String>, navController: NavController, bleedPager: Boolean = true) {
     val pagerBleed = if (bleedPager) Modifier.bleedHorizontally(CustomisePageMargin) else Modifier
     when (section) {
-        CustomiseSection.THEME -> StudioThemeSection(studio, studioValues)
-        CustomiseSection.BACKGROUND -> StudioBackgroundSection(studio, studioValues)
+        CustomiseSection.LOOKS -> StudioLooksSection(studio, studioValues) { navController.navigate(WallpaperEditorRoute) }
         CustomiseSection.ICONS -> IconsSection()
         CustomiseSection.FONT -> Column {
             FontSection(fontSectionState)
@@ -361,7 +357,6 @@ private fun CustomiseSectionContent(section: CustomiseSection, fontSectionState:
             StudioTokenRows(listOf("bottombar"), studio, studioValues)
         }
         CustomiseSection.GESTURE -> GestureSection()
-        CustomiseSection.PROFILES -> StudioProfilesSection(studio)
     }
 }
 

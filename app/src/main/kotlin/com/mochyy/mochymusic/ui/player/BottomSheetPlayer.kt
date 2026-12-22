@@ -1007,7 +1007,7 @@ private fun PlayerSheet(
                     } else null,
                     onArtBoundsChanged = { rects.cover = it },
                     onVideoShowingChange = { videoShowing = it },
-                    ambient = if (isFlagship || backgroundStyle == PlayerBackgroundStyle.AMBIENT) ambient else null,
+                    ambient = if (backgroundStyle == PlayerBackgroundStyle.AMBIENT) ambient else null,
                     frostedCover = isFlagship,
                 )
             },
@@ -1144,7 +1144,7 @@ private fun PlayerSheet(
                     turntable = isTurntable,
                     coverStyle = shownCoverStyle,
                     backgroundStyle = backgroundStyle,
-                    ambient = if (isFlagship || backgroundStyle == PlayerBackgroundStyle.AMBIENT) ambient else null,
+                    ambient = if (backgroundStyle == PlayerBackgroundStyle.AMBIENT) ambient else null,
                     pureBlack = pureBlack,
                     editMode = studioEngaged,
                     sheetShowing = sheetShowing,

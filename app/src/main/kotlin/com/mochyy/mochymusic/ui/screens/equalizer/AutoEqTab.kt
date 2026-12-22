@@ -2,6 +2,7 @@
 
 package com.mochyy.mochymusic.ui.screens.equalizer
 
+import com.mochyy.mochymusic.ui.component.searchScrim
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
@@ -341,6 +342,7 @@ private fun Database(viewModel: AudioLabViewModel, selectedPath: String?, loadin
                 .height(420.dp)
                 .clip(RoundedCornerShape(18.dp))
                 .background(LabColors.Stage)
+                .searchScrim(query.isNotBlank())
                 .border(1.dp, LabColors.StageLine, RoundedCornerShape(18.dp)),
         ) {
             when (val state = index) {

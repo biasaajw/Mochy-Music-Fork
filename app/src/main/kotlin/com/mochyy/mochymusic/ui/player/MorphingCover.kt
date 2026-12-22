@@ -1891,8 +1891,8 @@ private fun SheetPillGlass(
                 else Modifier
             ),
     ) {
-        FrostedChromeGlass(
-            state = glassState,
+        com.mochyy.mochymusic.ui.component.AppBarBackground(
+            glassState = glassState,
             pureBlack = pureBlack,
             accentWash = accentWash,
             modifier = Modifier.fillMaxSize(),

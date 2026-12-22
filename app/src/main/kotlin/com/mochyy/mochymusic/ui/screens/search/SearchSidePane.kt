@@ -1,5 +1,6 @@
 package com.mochyy.mochymusic.ui.screens.search
 
+import com.mochyy.mochymusic.ui.component.searchScrim
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -140,6 +141,7 @@ fun SearchSidePane(
             modifier = Modifier
                 .fillMaxSize()
                 .background(SearchColors.page(pureBlack))
+                .searchScrim(query.text.isNotBlank())
                 .glassRoot(glassState, isActive = { collapse.value > 0.01f }),
         ) {
             SearchActiveContent(

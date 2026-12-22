@@ -2,6 +2,8 @@
 
 package com.mochyy.mochymusic.ui.screens.settings.appearance
 
+import com.mochyy.mochymusic.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -38,7 +40,7 @@ import androidx.compose.ui.unit.sp
 import com.mochyy.mochymusic.constants.AutoContrastKey
 import com.mochyy.mochymusic.constants.BackdropPagesKey
 import com.mochyy.mochymusic.constants.BackgroundDimKey
-import com.mochyy.mochymusic.constants.CardOpacityKey
+import com.mochyy.mochymusic.constants.PanelOpacityKey
 import com.mochyy.mochymusic.constants.NavBarStyleKey
 import com.mochyy.mochymusic.ui.theme.AppPage
 import com.mochyy.mochymusic.constants.BackgroundModeKey
@@ -258,89 +260,100 @@ internal fun StudioHint(text: String) {
     }
 }
 
-/**
- * The readability group: the controls that decide how much of the picture is allowed through, and how the text on
- * top of it stays comfortable. Every control saves the moment it is touched, so nothing here needs an apply button.
- */
+/** kept for the old studio page, which is no longer routed but still compiles */
 @Composable
 internal fun ReadabilityStudioSection() {
-    val context = LocalContext.current
-    val (cardOpacity, setCardOpacity) = rememberPreference(CardOpacityKey, defaultValue = 0.85f)
+    val (mode) = rememberPreference(BackgroundModeKey, defaultValue = "NONE")
+    StudioBackdropCards(mode)
+}
+
+/**
+ * The cards that decide how much of a picture or gradient is allowed through, and how the bars sit over it.
+ * Panel opacity shows for Gradient and Wallpaper; the page picker only for Wallpaper.
+ */
+@Composable
+internal fun StudioBackdropCards(bgMode: String) {
+    if (bgMode == "NONE") return
+    val (panelOpacity, setPanelOpacity) = rememberPreference(PanelOpacityKey, defaultValue = 1f)
     val (pages, setPages) = rememberPreference(BackdropPagesKey, defaultValue = "all")
-    val (navStyle, setNavStyle) = rememberPreference(NavBarStyleKey, defaultValue = "theme")
+    val (navStyle, setNavStyle) = rememberPreference(NavBarStyleKey, defaultValue = "system")
     val (autoContrast, setAutoContrast) = rememberPreference(AutoContrastKey, defaultValue = true)
 
     fun togglePage(page: AppPage, on: Boolean) {
         val current = pages.split(',').map { it.trim() }.filter { it.isNotEmpty() && it != "all" }.toMutableSet()
-        if (on) current.add(page.name.lowercase()) else current.remove(page.name.lowercase())
+        val key = page.name.lowercase()
+        if (on) {
+            current.add(key)
+        } else {
+            // at least one page must keep showing the background, so the last one cannot be switched off
+            if (current.contains(key) && current.size <= 1) return
+            current.remove(key)
+        }
         setPages(if (current.isEmpty()) "none" else current.joinToString(","))
     }
 
     val customPages = pages.trim().lowercase() != "all"
     val pageStyle = pages.trim().lowercase()
 
-    // nothing here means anything without a picture behind the app, so the group appears with one and disappears
-    // without one instead of sitting there doing nothing
-    val (backdropMode) = rememberPreference(BackgroundModeKey, defaultValue = "NONE")
-    if (backdropMode != "WALLPAPER") return
-
     StudioHeader(
-        "Keterbacaan",
-        "Seberapa terang wallpaper di belakang konten, dan seberapa tebal kartu di atasnya.",
+        stringResource(R.string.p10_readability_title),
+        stringResource(R.string.p10_readability_desc),
     )
 
     StudioSliderCard(
-        title = "Ketebalan kartu & panel",
-        value = cardOpacity,
-        range = 0.3f..1f,
-        description = "Makin tebal, makin kecil wallpaper yang terlihat di balik kartu, dan makin mudah teks dibaca.",
-        scope = "Berlaku di: kartu, panel, dan sheet di seluruh aplikasi",
-        onChange = { setCardOpacity(it) },
-        onCommit = { setCardOpacity(it) },
+        title = "Panel opacity",
+        value = panelOpacity,
+        range = 0f..1f,
+        description = stringResource(R.string.p10_panel_opacity_desc),
+        scope = stringResource(R.string.p10_panel_opacity_scope),
+        onChange = { setPanelOpacity(it) },
+        onCommit = { setPanelOpacity(it) },
     )
 
-    StudioCard(
-        title = "Tampilkan wallpaper di",
-        description = "Semua halaman sekaligus, atau pilih sendiri supaya sebagian layar tetap polos.",
-        scope = "Berlaku di: latar setiap tab",
-    ) {
-        StudioSegmented(
-            options = listOf("all" to "Semua halaman", "custom" to "Pilih halaman"),
-            selected = if (customPages) "custom" else "all",
-            onSelect = { setPages(if (it == "all") "all" else "home,search,library,settings") },
-        )
-        if (customPages) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                listOf(
-                    AppPage.HOME to "Beranda",
-                    AppPage.SEARCH to "Cari",
-                    AppPage.LIBRARY to "Pustaka",
-                    AppPage.SETTINGS to "Setelan",
-                ).forEach { (page, label) ->
-                    val on = pageStyle.split(',').contains(page.name.lowercase())
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(11.dp))
-                            .background(
-                                if (on) MaterialTheme.colorScheme.primaryContainer
-                                else BackdropRuntime.panelFill(MaterialTheme.colorScheme.surfaceContainerHighest),
+    if (bgMode == "WALLPAPER") {
+        StudioCard(
+            title = "Tampilkan wallpaper di",
+            description = stringResource(R.string.p10_wallpaper_pages_desc),
+            scope = stringResource(R.string.p10_wallpaper_pages_scope),
+        ) {
+            StudioSegmented(
+                options = listOf("all" to stringResource(R.string.p10_all_pages), "custom" to stringResource(R.string.p10_pick_pages)),
+                selected = if (customPages) "custom" else "all",
+                onSelect = { setPages(if (it == "all") "all" else "home,search,library,settings") },
+            )
+            if (customPages) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    listOf(
+                        AppPage.HOME to stringResource(R.string.p10_page_home),
+                        AppPage.SEARCH to stringResource(R.string.p10_page_search),
+                        AppPage.LIBRARY to stringResource(R.string.p10_page_library),
+                        AppPage.SETTINGS to stringResource(R.string.p10_page_settings),
+                    ).forEach { (page, label) ->
+                        val on = pageStyle.split(',').contains(page.name.lowercase())
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(11.dp))
+                                .background(
+                                    if (on) MaterialTheme.colorScheme.primaryContainer
+                                    else BackdropRuntime.panelFill(MaterialTheme.colorScheme.surfaceContainerHighest),
+                                )
+                                .clickable { togglePage(page, !on) }
+                                .padding(vertical = 8.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                label,
+                                fontSize = 11.sp,
+                                color = if (on) MaterialTheme.colorScheme.onPrimaryContainer
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            .clickable { togglePage(page, !on) }
-                            .padding(vertical = 8.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            label,
-                            fontSize = 11.sp,
-                            color = if (on) MaterialTheme.colorScheme.onPrimaryContainer
-                            else MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        }
                     }
                 }
             }
@@ -348,25 +361,58 @@ internal fun ReadabilityStudioSection() {
     }
 
     StudioCard(
-        title = "Gaya bilah bawah",
-        description = "Kaca membiarkan wallpaper terlihat di balik tombol tab, tanpa menyulitkan tab aktif.",
-        scope = "Berlaku di: bilah navigasi bawah",
+        title = stringResource(R.string.p10_bottombar_title),
+        description = stringResource(R.string.p10_bottombar_desc),
+        scope = stringResource(R.string.p10_bottombar_scope),
     ) {
+        val systemSelected = navStyle != "glass" && navStyle != "solid" && navStyle != "gradient" && navStyle != "backdrop"
         StudioSegmented(
-            options = listOf("theme" to "Ikuti tema", "glass" to "Kaca", "solid" to "Solid"),
-            selected = navStyle,
-            onSelect = { setNavStyle(it) },
+            options = listOf("system" to stringResource(R.string.p10_bottombar_system), "custom" to stringResource(R.string.p10_bottombar_other)),
+            selected = if (systemSelected) "system" else "custom",
+            onSelect = { picked ->
+                if (picked == "system") {
+                    setNavStyle("system")
+                } else if (systemSelected) {
+                    setNavStyle("solid")
+                }
+            },
         )
+        if (!systemSelected) {
+            Column(Modifier.padding(top = 8.dp)) {
+                StudioSegmented(
+                    options = listOf(
+                        "glass" to stringResource(R.string.p10_bottombar_glass),
+                        "solid" to stringResource(R.string.p10_bottombar_solid),
+                        "gradient" to stringResource(R.string.p10_bottombar_gradient),
+                        "backdrop" to stringResource(R.string.p10_bottombar_wallpaper),
+                    ),
+                    selected = navStyle,
+                    onSelect = { setNavStyle(it) },
+                )
+                Text(
+                    stringResource(
+                        when (navStyle) {
+                            "glass" -> R.string.p10_bottombar_glass_desc
+                            "solid" -> R.string.p10_bottombar_solid_desc
+                            "gradient" -> R.string.p10_bottombar_gradient_desc
+                            else -> R.string.p10_bottombar_wallpaper_desc
+                        },
+                    ),
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 6.dp, start = 2.dp),
+                )
+            }
+        }
     }
 
     StudioSwitchCard(
         title = "Kontras otomatis",
         on = autoContrast,
-        description = "Menebalkan kartu dan bilah sesuai kecerahan wallpaper, supaya judul tetap terbaca di atas foto terang.",
-        scope = "Berlaku di: kartu, kolom cari, dan bilah bawah",
+        description = stringResource(R.string.p10_autocontrast_desc),
+        scope = stringResource(R.string.p10_autocontrast_scope),
         onToggle = { setAutoContrast(!autoContrast) },
     )
-
 }
 
 /**

@@ -88,17 +88,15 @@ fun MochyTheme(
     // the picture starts at full brightness: 0 means untouched, and the user raises it only if they want to
     val (backdropDimPref) = rememberPreference(BackgroundDimKey, defaultValue = 0f)
     val (wallpaperVersion) = rememberPreference(WallpaperVersionKey, defaultValue = 0L)
-    val panelOpacity = panelOpacityPref.coerceIn(0.3f, 1f)
-    val cornerScale = cornerScalePref.coerceIn(0f, 1.6f)
+    val panelOpacity = panelOpacityPref.coerceIn(0f, 1f)
+    val cornerScale = cornerScalePref.coerceIn(0f, 1f)
     val textScale = textScalePref.coerceIn(0.85f, 1.3f)
     val uiScale = uiScalePref.coerceIn(0.85f, 1.15f)
     val backdropOn = backdropMode == "GRADIENT" || backdropMode == "WALLPAPER"
     // what the background may show through, and on which pages; written by the readability cards in the studio
-    val (cardOpacityPref) = rememberPreference(com.mochyy.mochymusic.constants.CardOpacityKey, defaultValue = 0.85f)
     val (backdropPagesPref) = rememberPreference(com.mochyy.mochymusic.constants.BackdropPagesKey, defaultValue = "all")
     val (navBarStylePref) = rememberPreference(com.mochyy.mochymusic.constants.NavBarStyleKey, defaultValue = "theme")
     val (autoContrastPref) = rememberPreference(com.mochyy.mochymusic.constants.AutoContrastKey, defaultValue = true)
-    val cardOpacity = cardOpacityPref.coerceIn(0.3f, 1f)
 
     // dynamic material you colour is only used when asked for in the studio (the default palette stays mochy's own), and only where android has it (api 31)
     val baseColorScheme = run {
@@ -149,7 +147,7 @@ fun MochyTheme(
     val look = ActiveSkin.theme
     val colorScheme = remember(
         baseColorScheme, pureBlack, darkTheme, look, paletteMode, paletteAccent, paletteSecondary,
-        paletteBackground, palettePanel, paletteText, panelOpacity, backdropOn, cardOpacity,
+        paletteBackground, palettePanel, paletteText, panelOpacity, backdropOn,
     ) {
         var scheme = if (darkTheme && pureBlack) {
             baseColorScheme.pureBlack(true)
@@ -161,10 +159,9 @@ fun MochyTheme(
                 Color(paletteAccent), Color(paletteSecondary), Color(paletteBackground), Color(palettePanel), Color(paletteText),
             )
         }
-        // without a picture the Panel opacity slider thins the panels by itself; over a picture it joins with the
-        // card thickness instead of being overwritten by it, so both sliders do something there
+        // one slider decides how much of the background shows through: Panel opacity
         if (panelOpacity < 1f && !backdropOn) scheme = scheme.withPanelOpacity(panelOpacity)
-        val surfaceAlpha = (cardOpacity * panelOpacity).coerceIn(0.3f, 1f)
+        val surfaceAlpha = panelOpacity.coerceIn(0f, 1f)
         // a gradient or picture behind the app: every plain background goes clear so it shows, while cards turn translucent
         // by the user's own amount instead of vanishing, so a busy picture never swallows the text sitting on them
         if (backdropOn) {
@@ -194,7 +191,7 @@ fun MochyTheme(
         BackdropRuntime.pages = backdropPagesPref
         BackdropRuntime.navStyle = navBarStylePref
         BackdropRuntime.autoContrast = autoContrastPref
-        BackdropRuntime.cardOpacity = cardOpacity
+        BackdropRuntime.cardOpacity = panelOpacity
         BackdropRuntime.panelOpacity = panelOpacity
     }
     val materialShapes = if (LookShapes.square) SquareShapes else scaledShapes(cornerScale)

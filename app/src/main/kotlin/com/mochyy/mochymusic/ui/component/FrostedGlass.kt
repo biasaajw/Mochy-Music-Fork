@@ -81,12 +81,14 @@ fun FrostedChromeGlass(
     fallbackBlur: Boolean = true,
     // lets chrome bars outside LocalAppContentObscured pause fallback captures behind the open player
     obscured: (() -> Boolean)? = null,
+    // true while the bottom bar style is Kaca: uses the look module's glass shader even if the older Bottom bar glass switch is off
+    forceModuleGlass: Boolean = false,
 ) {
     if (LookTheme.noBlur) {
         Box(modifier = modifier.fillMaxSize().background(LookTheme.cardFill(Color.Black)))
         return
     }
-    val moduleGlass = rememberChromeModuleGlass()
+    val moduleGlass = rememberChromeModuleGlass(forceModule = forceModuleGlass)
     // if the captured backdrop was discarded, keep mochy's own frosted chrome until a fresh capture lands
     state.drawGeneration
     val backdropReady = state.renderNode?.let { Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || glassNodeHasContent(it) } ?: false
@@ -146,12 +148,12 @@ fun FrostedChromeGlass(
 
 /** the look's glass while the bars draw it, so a bar can leave out the hairline, shadow or pill the glass draws itself; null while they keep mochy's frost */
 @Composable
-internal fun rememberChromeModuleGlass(): com.mochyy.mochymusic.modules.skin.ActiveGlass? {
+internal fun rememberChromeModuleGlass(forceModule: Boolean = false): com.mochyy.mochymusic.modules.skin.ActiveGlass? {
     // android 13+ runs native agsl, 10-12 runs the gles 3.0 fallback, and 7-9 uses an optional static fallback; blur off keeps plain chrome
     val (style) = rememberEnumPreference(ChromeGlassStyleKey, defaultValue = ChromeGlassStyle.FROSTED)
     val (blurOff) = rememberPreference(DisableBlurKey, defaultValue = false)
     val glass = com.mochyy.mochymusic.modules.skin.ActiveSkin.glass ?: return null
-    if (style != ChromeGlassStyle.MODULE || blurOff || LookTheme.noBlur) return null
+    if ((style != ChromeGlassStyle.MODULE && !forceModule) || blurOff || LookTheme.noBlur) return null
     val liveSupported = when {
         glass.isNative -> glass.shader != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
         else -> glass.shader is TranspiledAgsl && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q

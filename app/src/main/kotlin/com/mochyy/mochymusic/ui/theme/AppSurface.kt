@@ -74,13 +74,13 @@ object BackdropRuntime {
     fun panelFill(fallback: Color): Color {
         if (!active) return fallback
         val lift = if (autoContrast) (imageLuminance - 0.5f).coerceAtLeast(0f) * 0.55f else 0f
-        // the thickness and the Panel opacity slider both decide how much of the picture stays visible
-        return fallback.copy(alpha = ((cardOpacity * panelOpacity) + lift).coerceIn(0.3f, 1f))
+        // one slider decides: 0% lets the background show through, 100% is solid
+        return fallback.copy(alpha = (panelOpacity + lift).coerceIn(0f, 1f))
     }
 
     /** the dark wash the search screen puts under its working content while the field is being typed in */
     fun searchScrim(): Color =
-        if (!active || !autoContrast || !pageVisible(AppPage.SEARCH)) Color.Transparent
+        if (!active || !autoContrast) Color.Transparent
         else Color.Black.copy(alpha = (0.45f + (imageLuminance - 0.5f).coerceAtLeast(0f) * 0.25f).coerceIn(0.3f, 0.62f))
 
     /** the bottom bar: solid like before, mostly clear, or frosted */

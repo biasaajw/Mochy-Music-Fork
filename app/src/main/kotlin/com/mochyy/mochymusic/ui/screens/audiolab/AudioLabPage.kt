@@ -115,8 +115,8 @@ fun AudioLabPage(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            // what shows round the backdrop's edges as it shrinks back
-            .background(Color.Black),
+            // what shows round the backdrop's edges as it shrinks back; clear while a wallpaper or gradient is on
+            .background(com.mochyy.mochymusic.ui.theme.BackdropRuntime.pageFill(Color.Black, com.mochyy.mochymusic.ui.theme.AppPage.SETTINGS)),
     ) {
         val wide = maxWidth > ContentMaxWidth + SideMargin * 2
         // on a tablet the title lines up with the sheet's content, not the screen's edge
@@ -160,10 +160,13 @@ fun AudioLabPage(
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    // black to the bottom even when there's little on the page
+                                    // reaches the bottom even when there's little on the page
                                     .heightIn(min = viewport - headerDp + SheetCorner)
                                     // drawn round, never clipped: a two-corner clip is a path, and compose drops every touch past 8192 px down a path
-                                    .background(SheetColor, SheetShape),
+                                    .background(
+                                        com.mochyy.mochymusic.ui.theme.BackdropRuntime.panelFill(SheetColor),
+                                        SheetShape,
+                                    ),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
                                 Column(
@@ -221,7 +224,7 @@ private fun LabBackdrop(scroll: ScrollState, headerHeight: Int, content: @Compos
                     null
                 }
             }
-            .background(PageBackdrop)
+            .background(com.mochyy.mochymusic.ui.theme.BackdropRuntime.pageFill(PageBackdrop, com.mochyy.mochymusic.ui.theme.AppPage.SETTINGS))
             .dotGrid(),
         content = content,
     )

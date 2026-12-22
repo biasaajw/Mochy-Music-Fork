@@ -535,6 +535,11 @@ fun NavGraphBuilder.navigationBuilder(
         com.mochyy.mochymusic.ui.screens.gesture.CustomisationScreen(navController = navController)
     }
 
+    // the wallpaper editor opened from Penyesuaian > Edit wallpaper
+    settingsGridComposable(com.mochyy.mochymusic.ui.screens.settings.appearance.WallpaperEditorRoute) {
+        com.mochyy.mochymusic.ui.screens.settings.appearance.WallpaperEditorScreen(navController = navController)
+    }
+
     settingsGridComposable(com.mochyy.mochymusic.ui.screens.settings.NowPlayingSettingsRoute) {
         com.mochyy.mochymusic.ui.screens.settings.NowPlayingSettingsScreen(navController = navController)
     }

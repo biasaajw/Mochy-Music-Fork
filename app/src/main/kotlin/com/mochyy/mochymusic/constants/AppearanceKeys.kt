@@ -78,3 +78,14 @@ val StudioLevelKey = stringPreferencesKey("studioLevel")
 // "preset" while a Looks preset or a Performance preset is in charge, "editorial" while Editorial dan advance is;
 // the two sides dim and switch off each other the way the Warna & tema group asks
 val AppearanceSideKey = stringPreferencesKey("appearanceSide")
+
+// Patch 10: the wallpaper editor's crop and look. Crop is the part of the picture shown, as fractions of its width and height
+val WallpaperCropXKey = floatPreferencesKey("wallpaperCropX")
+val WallpaperCropYKey = floatPreferencesKey("wallpaperCropY")
+val WallpaperCropWKey = floatPreferencesKey("wallpaperCropW")
+val WallpaperCropHKey = floatPreferencesKey("wallpaperCropH")
+val WallpaperBlurKey = floatPreferencesKey("wallpaperBlur")
+val WallpaperBrightnessKey = floatPreferencesKey("wallpaperBrightness")
+val WallpaperContrastKey = floatPreferencesKey("wallpaperContrast")
+val WallpaperSaturationKey = floatPreferencesKey("wallpaperSaturation")
+val WallpaperGrayKey = androidx.datastore.preferences.core.booleanPreferencesKey("wallpaperGray")

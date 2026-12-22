@@ -2,10 +2,16 @@
 
 package com.mochyy.mochymusic.ui.screens.settings.appearance
 
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -34,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
@@ -43,6 +50,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.constants.AppearanceSideKey
+import com.mochyy.mochymusic.constants.WallpaperVersionKey
 import com.mochyy.mochymusic.ui.component.SettingsItem
 import com.mochyy.mochymusic.ui.screens.settings.SettingsSection
 import com.mochyy.mochymusic.ui.theme.BackdropRuntime
@@ -125,34 +133,42 @@ internal fun StudioTokenRows(ids: List<String>, state: StudioState, values: Map<
     SettingsSection(null, items)
 }
 
-/** Undo, redo, reset, and the detail level, at the top of the Customisation page. */
+/** Undo, redo and reset as icons only, at the top of the Penyesuaian page. */
 @Composable
 internal fun StudioTopControls(state: StudioState) {
-    Column(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
-        Row(
-            Modifier.fillMaxWidth().padding(top = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                "Detail",
-                fontSize = 12.sp,
-                color = Color.White.copy(alpha = 0.6f),
-                modifier = Modifier.padding(end = 4.dp),
-            )
-            Pills(StudioLevel.entries.map { it.name to it.label }, state.level.name) {
-                state.level = StudioLevel.valueOf(it)
-            }
-        }
-        Row(
-            Modifier.fillMaxWidth().padding(top = 2.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TextButton(enabled = state.undoStack.isNotEmpty(), onClick = { state.undo() }) { Text("Urungkan") }
-            TextButton(enabled = state.redoStack.isNotEmpty(), onClick = { state.redo() }) { Text("Ulangi") }
-            TextButton(enabled = true, onClick = { state.resetAll() }) { Text("Reset ke bawaan Mochy") }
-        }
+    Row(
+        Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        StudioIconButton(R.drawable.undo, stringResource(R.string.p10_undo), state.undoStack.isNotEmpty()) { state.undo() }
+        StudioIconButton(R.drawable.undo, stringResource(R.string.p10_redo), state.redoStack.isNotEmpty(), flip = true) { state.redo() }
+        StudioIconButton(R.drawable.restore, stringResource(R.string.p10_reset), true) { state.resetAll() }
+    }
+}
+
+@Composable
+private fun StudioIconButton(
+    iconRes: Int,
+    description: String,
+    enabled: Boolean,
+    flip: Boolean = false,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .background(BackdropRuntime.panelFill(MaterialTheme.colorScheme.surfaceContainerHigh))
+            .clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = description,
+            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 0.9f else 0.3f),
+            modifier = Modifier.size(20.dp).then(if (flip) Modifier.scale(scaleX = -1f, scaleY = 1f) else Modifier),
+        )
     }
 }
 
@@ -163,7 +179,14 @@ private fun presetMatches(preset: Preset, values: Map<String, String>): Boolean 
         values[id] == normalised
     }
 
-/** A collapsible group with its own icon and the built-in setting animation. */
+private fun profileMatches(profile: Profile, values: Map<String, String>): Boolean =
+    profile.values.isNotEmpty() && profile.values.all { (id, raw) ->
+        val token = AppearanceTokens.byId[id]
+        val normalised = token?.let { AppearanceTokens.normalise(it, raw) } ?: raw
+        values[id] == normalised
+    }
+
+/** A collapsible group with its own icon and a soft open/close motion that follows the Animation speed setting. */
 @Composable
 private fun StudioGroupToggle(
     title: String,
@@ -184,7 +207,12 @@ private fun StudioGroupToggle(
             .fillMaxWidth()
             .padding(vertical = 5.dp)
             .clip(RoundedCornerShape(22.dp))
-            .background(BackdropRuntime.panelFill(MaterialTheme.colorScheme.surfaceContainerHigh))
+            .background(
+                // the main groups stay a touch more solid than the rows inside them, so the page keeps a clear frame
+                BackdropRuntime.panelFill(MaterialTheme.colorScheme.surfaceContainerHigh).let { fill ->
+                    if (BackdropRuntime.active) fill.copy(alpha = (fill.alpha + 0.15f).coerceIn(0f, 1f)) else fill
+                },
+            )
             .graphicsLayer { alpha = if (dimmed) 0.45f else 1f }
             .clickable(onClick = onToggle)
             .padding(16.dp),
@@ -224,9 +252,12 @@ private fun StudioGroupToggle(
                 modifier = Modifier.size(20.dp).rotate(rotation),
             )
         }
-        if (open) {
-            Spacer(Modifier.height(10.dp))
-            content()
+        AnimatedVisibility(
+            visible = open,
+            enter = expandVertically(animationSpec = spring(dampingRatio = 0.82f, stiffness = 420f)) + fadeIn(),
+            exit = shrinkVertically(animationSpec = spring(dampingRatio = 0.85f, stiffness = 480f)) + fadeOut(),
+        ) {
+            Column(Modifier.fillMaxWidth().padding(top = 10.dp)) { content() }
         }
     }
 }
@@ -246,202 +277,332 @@ private fun StudioAdvanceBlock(title: String, ids: List<String>, state: StudioSt
 }
 
 /**
- * Warna & tema: Looks preset (each preset a toggle, clicked to apply), Performa (same), and Editorial dan advance.
- * Turning Editorial dan advance on dims Looks preset and Performa; turning either of those on dims Editorial again.
+ * Looks: Latar & panel first, then Warna & tema, both in one section. Only one group stays open at a time, and only
+ * one group inside Warna & tema, so the page never turns into a wall of nested toggles.
  */
 @Composable
-internal fun StudioThemeSection(state: StudioState, values: Map<String, String>) {
+internal fun StudioLooksSection(
+    state: StudioState,
+    values: Map<String, String>,
+    onEditWallpaper: () -> Unit,
+) {
     val (side, setSide) = rememberPreference(AppearanceSideKey, defaultValue = "preset")
     val editorialSide = side == "editorial"
-    var looksOpen by rememberSaveable { mutableStateOf(false) }
-    var performaOpen by rememberSaveable { mutableStateOf(false) }
-    var editorialOpen by rememberSaveable { mutableStateOf(false) }
-
-    Column(Modifier.fillMaxWidth()) {
-        CustomiseStudioTitle("Warna & tema", "Look siap pakai, atau atur warna dan latarnya sendiri.")
-
-        StudioGroupToggle(
-            title = "Looks preset",
-            description = "Look siap pakai — klik untuk memakainya. Meredup saat Editorial dan advance menyala.",
-            iconRes = R.drawable.palette,
-            open = looksOpen,
-            dimmed = editorialSide,
-            onToggle = {
-                if (editorialSide) {
-                    setSide("preset")
-                    looksOpen = true
-                } else {
-                    looksOpen = !looksOpen
-                }
-            },
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                AppearancePresets.looks.forEach { preset ->
-                    StudioSwitchCard(
-                        title = preset.name,
-                        on = presetMatches(preset, values),
-                        description = preset.description,
-                        onToggle = {
-                            setSide("preset")
-                            state.applyPreset(preset)
-                        },
-                    )
-                }
-            }
-        }
-
-        Spacer(Modifier.height(4.dp))
-
-        StudioGroupToggle(
-            title = "Performa",
-            description = "Preset kecepatan dan efek. Meredup saat Editorial dan advance menyala.",
-            iconRes = R.drawable.speed,
-            open = performaOpen,
-            dimmed = editorialSide,
-            onToggle = {
-                if (editorialSide) {
-                    setSide("preset")
-                    performaOpen = true
-                } else {
-                    performaOpen = !performaOpen
-                }
-            },
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                AppearancePresets.performance.forEach { preset ->
-                    StudioSwitchCard(
-                        title = preset.name,
-                        on = presetMatches(preset, values),
-                        description = preset.description,
-                        onToggle = {
-                            setSide("preset")
-                            state.applyPreset(preset)
-                        },
-                    )
-                }
-            }
-        }
-
-        Spacer(Modifier.height(4.dp))
-
-        StudioGroupToggle(
-            title = "Editorial dan advance",
-            description = "Warna latar dan panel, navigasi ramping, dan kustomisasi lanjutan. Mati saat Looks preset dan Performa menyala.",
-            iconRes = R.drawable.discover_tune,
-            open = editorialOpen,
-            dimmed = !editorialSide,
-            onToggle = {
-                if (!editorialSide) {
-                    setSide("editorial")
-                    editorialOpen = true
-                } else {
-                    editorialOpen = !editorialOpen
-                }
-            },
-        ) {
-            StudioAdvanceBlock("Latar warna advance", listOf("palettemode", "palettebackground", "bgcolora", "bgcolorb", "bgdirection", "bgdim"), state, values)
-            StudioAdvanceBlock("Latar panel advance", listOf("palettepanel", "paletteaccent", "palettesecondary", "palettetext", "accent", "darkmode"), state, values)
-            StudioAdvanceBlock("Navigasi ramping", listOf("slimnavbar"), state, values)
-            StudioAdvanceBlock("Advance kustomisasi lainnya", listOf("dynamictheme", "pureblack"), state, values)
-        }
-    }
-}
-
-/** Latar & panel: App background, the wallpaper rows, and the readability cards right under App background. */
-@Composable
-internal fun StudioBackgroundSection(state: StudioState, values: Map<String, String>) {
-    val wallpaperPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) state.setWallpaper(uri)
-    }
+    var openTop by rememberSaveable { mutableStateOf("background") }
+    // "preset", "performa" or "editorial" inside Warna & tema
+    var openTheme by rememberSaveable { mutableStateOf("preset") }
     val bgMode = values["backgroundmode"] ?: "NONE"
-    Column(Modifier.fillMaxWidth()) {
-        CustomiseStudioTitle("Latar & panel", "Wallpaper, gradien, dan seberapa tembus kartu di atasnya.")
 
-        StudioTokenRows(listOf("backgroundmode"), state, values)
-
-        // the readability cards sit right under App background, and only while Wallpaper is chosen
-        if (bgMode == "WALLPAPER") {
-            ReadabilityStudioSection()
-        }
-
-        SettingsSection(
-            null,
-            listOf(
-                SettingsItem(
-                    title = { Text("Pilih gambar wallpaper") },
-                    descriptionText = "Dipakai saat App background = Wallpaper. Gambar hanya tersimpan di ponsel ini.",
-                    icon = painterResource(R.drawable.image),
-                    iconShape = CircleShape,
-                    highlightKey = "Choose wallpaper",
-                    searchText = "Choose wallpaper picture background",
-                    onClick = { wallpaperPicker.launch(arrayOf("image/*")) },
-                ),
-                SettingsItem(
-                    title = { Text("Hapus gambar wallpaper") },
-                    icon = painterResource(R.drawable.restore),
-                    iconShape = CircleShape,
-                    highlightKey = "Remove wallpaper",
-                    searchText = "Remove wallpaper picture",
-                    onClick = { state.removeWallpaper() },
-                ),
-            ),
-        )
-
-        StudioTokenRows(listOf("panelopacity"), state, values)
-    }
-}
-
-/** Profil tampilan: saved looks, import, and the dialogs that belong to them. */
-@Composable
-internal fun StudioProfilesSection(state: StudioState) {
     val exportPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) state.exportTo(uri)
     }
     val importPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) state.importFrom(uri)
     }
+    val wallpaperPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) state.setWallpaper(uri)
+    }
+    var exportPick by remember { mutableStateOf(false) }
+    var managePick by remember { mutableStateOf(false) }
+
     Column(Modifier.fillMaxWidth()) {
-        CustomiseStudioTitle("Profil tampilan", "Simpan look, pindah antar profil, atau bawa ke perangkat lain.")
-        SettingsSection(null, profileItems(state, state.level) { importPicker.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) })
+        CustomiseStudioTitle(stringResource(R.string.p10_looks_title), stringResource(R.string.p10_looks_subtitle))
+
+        StudioGroupToggle(
+            title = stringResource(R.string.customise_background_panel),
+            description = stringResource(R.string.p10_looks_bg_desc),
+            iconRes = R.drawable.image,
+            open = openTop == "background",
+            dimmed = false,
+            onToggle = { openTop = if (openTop == "background") "" else "background" },
+        ) {
+            StudioTokenRows(listOf("backgroundmode"), state, values)
+
+            if (bgMode != "NONE") {
+                // Dim the background sits right under App background
+                StudioTokenRows(listOf("bgdim"), state, values)
+            }
+            if (bgMode == "GRADIENT") {
+                StudioTokenRows(listOf("bgcolora", "bgcolorb", "bgdirection"), state, values)
+            }
+            if (bgMode == "WALLPAPER") {
+                val (wallpaperVersion) = rememberPreference(WallpaperVersionKey, defaultValue = 0L)
+                SettingsSection(
+                    null,
+                    listOf(
+                        SettingsItem(
+                            title = { Text(stringResource(R.string.p10_wallpaper_choose)) },
+                            descriptionText = stringResource(R.string.p10_wallpaper_choose_desc),
+                            icon = painterResource(R.drawable.image),
+                            iconShape = CircleShape,
+                            highlightKey = "Choose wallpaper",
+                            searchText = "Choose wallpaper picture background",
+                            onClick = { wallpaperPicker.launch(arrayOf("image/*")) },
+                        ),
+                        SettingsItem(
+                            title = { Text(stringResource(R.string.p10_wallpaper_edit)) },
+                            descriptionText = if (wallpaperVersion > 0L) stringResource(R.string.p10_wallpaper_edit_desc) else stringResource(R.string.p10_wallpaper_edit_need_pick),
+                            icon = painterResource(R.drawable.edit),
+                            iconShape = CircleShape,
+                            highlightKey = "Edit wallpaper",
+                            searchText = "Edit wallpaper crop blur filter background",
+                            onClick = onEditWallpaper,
+                        ),
+                    ),
+                )
+            }
+            if (bgMode != "NONE") {
+                StudioBackdropCards(bgMode)
+            }
+        }
+
+        Spacer(Modifier.height(4.dp))
+
+        StudioGroupToggle(
+            title = stringResource(R.string.customise_theme_colors),
+            description = stringResource(R.string.p10_looks_theme_desc),
+            iconRes = R.drawable.palette,
+            open = openTop == "theme",
+            dimmed = false,
+            onToggle = { openTop = if (openTop == "theme") "" else "theme" },
+        ) {
+            StudioGroupToggle(
+                title = stringResource(R.string.p10_looks_preset_title),
+                description = stringResource(R.string.p10_preset_group_desc),
+                iconRes = R.drawable.palette,
+                open = openTheme == "preset",
+                dimmed = editorialSide,
+                onToggle = {
+                    if (editorialSide) setSide("preset")
+                    openTheme = if (openTheme == "preset") "" else "preset"
+                },
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    AppearancePresets.looks.forEach { preset ->
+                        StudioSwitchCard(
+                            title = preset.name,
+                            on = presetMatches(preset, values),
+                            description = preset.description,
+                            onToggle = {
+                                setSide("preset")
+                                state.applyPreset(preset)
+                            },
+                        )
+                    }
+                    state.profiles.profiles.forEach { profile ->
+                        StudioSwitchCard(
+                            title = profile.name,
+                            on = profileMatches(profile, values),
+                            description = stringResource(R.string.p10_preset_count, profile.values.size),
+                            onToggle = {
+                                setSide("preset")
+                                state.applyProfile(profile)
+                            },
+                        )
+                    }
+                    SettingsSection(
+                        null,
+                        listOf(
+                            SettingsItem(
+                                title = { Text(stringResource(R.string.p10_preset_add)) },
+                                descriptionText = stringResource(R.string.p10_preset_add_desc),
+                                icon = painterResource(R.drawable.palette),
+                                iconShape = CircleShape,
+                                highlightKey = "Tambah preset",
+                                searchText = "add custom preset save look profile new",
+                                onClick = { state.naming = Naming(NameKind.New, null) },
+                            ),
+                            SettingsItem(
+                                title = { Text(stringResource(R.string.p10_preset_import)) },
+                                descriptionText = stringResource(R.string.p10_preset_import_desc),
+                                icon = painterResource(R.drawable.palette),
+                                iconShape = CircleShape,
+                                highlightKey = "Import appearance profile",
+                                searchText = "Import appearance profile file",
+                                onClick = { importPicker.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
+                            ),
+                            SettingsItem(
+                                title = { Text(stringResource(R.string.p10_preset_export)) },
+                                descriptionText = stringResource(R.string.p10_preset_export_desc),
+                                icon = painterResource(R.drawable.palette),
+                                iconShape = CircleShape,
+                                highlightKey = "Ekspor profil",
+                                searchText = "Export appearance profile file",
+                                onClick = { exportPick = true },
+                            ),
+                            SettingsItem(
+                                title = { Text(stringResource(R.string.p10_preset_manage)) },
+                                descriptionText = stringResource(R.string.p10_preset_manage_desc),
+                                icon = painterResource(R.drawable.palette),
+                                iconShape = CircleShape,
+                                highlightKey = "Kelola preset",
+                                searchText = "manage presets rename duplicate delete",
+                                onClick = { managePick = true },
+                            ),
+                        ),
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(4.dp))
+
+            StudioGroupToggle(
+                title = "Performa",
+                description = stringResource(R.string.p10_performa_group_desc),
+                iconRes = R.drawable.speed,
+                open = openTheme == "performa",
+                dimmed = editorialSide,
+                onToggle = {
+                    if (editorialSide) setSide("preset")
+                    openTheme = if (openTheme == "performa") "" else "performa"
+                },
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    AppearancePresets.performance.forEach { preset ->
+                        StudioSwitchCard(
+                            title = preset.name,
+                            on = presetMatches(preset, values),
+                            description = preset.description,
+                            onToggle = {
+                                setSide("preset")
+                                state.applyPreset(preset)
+                            },
+                        )
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(4.dp))
+
+            StudioGroupToggle(
+                title = "Editorial dan advance",
+                description = stringResource(R.string.p10_editorial_desc),
+                iconRes = R.drawable.discover_tune,
+                open = openTheme == "editorial",
+                dimmed = !editorialSide,
+                onToggle = {
+                    if (!editorialSide) setSide("editorial")
+                    openTheme = if (openTheme == "editorial") "" else "editorial"
+                },
+            ) {
+                StudioAdvanceBlock("Latar warna advance", listOf("palettemode", "palettebackground"), state, values)
+                StudioAdvanceBlock("Latar panel advance", listOf("palettepanel", "paletteaccent", "palettesecondary", "palettetext", "accent"), state, values)
+                StudioAdvanceBlock("Navigasi ramping", listOf("slimnavbar"), state, values)
+                StudioAdvanceBlock("Advance kustomisasi lainnya", listOf("dynamictheme", "pureblack"), state, values)
+            }
+        }
     }
 
+    StudioProfileDialogs(
+        state,
+        onExport = { profile ->
+            state.exportTarget = profile
+            exportPicker.launch("mochy-appearance.json")
+        },
+        exportPick = exportPick,
+        onExportPick = { exportPick = it },
+        managePick = managePick,
+        onManagePick = { managePick = it },
+    )
+}
+
+/** Dialogs for saved presets: menu, name, import preview, and choosing which preset to export. */
+@Composable
+private fun StudioProfileDialogs(
+    state: StudioState,
+    onExport: (Profile) -> Unit,
+    exportPick: Boolean,
+    onExportPick: (Boolean) -> Unit,
+    managePick: Boolean,
+    onManagePick: (Boolean) -> Unit,
+) {
     state.menuFor?.let { profile ->
         AlertDialog(
             onDismissRequest = { state.menuFor = null },
             title = { Text(profile.name) },
             text = {
                 Column {
-                    TextButton(onClick = { state.menuFor = null; state.applyProfile(profile) }) { Text("Terapkan") }
-                    TextButton(onClick = { state.menuFor = null; state.naming = Naming(NameKind.Duplicate, profile) }) { Text("Duplikat") }
-                    TextButton(onClick = { state.menuFor = null; state.naming = Naming(NameKind.Rename, profile) }) { Text("Ganti nama") }
+                    TextButton(onClick = { state.menuFor = null; state.applyProfile(profile) }) { Text(stringResource(R.string.p10_preset_apply)) }
+                    TextButton(onClick = { state.menuFor = null; state.naming = Naming(NameKind.Duplicate, profile) }) { Text(stringResource(R.string.p10_preset_duplicate)) }
+                    TextButton(onClick = { state.menuFor = null; state.naming = Naming(NameKind.Rename, profile) }) { Text(stringResource(R.string.p10_preset_rename)) }
                     TextButton(onClick = {
                         state.menuFor = null
-                        state.exportTarget = profile
-                        exportPicker.launch("mochy-appearance.json")
-                    }) { Text("Ekspor ke file") }
-                    TextButton(onClick = { state.menuFor = null; state.delete(profile) }) { Text("Hapus") }
+                        onExport(profile)
+                    }) { Text(stringResource(R.string.p10_preset_export_file)) }
+                    TextButton(onClick = { state.menuFor = null; state.delete(profile) }) { Text(stringResource(R.string.p10_preset_delete)) }
                 }
             },
-            confirmButton = { TextButton(onClick = { state.menuFor = null }) { Text("Tutup") } },
+            confirmButton = { TextButton(onClick = { state.menuFor = null }) { Text(stringResource(R.string.p10_preset_close)) } },
+        )
+    }
+
+    if (managePick) {
+        AlertDialog(
+            onDismissRequest = { onManagePick(false) },
+            title = { Text("Kelola preset tersimpan") },
+            text = {
+                Column {
+                    if (state.profiles.profiles.isEmpty()) {
+                        Text(stringResource(R.string.p10_preset_manage_empty))
+                    } else {
+                        state.profiles.profiles.forEach { profile ->
+                            TextButton(onClick = {
+                                onManagePick(false)
+                                state.menuFor = profile
+                            }) { Text(profile.name) }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { onManagePick(false) }) { Text(stringResource(R.string.p10_preset_close)) } },
+        )
+    }
+
+    if (exportPick) {
+        AlertDialog(
+            onDismissRequest = { onExportPick(false) },
+            title = { Text(stringResource(R.string.p10_preset_export)) },
+            text = {
+                Column {
+                    if (state.profiles.profiles.isEmpty()) {
+                        Text(stringResource(R.string.p10_preset_no_saved))
+                    } else {
+                        state.profiles.profiles.forEach { profile ->
+                            TextButton(onClick = {
+                                onExportPick(false)
+                                onExport(profile)
+                            }) { Text(profile.name) }
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { onExportPick(false) }) { Text(stringResource(R.string.p10_preset_close)) } },
         )
     }
 
     state.naming?.let { naming ->
-        var text by remember(naming) {
-            mutableStateOf(
-                when (naming.kind) {
-                    NameKind.New -> "Look saya"
-                    NameKind.Rename -> naming.profile?.name.orEmpty()
-                    NameKind.Duplicate -> naming.profile?.name.orEmpty() + " salinan"
-                },
-            )
+        val defaultName = when (naming.kind) {
+            NameKind.New -> stringResource(R.string.p10_preset_new_default)
+            NameKind.Rename -> naming.profile?.name.orEmpty()
+            NameKind.Duplicate -> naming.profile?.name.orEmpty() + stringResource(R.string.p10_preset_copy_suffix)
         }
+        var text by remember(naming) { mutableStateOf(defaultName) }
         AlertDialog(
             onDismissRequest = { state.naming = null },
-            title = { Text("Nama profil") },
-            text = { OutlinedTextField(value = text, onValueChange = { text = it.take(60) }, singleLine = true) },
-            confirmButton = { TextButton(enabled = text.isNotBlank(), onClick = { state.confirmName(naming, text.trim()) }) { Text("Simpan") } },
-            dismissButton = { TextButton(onClick = { state.naming = null }) { Text("Batal") } },
+            title = { Text(stringResource(R.string.p10_preset_name_title)) },
+            text = {
+                Column {
+                    OutlinedTextField(value = text, onValueChange = { text = it.take(60) }, singleLine = true)
+                    Text(
+                        stringResource(R.string.p10_preset_name_note),
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+            },
+            confirmButton = { TextButton(enabled = text.isNotBlank(), onClick = { state.confirmName(naming, text.trim()) }) { Text(stringResource(R.string.p10_preset_save)) } },
+            dismissButton = { TextButton(onClick = { state.naming = null }) { Text(stringResource(R.string.p10_preset_cancel)) } },
         )
     }
 
@@ -460,7 +621,7 @@ internal fun StudioProfilesSection(state: StudioState) {
             dismissButton = {
                 Row {
                     TextButton(onClick = { state.confirmImport(false) }) { Text("Tambah saja") }
-                    TextButton(onClick = { state.importing = null }) { Text("Batal") }
+                    TextButton(onClick = { state.importing = null }) { Text(stringResource(R.string.p10_preset_cancel)) }
                 }
             },
         )

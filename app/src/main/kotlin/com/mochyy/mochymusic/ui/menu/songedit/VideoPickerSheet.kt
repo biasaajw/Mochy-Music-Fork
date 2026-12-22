@@ -2,6 +2,7 @@
 
 package com.mochyy.mochymusic.ui.menu.songedit
 
+import com.mochyy.mochymusic.ui.component.searchScrim
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -219,6 +220,7 @@ private fun VideoPickerContent(state: VideoPickState) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .searchScrim(state.query.isNotBlank())
             .verticalScroll(rememberScrollState())
             .padding(top = sheetHandleRoom() + 8.dp, bottom = 12.dp),
     ) {

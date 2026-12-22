@@ -1105,6 +1105,8 @@ private fun BoxScope.HeroBlurBand(
 // the figma dim and the top and bottom gradients folded into one gradient, so it's one pass over the hero instead of three under every video frame
 @Composable
 internal fun BoxScope.HeroScrims() {
+    // read in composition so switching the wallpaper on or off recomposes this scrim at once
+    val intoWallpaper = com.mochyy.mochymusic.ui.theme.BackdropRuntime.pageVisible(com.mochyy.mochymusic.ui.theme.AppPage.HOME)
     Box(
         modifier = Modifier
             .matchParentSize()
@@ -1114,7 +1116,6 @@ internal fun BoxScope.HeroScrims() {
                 val bottomEnd = 0.989f
                 // with the user's own wallpaper behind the app the bottom of the banner eases out into the picture
                 // instead of ending in solid black, which is what made the hard line under the banner
-                val intoWallpaper = com.mochyy.mochymusic.ui.theme.BackdropRuntime.pageVisible(com.mochyy.mochymusic.ui.theme.AppPage.HOME)
                 val scrim = if (intoWallpaper) {
                     Brush.verticalGradient(
                         0f to heroScrimBlack(0.86f),
