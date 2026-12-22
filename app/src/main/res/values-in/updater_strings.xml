@@ -78,4 +78,19 @@
     <string name="new_update">Pembaruan baru</string>
     <string name="release_date_v">Dirilis pada: %1$s</string>
     <string name="update_size_v">Ukuran: %1$s MB</string>
+    <string name="channel_switch_to_nightly">Beralih ke nightly</string>
+    <string name="channel_switch_to_release">Beralih ke release</string>
+    <string name="channel_release_waits">Butuh rilis yang lebih baru</string>
+    <string name="channel_nightly_title">Ubah
+jalur</string>
+    <string name="channel_nightly_tagline">aduh, lihat fitur baru yang menggiurkan ini! semoga berjalan… yah.. semoga.</string>
+    <string name="channel_nightly_question">Anda yakin?</string>
+    <string name="channel_nightly_warning">Build nightly bisa tidak stabil, dan Anda bisa mendapat hingga 5 pembaruan sehari, walau kemungkinannya kecil. Tapi begitulah. Kembali ke build rilis lama juga bisa merusak data Anda.</string>
+    <string name="channel_release_title">Kembali ke
+release</string>
+    <string name="channel_release_tagline">rilis yang lebih baru dari nightly Anda sudah keluar, jadi Anda bisa kembali.</string>
+    <string name="channel_release_warning">Anda akan mendapat rilis berikutnya sebagai pembaruan, dan nightly berhenti muncul.</string>
+    <string name="channel_yes">Ya</string>
+    <string name="channel_no">Tidak</string>
+    <string name="update_allow_unknown_apps">Izinkan Mochy memasang aplikasi tidak dikenal di Setelan, lalu kembali dan tekan Pasang di sini lagi.</string>
 </resources>

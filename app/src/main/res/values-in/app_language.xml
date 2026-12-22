@@ -48,4 +48,11 @@
     <string name="library_recently_added">Baru ditambahkan</string>
     <string name="search_top_result">Hasil teratas</string>
     <string name="search_offline_no_matches">Mode offline: tidak ada yang cocok di pustaka Anda</string>
+    <string name="settings_data_saver">Penghemat data</string>
+    <string name="settings_data_saver_mobile">Hanya di data seluler</string>
+    <string name="settings_lyrics_sources">Sumber lirik</string>
+    <string name="settings_pane_hint">Pilih setelan di sebelah kiri untuk membukanya di sini.</string>
+    <string name="library_albums_subtitle">Album yang Anda simpan, dan album asal lagu yang Anda tambahkan.</string>
+    <string name="library_albums_search">Cari album yang terdaftar di sini</string>
+    <string name="library_imported_albums_subtitle">Album dengan lagu yang Anda impor dari %1$s.</string>
 </resources>
