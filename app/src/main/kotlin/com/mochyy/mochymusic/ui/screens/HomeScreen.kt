@@ -546,13 +546,9 @@ private fun HomeShell() {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_mochy_mark),
-                contentDescription = "Mochy",
+            com.mochyy.mochymusic.ui.component.HomeLogoButton(
                 tint = Color.White,
-                modifier = Modifier
-                    .launchMarkTarget()
-                    .size(HomeMarkWidth, HomeMarkHeight)
+                modifier = Modifier.launchMarkTarget(),
             )
             Box(
                 modifier = Modifier
@@ -1357,6 +1353,8 @@ fun HomeScreen(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
+                    // opaque when Beranda is left out of "Tampilkan wallpaper di", clear when the wallpaper shows here
+                    .background(com.mochyy.mochymusic.ui.theme.BackdropRuntime.pageFill(Color.Black, com.mochyy.mochymusic.ui.theme.AppPage.HOME))
             ) {
                 val backgroundColor = Color.Black
                 CompositionLocalProvider(
@@ -1857,8 +1855,8 @@ fun HomeScreen(
             ) {
 
                 com.mochyy.mochymusic.ui.utils.OwnScope {
-                val showHeroOverlay by remember { derivedStateOf { heroScrollProgressProvider() > 0.01f } }
-                if (showHeroOverlay) {
+                    // the overlay is always there and its alpha follows the scroll from zero, so reaching the top
+                    // eases it away instead of popping it out at a threshold and leaving a visible step
                     Box(
                         modifier = Modifier
                             .matchParentSize()
@@ -1866,10 +1864,9 @@ fun HomeScreen(
                                 val p = heroScrollProgressProvider().coerceIn(0f, 1f)
                                 val sp = (playerBottomSheetState?.progress ?: 0f).coerceIn(0f, 1f)
                                 // fade by alpha as the player rises instead of mutating maxBlurRadius and rebuilding the blur shader every frame
-                                // strength keeps a light floor under the fade so the top bar stays readable at rest,
-                                // but low enough that resting at the top no longer leaves a dark band over the picture
-                                val seamFloor = 0.42f * heroSeamStrength
-                                alpha = (seamFloor + (1f - seamFloor) * p) * (1f - sp * 1.5f).coerceIn(0f, 1f)
+                                alpha = p * (1f - sp * 1.5f).coerceIn(0f, 1f)
+                                // keep it out of the drawing and blur cost while fully at rest at the top
+                                clip = p > 0.0001f && alpha > 0.0001f
                             }
                     ) {
                         ProgressiveGlassBackground(
@@ -1910,13 +1907,11 @@ fun HomeScreen(
                                     )
                                 }
                                 onDrawBehind {
-                                    val seamFloor = 0.42f * heroSeamStrength
-                                    val barAlpha = (seamFloor + (1f - seamFloor) * heroScrollProgressProvider().coerceIn(0f, 1f))
-                                    drawRect(brush = fade, alpha = barAlpha)
+                                    val barAlpha = heroScrollProgressProvider().coerceIn(0f, 1f)
+                                    if (barAlpha > 0.0001f) drawRect(brush = fade, alpha = barAlpha)
                                 }
                             }
                     )
-                }
                 }
 
                 com.mochyy.mochymusic.ui.utils.OwnScope {
@@ -1941,13 +1936,10 @@ fun HomeScreen(
 
                     // the brand mark over the hero, swapped for a bold home once the hero scrolls away, and it's where the launch intro lands the splash mark
                     Box(contentAlignment = Alignment.CenterStart) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_mochy_mark),
-                            contentDescription = "Mochy",
+                        com.mochyy.mochymusic.ui.component.HomeLogoButton(
                             tint = com.mochyy.mochymusic.ui.theme.LookTheme.ink ?: Color.White,
                             modifier = Modifier
                                 .launchMarkTarget()
-                                .size(HomeMarkWidth, HomeMarkHeight)
                                 .graphicsLayer {
                                     val p = topBarProgressState.value
                                     val a = 1f - p
@@ -1959,7 +1951,7 @@ fun HomeScreen(
                                     // drop the blur once hidden and step by 3 px so the fade reuses ~5 tiny targets
                                     val blurPx = ((p * 15f) / 3f).toInt() * 3f
                                     renderEffect = if (a > 0.001f && blurPx > 0.5f) BlurEffectCache.element(blurPx) else null
-                                }
+                                },
                         )
 
                         Text(

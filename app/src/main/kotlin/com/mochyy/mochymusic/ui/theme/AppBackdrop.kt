@@ -40,7 +40,40 @@ internal fun AppBackdrop(mode: String, colorA: Color, colorB: Color, direction: 
                 }
                 val image = picture
                 if (image != null) {
-                    Image(bitmap = image, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                    val (cropX) = com.mochyy.mochymusic.utils.rememberPreference(
+                        com.mochyy.mochymusic.constants.WallpaperCropXKey, defaultValue = 0f,
+                    )
+                    val (cropY) = com.mochyy.mochymusic.utils.rememberPreference(
+                        com.mochyy.mochymusic.constants.WallpaperCropYKey, defaultValue = 0f,
+                    )
+                    val (cropW) = com.mochyy.mochymusic.utils.rememberPreference(
+                        com.mochyy.mochymusic.constants.WallpaperCropWKey, defaultValue = 1f,
+                    )
+                    val (cropH) = com.mochyy.mochymusic.utils.rememberPreference(
+                        com.mochyy.mochymusic.constants.WallpaperCropHKey, defaultValue = 1f,
+                    )
+                    val (blur) = com.mochyy.mochymusic.utils.rememberPreference(
+                        com.mochyy.mochymusic.constants.WallpaperBlurKey, defaultValue = 0f,
+                    )
+                    val (brightness) = com.mochyy.mochymusic.utils.rememberPreference(
+                        com.mochyy.mochymusic.constants.WallpaperBrightnessKey, defaultValue = 0f,
+                    )
+                    val (contrast) = com.mochyy.mochymusic.utils.rememberPreference(
+                        com.mochyy.mochymusic.constants.WallpaperContrastKey, defaultValue = 1f,
+                    )
+                    val (saturation) = com.mochyy.mochymusic.utils.rememberPreference(
+                        com.mochyy.mochymusic.constants.WallpaperSaturationKey, defaultValue = 1f,
+                    )
+                    val (gray) = com.mochyy.mochymusic.utils.rememberPreference(
+                        com.mochyy.mochymusic.constants.WallpaperGrayKey, defaultValue = false,
+                    )
+                    WallpaperCanvas(
+                        image = image,
+                        crop = wallpaperCropOf(cropX, cropY, cropW, cropH),
+                        blur = blur,
+                        filter = wallpaperFilter(brightness, contrast, saturation, gray),
+                        modifier = Modifier.fillMaxSize(),
+                    )
                 } else {
                     // no picture chosen yet: the first color stands in so the screens stay readable
                     Box(Modifier.fillMaxSize().background(colorA))

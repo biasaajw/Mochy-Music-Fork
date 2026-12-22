@@ -2,6 +2,7 @@
 
 package com.mochyy.mochymusic.ui.menu.songedit
 
+import com.mochyy.mochymusic.ui.component.searchScrim
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -95,7 +96,7 @@ internal fun SongArtistPicker(state: SongEditState, sidePadding: Dp) {
         state.artists.none { it.name.equals(typedName, ignoreCase = true) } &&
         unpicked.none { it.name.equals(typedName, ignoreCase = true) }
 
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(modifier = Modifier.fillMaxWidth().searchScrim(query.isNotBlank())) {
         SheetSearchField(
             value = query,
             onValueChange = { query = it },

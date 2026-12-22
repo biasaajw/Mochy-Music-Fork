@@ -2,6 +2,7 @@
 
 package com.mochyy.mochymusic.ui.screens.search
 
+import com.mochyy.mochymusic.ui.component.searchScrim
 import com.mochyy.mochymusic.ui.theme.AppPage
 
 import androidx.activity.compose.BackHandler
@@ -284,6 +285,7 @@ fun OnlineSearchResult(
         modifier = Modifier
             .fillMaxSize()
             .background(SearchColors.page(pureBlack))
+            .searchScrim(searchActive || query.text.isNotBlank())
     ) {
         BoxWithConstraints(
             modifier = Modifier

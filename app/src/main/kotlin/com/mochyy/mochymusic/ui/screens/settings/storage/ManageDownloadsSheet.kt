@@ -2,6 +2,7 @@
 
 package com.mochyy.mochymusic.ui.screens.settings.storage
 
+import com.mochyy.mochymusic.ui.component.searchScrim
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -213,7 +214,7 @@ private fun ManageDownloadsContent(
     val shelfLessSub = stringResource(R.string.storage_manage_shelf_less_listened_sub)
     val allLabel = stringResource(R.string.storage_manage_all)
 
-    Column(Modifier.fillMaxWidth().fillMaxHeight()) {
+    Column(Modifier.fillMaxWidth().fillMaxHeight().searchScrim(query.isNotBlank())) {
         SheetSearchField(
             value = query,
             onValueChange = { query = it },

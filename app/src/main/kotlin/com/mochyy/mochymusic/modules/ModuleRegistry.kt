@@ -281,6 +281,7 @@ class ModuleRegistry @Inject constructor(
             refresh()
             // after the first load, so its tidy-up can't sweep away the folder the install is writing
             preinstall()
+            preinstallGlass()
             firstGraph()
         }
         // a graph edit hands every backend its new providers without loading anything again
@@ -300,6 +301,33 @@ class ModuleRegistry @Inject constructor(
             val prepared = PreinstalledPacks.due(context, prefs) ?: return
             if (installPack(prepared) != null) PreinstalledPacks.markChecked(context, prefs) else prepared.stagedFile.delete()
         }.onFailure { Timber.w(it, "Couldn't put the preinstalled pack in") }
+    }
+
+    // VitroGlass 2.3 comes inside the app too, so the Kaca bottom bar style has a glass shader without anyone adding the module by hand
+    private suspend fun preinstallGlass() {
+        runCatching {
+            val stamp = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime }.getOrDefault(0L)
+            val key = "preinstalled_glass_for"
+            if (prefs.getLong(key, 0L) == stamp) return
+            val existing = modules.firstOrNull { it.first.info.id.startsWith("local.vitro-glass") }
+            if (existing == null) {
+                val file = File(context.cacheDir, "vitroglass.zip")
+                context.assets.open("packs/vitroglass.zip").use { input ->
+                    file.outputStream().use { output -> input.copyTo(output) }
+                }
+                val ready = checkZip(Uri.fromFile(file))
+                if (ready is LinkCheck.Ready) {
+                    val id = install(ready)
+                    if (id != null) setEnabled(id, true)
+                } else {
+                    Timber.w("Bundled VitroGlass didn't pass its checks: %s", ready)
+                }
+                file.delete()
+            } else if (!isEnabled(existing.first.info.id)) {
+                setEnabled(existing.first.info.id, true)
+            }
+            prefs.edit { putLong(key, stamp) }
+        }.onFailure { Timber.w(it, "Couldn't install the bundled VitroGlass module") }
     }
 
     /** waits until the pack that comes with mochy is in, so a first start or an update doesn't ask for a pack it already has */

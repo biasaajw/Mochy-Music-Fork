@@ -2,6 +2,7 @@
 
 package com.mochyy.mochymusic.ui.menu
 
+import com.mochyy.mochymusic.ui.component.searchScrim
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
@@ -378,7 +379,7 @@ private fun AddToPlaylistContent(
             }
         }
 
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(modifier = Modifier.fillMaxWidth().searchScrim(query.isNotBlank())) {
         SheetSearchField(
             value = query,
             onValueChange = { query = it },

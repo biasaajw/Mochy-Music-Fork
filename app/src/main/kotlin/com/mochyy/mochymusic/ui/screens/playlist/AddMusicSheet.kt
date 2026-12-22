@@ -2,6 +2,7 @@
 
 package com.mochyy.mochymusic.ui.screens.playlist
 
+import com.mochyy.mochymusic.ui.component.searchScrim
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -175,7 +176,8 @@ private fun AddMusicContent(playlistId: String, startInLibrary: Boolean, picks: 
         modifier = Modifier
             .fillMaxWidth()
             // Always the full sheet, so it doesn't jump in height as results come and go.
-            .fillMaxHeight(),
+            .fillMaxHeight()
+            .searchScrim(query.isNotBlank()),
     ) {
         Text(
             text = stringResource(R.string.add_music),

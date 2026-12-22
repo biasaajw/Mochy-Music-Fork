@@ -130,10 +130,16 @@ internal fun restingScaleOf(state: LyricsLineState): Float = when (state) {
 }
 
 /** The text style of a line without its karaoke sweep, from the theme's [base]. */
-internal fun restingLineStyle(base: androidx.compose.ui.text.TextStyle, active: Boolean, letterMotion: Boolean) =
+internal fun restingLineStyle(
+    base: androidx.compose.ui.text.TextStyle,
+    active: Boolean,
+    letterMotion: Boolean,
+    fontSize: androidx.compose.ui.unit.TextUnit = LyricsFontSize,
+    lineHeight: androidx.compose.ui.unit.TextUnit = LyricsLineHeight,
+) =
     base.copy(
-        fontSize = LyricsFontSize,
-        lineHeight = LyricsLineHeight,
+        fontSize = fontSize,
+        lineHeight = lineHeight,
         fontWeight = if (active) LyricsSungWeight else LyricsRestingWeight,
     ).withLetterMotionFeatures(letterMotion)
 
@@ -280,6 +286,16 @@ fun LyricsGlowLine(
         LyricsAlignment.END -> androidx.compose.ui.Alignment.End
     }
 
+    // the user's own text size and line spacing from Penyesuaian > Animasi lirik
+    val (lyricsTextSizePref) = com.mochyy.mochymusic.utils.rememberPreference(
+        com.mochyy.mochymusic.constants.LyricsTextSizeKey, defaultValue = 32f,
+    )
+    val (lyricsLineSpacingPref) = com.mochyy.mochymusic.utils.rememberPreference(
+        com.mochyy.mochymusic.constants.LyricsLineSpacingKey, defaultValue = 1.25f,
+    )
+    val lyricsFontSp = lyricsTextSizePref.coerceIn(14f, 44f)
+    val lyricsFontSize = lyricsFontSp.sp
+    val lyricsLineHeight = (lyricsFontSp * lyricsLineSpacingPref.coerceIn(0.8f, 2f)).sp
     val insets = lyricsLineInsets(alignment)
 
     // the pieces as the source timed them, so this style sweeps syllable by syllable without the gaps other styles add
@@ -292,8 +308,8 @@ fun LyricsGlowLine(
     val sweepsWords = !words.isNullOrEmpty() && leadText.isNotEmpty()
     val hasRuby = !ruby.isNullOrEmpty()
     val leadStyle = MaterialTheme.typography.headlineSmall.copy(
-        fontSize = LyricsFontSize,
-        lineHeight = if (hasRuby) (LyricsLineHeight.value + RubyHeadroomSp).sp else LyricsLineHeight,
+        fontSize = lyricsFontSize,
+        lineHeight = if (hasRuby) (lyricsLineHeight.value + RubyHeadroomSp).sp else lyricsLineHeight,
         lineHeightStyle = if (hasRuby) rubyLineHeightStyle(rubyPlacement) else null,
         textAlign = textAlign,
     ).withLetterMotionFeatures(wordMotion)
@@ -408,6 +424,8 @@ fun LyricsGlowLine(
                 riseAmplitudeProvider = { waveAmplitudeState.value },
                 motionStyle = motionStyle,
                 fontWeight = LyricsSungWeight,
+                fontSize = lyricsFontSize,
+                lineHeight = lyricsLineHeight,
                 baseColor = unsungColor,
 
                 highlightColor = Color.White,

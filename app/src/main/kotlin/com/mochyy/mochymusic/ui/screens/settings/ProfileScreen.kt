@@ -478,12 +478,13 @@ fun ProfileScreen(navController: NavController) {
     val glassState = remember { GlassState() }
     val bottomBarInset = LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding()
 
-    // the Mochy page, and over it the profile page when the card has been tapped
-    Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+    // the Mochy page, and over it the profile page when the card has been tapped; clear while the wallpaper shows here
+    val mochyPageFill = com.mochyy.mochymusic.ui.theme.BackdropRuntime.pageFill(Color.Black, com.mochyy.mochymusic.ui.theme.AppPage.SETTINGS)
+    Box(modifier = Modifier.fillMaxSize().background(mochyPageFill)) {
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black)
+                .background(mochyPageFill)
                 .onGloballyPositioned { rootOnScreen = it.positionOnScreen() }
                 .pointerInput(Unit) {
                     // a new touch is "in the header" only if the header itself says so (it sees it next)
@@ -844,15 +845,16 @@ fun ProfileScreen(navController: NavController) {
                     },
                     content = {
                     // ---- curved black sheet rising over the dot-grid header (or right pane in landscape) ----
+                    val sheetColor = com.mochyy.mochymusic.ui.theme.BackdropRuntime.panelFill(Color.Black)
                     val sheetModifier = if (landscape) {
                         Modifier
                             .fillMaxWidth()
-                            .background(Color.Black)
+                            .background(sheetColor)
                     } else {
                         Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(topStart = SheetCornerDp, topEnd = SheetCornerDp))
-                            .background(Color.Black)
+                            .background(sheetColor)
                     }
                     Column(
                         modifier = sheetModifier

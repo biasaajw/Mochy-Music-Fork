@@ -550,6 +550,15 @@ fun LyricsScreen(
     var shareSession by remember { mutableStateOf<LyricsShareSession?>(null) }
     val lineCoords = remember(lines) { HashMap<Int, LayoutCoordinates>() }
     val haptic = LocalHapticFeedback.current
+    // text size and line spacing from Penyesuaian > Animasi lirik
+    val (lyricsTextSizePref) = com.mochyy.mochymusic.utils.rememberPreference(
+        com.mochyy.mochymusic.constants.LyricsTextSizeKey, defaultValue = 32f,
+    )
+    val (lyricsLineSpacingPref) = com.mochyy.mochymusic.utils.rememberPreference(
+        com.mochyy.mochymusic.constants.LyricsLineSpacingKey, defaultValue = 1.25f,
+    )
+    val lyricFontSize = lyricsTextSizePref.coerceIn(14f, 44f).sp
+    val lyricLineHeight = (lyricFontSize.value * lyricsLineSpacingPref.coerceIn(0.8f, 2f)).sp
     val lineBaseStyle = MaterialTheme.typography.headlineSmall
     // held as updated state, so the rows' long-press lambdas stay the same object and the rows can skip recomposing
     val startShare by rememberUpdatedState { index: Int, state: LyricsLineState, alignment: LyricsAlignment ->
@@ -568,7 +577,13 @@ fun LyricsScreen(
                 ShareFlightSource(
                     lyricIndex = index,
                     text = shareable[held].second,
-                    style = restingLineStyle(lineBaseStyle, active = state == LyricsLineState.ACTIVE, letterMotion = cascade),
+                    style = restingLineStyle(
+                        lineBaseStyle,
+                        active = state == LyricsLineState.ACTIVE,
+                        letterMotion = cascade,
+                        fontSize = lyricFontSize,
+                        lineHeight = lyricLineHeight,
+                    ),
                     alignment = alignment,
                     insets = lyricsLineInsets(alignment),
                     scale = restingScaleOf(state),

@@ -235,8 +235,8 @@ fun AppNavigationBar(
                     if (moduleGlass?.outline != false) drawChromeOutline(Offset.Zero, size, cornerRadius = size.height / 2f)
                 }
         ) {
-            FrostedChromeGlass(
-                state = glassState,
+            AppBarBackground(
+                glassState = glassState,
                 pureBlack = pureBlack,
                 accentWash = accentWash,
                 modifier = Modifier.fillMaxSize(),

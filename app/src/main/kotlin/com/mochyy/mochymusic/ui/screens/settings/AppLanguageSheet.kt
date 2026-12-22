@@ -1,5 +1,6 @@
 package com.mochyy.mochymusic.ui.screens.settings
 
+import com.mochyy.mochymusic.ui.component.searchScrim
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -86,7 +87,7 @@ private fun AppLanguagePicker(selected: String, onPick: (String) -> Unit) {
     // the list runs to the screen's bottom edge, so its last row clears the gesture bar
     val navBottom = WindowInsets.stableSystemBars.asPaddingValues().calculateBottomPadding()
 
-    Column(Modifier.fillMaxWidth().fillMaxHeight()) {
+    Column(Modifier.fillMaxWidth().fillMaxHeight().searchScrim(query.isNotBlank())) {
         SheetLabel(stringResource(R.string.app_language), Modifier.padding(start = 4.dp))
         Text(
             text = stringResource(R.string.app_language_incomplete),
