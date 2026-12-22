@@ -36,14 +36,14 @@ internal fun uiLocaleFallbacks(locale: Locale): List<Locale> =
 
 object AppLanguage {
     /** The device language, not the app's override. */
-    fun systemLocale(context: Context): Locale {
+    fun systemLocale(context: Context): Locale = runCatching {
         val locales = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            context.getSystemService(LocaleManager::class.java).systemLocales
+            context.getSystemService(LocaleManager::class.java)?.systemLocales
         } else {
             Resources.getSystem().configuration.locales
         }
-        return locales[0] ?: Locale.ENGLISH
-    }
+        if (locales == null || locales.isEmpty()) Locale.getDefault() else locales[0] ?: Locale.getDefault()
+    }.getOrDefault(Locale.getDefault())
 
     /** SYSTEM_DEFAULT is distinct from explicitly choosing English. */
     fun selection(context: Context): String {

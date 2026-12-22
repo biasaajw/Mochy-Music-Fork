@@ -309,7 +309,7 @@
     <string name="p10_bottombar_solid">Solid</string>
     <string name="p10_bottombar_gradient">Gradient</string>
     <string name="p10_bottombar_wallpaper">Wallpaper</string>
-    <string name="p10_bottombar_glass_desc">Glass uses the VitroGlass module glass shader so the image behind the bar shows through.</string>
+    <string name="p10_bottombar_glass_desc">Glass uses Mochy’s own liquid glass shader, made to look like Vitro, with a bent edge, lit rim and soft inner glow. It needs no module.</string>
     <string name="p10_bottombar_solid_desc">Solid uses the panel background colour from advanced colour settings.</string>
     <string name="p10_bottombar_gradient_desc">Gradient uses the colours and direction of the app background gradient.</string>
     <string name="p10_bottombar_wallpaper_desc">Wallpaper uses the app background picture behind the bottom bar.</string>
@@ -333,4 +333,6 @@
     <string name="p10_undo">Undo</string>
     <string name="p10_redo">Redo</string>
     <string name="p10_reset">Reset to Mochy default</string>
+    <string name="p10_glass_notice">Glass now uses Mochy’s own built-in liquid glass style, made to look like Vitro. No pack or module is needed.</string>
+    <string name="p10_glass_short">Glass uses Mochy’s own built-in liquid glass.</string>
 </resources>

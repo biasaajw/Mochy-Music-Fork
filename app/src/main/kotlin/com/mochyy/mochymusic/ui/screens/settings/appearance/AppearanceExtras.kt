@@ -138,6 +138,6 @@ internal object AppearanceExtras {
         NumberExtra("panelopacity", StudioGroup.Background, false, "Panel opacity", "How solid cards and panels are over the background: 0% shows the background fully, 100% is solid", PanelOpacityKey, 1f, 0f, 1f, 0.05f, ""),
         NumberExtra("textscale", StudioGroup.Typography, true, "Text size", "Makes all text bigger or smaller, like the phone's font size", TextScaleKey, 1f, 0.85f, 1.3f, 0.05f, "x"),
         NumberExtra("uiscale", StudioGroup.Typography, false, "Interface size", "Scales everything, spacing and buttons included, like the phone's display size", UiScaleKey, 1f, 0.85f, 1.15f, 0.05f, "x"),
-        NumberExtra("cornerscale", StudioGroup.Shapes, true, "Corner roundness", "Rounds the cards, panels, buttons and sheets; covers have their own slider under Cover rounding", CornerScaleKey, 1f, 0f, 1f, 0.05f, "x"),
+        NumberExtra("cornerscale", StudioGroup.Shapes, true, "Corner roundness", "0 squares every corner, 1 is the app's own, higher is rounder", CornerScaleKey, 1f, 0f, 1.6f, 0.1f, "x"),
     )
 }

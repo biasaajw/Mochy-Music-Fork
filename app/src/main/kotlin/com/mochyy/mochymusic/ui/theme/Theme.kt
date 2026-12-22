@@ -88,8 +88,8 @@ fun MochyTheme(
     // the picture starts at full brightness: 0 means untouched, and the user raises it only if they want to
     val (backdropDimPref) = rememberPreference(BackgroundDimKey, defaultValue = 0f)
     val (wallpaperVersion) = rememberPreference(WallpaperVersionKey, defaultValue = 0L)
-    val panelOpacity = panelOpacityPref.coerceIn(0f, 1f)
-    val cornerScale = cornerScalePref.coerceIn(0f, 1f)
+    val panelOpacity = if (panelOpacityPref.isFinite()) panelOpacityPref.coerceIn(0f, 1f) else 1f
+    val cornerScale = if (cornerScalePref.isFinite()) cornerScalePref.coerceIn(0f, 1.6f) else 1f
     val textScale = textScalePref.coerceIn(0.85f, 1.3f)
     val uiScale = uiScalePref.coerceIn(0.85f, 1.15f)
     val backdropOn = backdropMode == "GRADIENT" || backdropMode == "WALLPAPER"

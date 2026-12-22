@@ -1148,8 +1148,20 @@ class MainActivity : ComponentActivity() {
                                 // full-screen canvas and standalone flows hide the bottom nav bar and miniplayer
                                 val hideBottomChrome = currentRoute == "wrapped" ||
                                     currentRoute == "update" ||
+                                    currentRoute == com.mochyy.mochymusic.ui.screens.settings.appearance.WallpaperEditorRoute ||
                                     currentRoute?.startsWith(com.mochyy.mochymusic.ui.screens.settings.appmanager.AppManagerRoute) == true
-                                if (!hideBottomChrome) {
+                                // the bar and the mini player slide away while editing the wallpaper and slide back in on return
+                                AnimatedVisibility(
+                                    visible = !hideBottomChrome,
+                                    enter = androidx.compose.animation.slideInVertically(
+                                        animationSpec = com.mochyy.mochymusic.ui.utils.MochyMotion.NavSlide,
+                                        initialOffsetY = { it },
+                                    ) + fadeIn(animationSpec = com.mochyy.mochymusic.ui.utils.MochyMotion.Header),
+                                    exit = androidx.compose.animation.slideOutVertically(
+                                        animationSpec = com.mochyy.mochymusic.ui.utils.MochyMotion.NavSlide,
+                                        targetOffsetY = { it },
+                                    ) + fadeOut(animationSpec = com.mochyy.mochymusic.ui.utils.MochyMotion.Header),
+                                ) {
 
                                     Box {
 

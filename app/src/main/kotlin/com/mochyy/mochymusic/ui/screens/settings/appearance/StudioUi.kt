@@ -2,6 +2,8 @@
 
 package com.mochyy.mochymusic.ui.screens.settings.appearance
 
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import com.mochyy.mochymusic.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.animateContentSize
@@ -278,6 +280,7 @@ internal fun StudioBackdropCards(bgMode: String) {
     val (pages, setPages) = rememberPreference(BackdropPagesKey, defaultValue = "all")
     val (navStyle, setNavStyle) = rememberPreference(NavBarStyleKey, defaultValue = "system")
     val (autoContrast, setAutoContrast) = rememberPreference(AutoContrastKey, defaultValue = true)
+    val uiContext = LocalContext.current
 
     fun togglePage(page: AppPage, on: Boolean) {
         val current = pages.split(',').map { it.trim() }.filter { it.isNotEmpty() && it != "all" }.toMutableSet()
@@ -387,7 +390,16 @@ internal fun StudioBackdropCards(bgMode: String) {
                         "backdrop" to stringResource(R.string.p10_bottombar_wallpaper),
                     ),
                     selected = navStyle,
-                    onSelect = { setNavStyle(it) },
+                    onSelect = { picked ->
+                        setNavStyle(picked)
+                        if (picked == "glass") {
+                            android.widget.Toast.makeText(
+                                uiContext,
+                                uiContext.getString(R.string.p10_glass_notice),
+                                android.widget.Toast.LENGTH_SHORT,
+                            ).show()
+                        }
+                    },
                 )
                 Text(
                     stringResource(

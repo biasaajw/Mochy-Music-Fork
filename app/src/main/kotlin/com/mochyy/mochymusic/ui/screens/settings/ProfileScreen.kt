@@ -478,13 +478,13 @@ fun ProfileScreen(navController: NavController) {
     val glassState = remember { GlassState() }
     val bottomBarInset = LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding()
 
-    // the Mochy page, and over it the profile page when the card has been tapped; clear while the wallpaper shows here
-    val mochyPageFill = com.mochyy.mochymusic.ui.theme.BackdropRuntime.pageFill(Color.Black, com.mochyy.mochymusic.ui.theme.AppPage.SETTINGS)
-    Box(modifier = Modifier.fillMaxSize().background(mochyPageFill)) {
+    // the Mochy page, and over it the profile page when the card has been tapped; the wallpaper sits softly blurred
+    // behind it with a gentle fade, and the page stays black when it is left out of the wallpaper pages
+    Box(modifier = Modifier.fillMaxSize()) {
+        MochyPageBackdrop(Modifier.fillMaxSize())
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .background(mochyPageFill)
                 .onGloballyPositioned { rootOnScreen = it.positionOnScreen() }
                 .pointerInput(Unit) {
                     // a new touch is "in the header" only if the header itself says so (it sees it next)

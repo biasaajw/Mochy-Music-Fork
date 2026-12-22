@@ -2,6 +2,7 @@
 
 package com.mochyy.mochymusic.ui.component
 
+import androidx.compose.runtime.remember
 import android.os.Build
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -61,7 +62,7 @@ fun AppBarBackground(
         else -> "system"
     }
     when (style) {
-        "glass" -> FrostedChromeGlass(
+        "glass" -> VitroChromeGlass(
             state = glassState,
             pureBlack = pureBlack,
             accentWash = accentWash,
@@ -69,7 +70,6 @@ fun AppBarBackground(
             surface = surface,
             pill = pill,
             obscured = obscured,
-            forceModuleGlass = true,
         )
         "solid" -> {
             // the advanced panel colour: the palette's panel colour even while the theme keeps surfaces clear over a picture
@@ -80,42 +80,28 @@ fun AppBarBackground(
             val (a) = rememberPreference(BackgroundColorAKey, defaultValue = PaletteDefaults.gradientA)
             val (b) = rememberPreference(BackgroundColorBKey, defaultValue = PaletteDefaults.gradientB)
             val (dir) = rememberPreference(BackgroundDirectionKey, defaultValue = "DIAGONAL")
-            Box(modifier.drawBehind {
-                val brush = when (dir) {
+            val brush = remember(a, b, dir) {
+                when (dir) {
                     "VERTICAL" -> Brush.verticalGradient(listOf(Color(a), Color(b)))
                     "HORIZONTAL" -> Brush.horizontalGradient(listOf(Color(a), Color(b)))
                     else -> Brush.linearGradient(listOf(Color(a), Color(b)), start = Offset.Zero, end = Offset.Infinite)
                 }
-                drawRect(brush = brush)
-            })
+            }
+            Box(modifier.drawBehind { drawRect(brush = brush) })
         }
         "backdrop" -> {
-            val (version) = rememberPreference(WallpaperVersionKey, defaultValue = 0L)
-            val image by produceState<ImageBitmap?>(initialValue = null, version) {
-                value = withContext(Dispatchers.IO) { AppWallpaper.load(context) }
-            }
-            val bitmap = image
-            if (bitmap != null) {
-                Image(
-                    bitmap = bitmap,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = modifier,
-                )
-            } else {
-                // no picture yet: show the gradient/panel colour rather than an empty bar
-                val panel = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 1f)
-                Box(modifier.background(if (pureBlack) Color.Black else panel))
-            }
+            // the page behind already draws the wallpaper; leaving the bar clear lets the same picture continue
+            // through the tabs and mini player instead of starting again inside each rounded bar
+            Box(modifier.background(Color.Transparent))
         }
         else -> {
             // Ikut Sistem: the phone's own Material You colour where android has it, the app's surface otherwise
-            val system = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                dynamicDarkColorScheme(context).surfaceContainer
-            } else {
-                MaterialTheme.colorScheme.surfaceContainer
+            val dynamicSurface = remember(context) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    runCatching { dynamicDarkColorScheme(context).surfaceContainer }.getOrNull()
+                } else null
             }
-            Box(modifier.background(if (pureBlack) Color.Black else system))
+            Box(modifier.background(if (pureBlack) Color.Black else dynamicSurface ?: MaterialTheme.colorScheme.surfaceContainer))
         }
     }
 }

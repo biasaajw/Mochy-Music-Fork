@@ -102,3 +102,21 @@ Provider modules and their order, download location pickers (phone, memory card,
 8. Mochy page and Audio Lab pages show the wallpaper/gradient; Customisation main groups are more solid than rows.
 9. Gaya bilah bawah: Ikut Sistem, then Setelan Lainnya → Kaca/Solid/Gradien/Wallpaper; nav bar and mini player both follow.
 10. Wallpaper editor: pick image, open Edit wallpaper, zoom/pan, ratio, blur/filter, Apply → background shows the chosen crop in app.
+
+## Patch 11 — Editor wallpaper rapi, kaca aman, logo beranimasi sendiri, terjemahan lanjutan
+
+| Area | Change | Where |
+|---|---|---|
+| Bilah bawah & mini player di editor | Saat masuk Edit wallpaper, bilah bawah dan pemutar mini menyembunyi dengan animasi, lalu muncul lagi dengan animasi saat kembali ke Penyesuaian. | `MainActivity.kt` (hideBottomChrome + AnimatedVisibility), `WallpaperEditorScreen.kt` |
+| Efek kaca | Gaya bilah Kaca kembali memakai efek kaca bawaan Mochy (bukan shader modul VitroGlass yang memicu force close). Saat Kaca dipilih, pengguna diberi tahu lewat pesan singkat. Modul VitroGlass yang dibundel dihapus supaya APK lebih ringan. | `AppBarBackground.kt`, `FrostedGlass.kt`, `StudioUi.kt`, `ModuleRegistry.kt`, `assets/packs/vitroglass.zip` dihapus |
+| Logo pojok kiri atas | Beranimasi otomatis tiap ±5 detik (titik warna berkumpul membentuk logo) dan tetap beranimasi saat diketuk. Ketuk sekarang benar-benar mengganti bahasa Indonesia ↔ English; kode bahasa `in`/`id` dianggap Indonesia sehingga tidak lagi mengirim kode yang sama. | `HomeLogoButton.kt` |
+| Performa & bersih-bersih | Warna sistem bilah di-cache (tidak dibuat ulang tiap komposisi), brush gradien di-cache, sisa aset/modul VitroGlass dan kode pemasangnya dihapus. | `AppBarBackground.kt`, `assets/packs/`, `moduleRegistry.kt` |
+| Skrim pencarian | Layar hasil pencarian selalu memakai skrim gelap (bukan hanya saat mengetik). | `OnlineSearchResult.kt` |
+| Latar Mochy Page | Wallpaper di belakang halaman Mochy diberi blur lembut 14 dp dan transisi fade + scale halus saat halaman dibuka. | `MochyPageBackdrop.kt`, `ProfileScreen.kt` |
+| Skala sudut | Rentang Corner roundness dikembalikan ke 0–1.6 seperti sebelumnya. | `AppearanceExtras.kt`, `Theme.kt` |
+| Gaya bilah wallpaper | Gaya Wallpaper kini transparan memakai latar yang sama dengan halaman, jadi gambar berlanjut mulus dari Beranda, Cari, Pustaka, Mochy ke bilah bawah dan pemutar mini. | `AppBarBackground.kt` |
+| Terjemahan | Batch 2 bahasa Indonesia: content_screens_strings. | `values-in/content_screens_strings.xml` |
+
+### Patch 11 — Kaca cair bawaan (tanpa pack Vitro)
+
+Gaya Kaca sekarang memakai shader AGSL bawaan Mochy di `VitroChromeGlass.kt`: bentuk pil kaca dengan tepi melengkung, kabur halus, rim bercahaya, inner glow, dan sedikit penguatan warna mirip Vitro — tanpa modul atau pack. Di Android 13+ shader berjalan lewat RuntimeShader; di bawah itu otomatis memakai kaca bufet bawaan Mochy.

@@ -40,6 +40,7 @@ import com.mochyy.mochymusic.constants.SYSTEM_DEFAULT
 import com.mochyy.mochymusic.i18n.AppLanguage
 import com.mochyy.mochymusic.i18n.activityOrNull
 import com.mochyy.mochymusic.i18n.resolveUiLocale
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
 
@@ -50,10 +51,17 @@ private val GoogleDots = listOf(
     Color(0xFF34A853), // green
 )
 
+private fun isIndonesian(locale: Locale): Boolean = locale.language == "id" || locale.language == "in"
+
 private fun languageCodeName(tag: String): Pair<String, String> {
     val locale = Locale.forLanguageTag(tag)
-    val code = locale.language.uppercase(Locale.ROOT).ifBlank { tag.uppercase(Locale.ROOT) }
-    val name = when (locale.language) {
+    val language = locale.language.lowercase(Locale.ROOT)
+    val code = when (language) {
+        "in", "id" -> "ID"
+        "en" -> "EN"
+        else -> language.uppercase(Locale.ROOT).ifBlank { tag.uppercase(Locale.ROOT) }
+    }
+    val name = when (language) {
         "in", "id" -> "Indonesia"
         "en" -> "English"
         else -> locale.getDisplayName(locale)
@@ -72,15 +80,28 @@ fun HomeLogoButton(
 ) {
     val context = LocalContext.current
     val activity = remember(context) { context.activityOrNull() }
-    val selection = AppLanguage.selection(context)
-    val systemLocale = AppLanguage.systemLocale(context)
-    val resolved = resolveUiLocale(selection, systemLocale)
+    val selection = remember(context) {
+        runCatching { AppLanguage.selection(context) }.getOrDefault(SYSTEM_DEFAULT)
+    }
+    val resolved = remember(selection) {
+        runCatching {
+            resolveUiLocale(selection, AppLanguage.systemLocale(context))
+        }.getOrElse { Locale.getDefault() }
+    }
     val (code, name) = languageCodeName(resolved.toLanguageTag())
     val scope = rememberCoroutineScope()
 
     var taps by remember { mutableIntStateOf(0) }
     val gather = remember { Animatable(0f) }
     val scale = remember { Animatable(1f) }
+
+    // plays by itself every few seconds, and again on every tap; the dots are only drawn during the short flight
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(5_200)
+            taps += 1
+        }
+    }
 
     LaunchedEffect(taps) {
         if (taps > 0) {
@@ -98,8 +119,10 @@ fun HomeLogoButton(
             .clip(RoundedCornerShape(14.dp))
             .clickable(enabled = activity != null) {
                 taps += 1
-                val current = AppLanguage.selection(context)
-                val next = if (resolveUiLocale(current, AppLanguage.systemLocale(context)).language == "id") "en" else "id"
+                val current = runCatching { AppLanguage.selection(context) }.getOrDefault(selection)
+                val currentLocale = runCatching { resolveUiLocale(current, AppLanguage.systemLocale(context)) }
+                    .getOrElse { Locale.getDefault() }
+                val next = if (isIndonesian(currentLocale)) "en" else "id"
                 val (nextCode, nextName) = languageCodeName(next)
                 Toast.makeText(context, "$nextCode → $nextName", Toast.LENGTH_SHORT).show()
                 if (activity != null) {
