@@ -62,7 +62,7 @@ fun AppBarBackground(
         else -> "system"
     }
     when (style) {
-        "glass" -> FrostedChromeGlass(
+        "glass" -> VitroChromeGlass(
             state = glassState,
             pureBlack = pureBlack,
             accentWash = accentWash,

@@ -116,3 +116,7 @@ Provider modules and their order, download location pickers (phone, memory card,
 | Skala sudut | Rentang Corner roundness dikembalikan ke 0–1.6 seperti sebelumnya. | `AppearanceExtras.kt`, `Theme.kt` |
 | Gaya bilah wallpaper | Gaya Wallpaper kini transparan memakai latar yang sama dengan halaman, jadi gambar berlanjut mulus dari Beranda, Cari, Pustaka, Mochy ke bilah bawah dan pemutar mini. | `AppBarBackground.kt` |
 | Terjemahan | Batch 2 bahasa Indonesia: content_screens_strings. | `values-in/content_screens_strings.xml` |
+
+### Patch 11 — Kaca cair bawaan (tanpa pack Vitro)
+
+Gaya Kaca sekarang memakai shader AGSL bawaan Mochy di `VitroChromeGlass.kt`: bentuk pil kaca dengan tepi melengkung, kabur halus, rim bercahaya, inner glow, dan sedikit penguatan warna mirip Vitro — tanpa modul atau pack. Di Android 13+ shader berjalan lewat RuntimeShader; di bawah itu otomatis memakai kaca bufet bawaan Mochy.
