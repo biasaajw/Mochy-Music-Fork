@@ -544,7 +544,7 @@ private fun StudioProfileDialogs(
     if (managePick) {
         AlertDialog(
             onDismissRequest = { onManagePick(false) },
-            title = { Text("Kelola preset tersimpan") },
+            title = { Text(stringResource(R.string.p12_studio_manage_presets)) },
             text = {
                 Column {
                     if (state.profiles.profiles.isEmpty()) {
@@ -622,10 +622,10 @@ private fun StudioProfileDialogs(
                         " Belum ada yang diterapkan sampai Anda memilih.",
                 )
             },
-            confirmButton = { TextButton(onClick = { state.confirmImport(true) }) { Text("Tambah dan terapkan") } },
+            confirmButton = { TextButton(onClick = { state.confirmImport(true) }) { Text(stringResource(R.string.p12_studio_add_apply)) } },
             dismissButton = {
                 Row {
-                    TextButton(onClick = { state.confirmImport(false) }) { Text("Tambah saja") }
+                    TextButton(onClick = { state.confirmImport(false) }) { Text(stringResource(R.string.p12_studio_add_only)) }
                     TextButton(onClick = { state.importing = null }) { Text(stringResource(R.string.p10_preset_cancel)) }
                 }
             },

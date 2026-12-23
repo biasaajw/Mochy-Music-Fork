@@ -171,6 +171,7 @@ fun DrawScope.drawChromeOutline(
     size: Size,
     cornerRadius: Float,
     alpha: Float = 1f,
+    texture: String = "hair",
 ) {
     // a theme that draws things as lines puts its own line round the bars, square when its corners are
     val line = LookTheme.line?.takeIf { LookTheme.outline > 0.dp }
@@ -184,4 +185,33 @@ fun DrawScope.drawChromeOutline(
         style = if (line != null) Stroke(width) else ChromeOutlineStroke,
         alpha = alpha,
     )
+    if (line != null) return
+    // Patch 12: the edge of the glass, borrowed from the two apps CODM pointed at: a plain hairline (what Mochy always
+    // had), a lit top edge with a darker bottom one, or a thinner line with a milky band just inside it
+    val radius = if (LookShapes.square) 0f else (cornerRadius - half).coerceAtLeast(0f)
+    when (texture) {
+        "gloss" -> {
+            drawLine(
+                color = Color.White.copy(alpha = 0.30f * alpha),
+                start = Offset(topLeft.x + radius, topLeft.y + half),
+                end = Offset(topLeft.x + size.width - radius, topLeft.y + half),
+                strokeWidth = width,
+            )
+            drawLine(
+                color = Color.White.copy(alpha = 0.10f * alpha),
+                start = Offset(topLeft.x + radius, topLeft.y + size.height - half),
+                end = Offset(topLeft.x + size.width - radius, topLeft.y + size.height - half),
+                strokeWidth = width,
+            )
+        }
+        "satin" -> {
+            drawRoundRect(
+                color = Color.White.copy(alpha = 0.04f * alpha),
+                topLeft = Offset(topLeft.x + width * 2f, topLeft.y + width * 2f),
+                size = Size(size.width - width * 4f, size.height - width * 4f),
+                cornerRadius = CornerRadius(radius),
+                style = Stroke(width * 2f),
+            )
+        }
+    }
 }

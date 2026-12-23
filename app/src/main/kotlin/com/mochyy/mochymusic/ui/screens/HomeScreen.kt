@@ -55,6 +55,10 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.pullToRefresh
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.lazy.LazyListPrefetchStrategy
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -287,7 +291,10 @@ private fun <T> HomeTrackGrid(
     key: (Int, T) -> Any,
     content: @Composable (index: Int, item: T) -> Unit,
 ) {
-    val rows = min(3, items.size)
+    // Patch 12: a phone on its side is wide and short, so the three rows become four and each column keeps a sensible
+    // width instead of running off the edge
+    val landscape = androidx.compose.ui.platform.LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }
+    val rows = min(if (landscape) 4 else 3, items.size)
     val snapLayoutInfoProvider = remember(state) {
         SnapLayoutInfoProvider(lazyGridState = state, positionInLayout = { _, _ -> 0f })
     }
@@ -1349,6 +1356,12 @@ fun HomeScreen(
             }
 
             val homeGlassState = remember { GlassState() }
+            // Patch 12: pulling the list down asks for a fresh Home; the same call runs once when the app opens after a
+            // while, so the shelves are not the same songs every time
+            val homePullState = rememberPullToRefreshState()
+            // a page opened after a quarter of an hour comes back with fresh shelves
+            androidx.compose.runtime.LaunchedEffect(Unit) { viewModel.refreshIfStale() }
+            val homeRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
 
             Box(
                 modifier = Modifier
@@ -1357,14 +1370,28 @@ fun HomeScreen(
                     .background(com.mochyy.mochymusic.ui.theme.BackdropRuntime.pageFill(Color.Black, com.mochyy.mochymusic.ui.theme.AppPage.HOME))
             ) {
                 val backgroundColor = Color.Black
+                // the little circle that fills as the list is pulled, in the bar's own colours
+                PullToRefreshDefaults.Indicator(
+                    state = homePullState,
+                    isRefreshing = homeRefreshing,
+                    modifier = Modifier.align(Alignment.TopCenter),
+                    containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh,
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+                )
                 CompositionLocalProvider(
                     com.mochyy.mochymusic.ui.component.LocalGridItemPadding provides 0.dp
                 ) {
                     LazyColumn(
-                        modifier = Modifier.glassRoot(
-                            homeGlassState,
-                            isActive = { heroGlassActive.value }
-                        ),
+                        modifier = Modifier
+                            .glassRoot(
+                                homeGlassState,
+                                isActive = { heroGlassActive.value }
+                            )
+                            .pullToRefresh(
+                                isRefreshing = homeRefreshing,
+                                state = homePullState,
+                                onRefresh = { viewModel.refresh() },
+                            ),
                         state = lazylistState,
                         contentPadding = PaddingValues(
                             bottom = LocalPlayerAwareWindowInsets.current.asPaddingValues().calculateBottomPadding()

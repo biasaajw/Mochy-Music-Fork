@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
@@ -105,6 +106,9 @@ internal fun WallpaperCanvas(
     blur: Float,
     filter: ColorFilter?,
     modifier: Modifier = Modifier,
+    rotation: Float = 0f,
+    flipH: Boolean = false,
+    flipV: Boolean = false,
 ) {
     val density = LocalDensity.current
     val blurPx = with(density) { blur.coerceIn(0f, 40f).dp.toPx() }
@@ -115,7 +119,28 @@ internal fun WallpaperCanvas(
             }
         },
     ) {
-        drawWallpaper(image, crop, filter)
+        withTransform({
+            // mirrored first, then turned: a picture at 30 degrees is scaled up just enough that its corners still
+            // cover the frame, which is what keeps free angles usable instead of showing empty wedges
+            if (rotation != 0f || flipH || flipV) {
+                scale(
+                    scaleX = if (flipH) -1f else 1f,
+                    scaleY = if (flipV) -1f else 1f,
+                    pivot = center,
+                )
+                if (rotation != 0f) {
+                    rotate(rotation, pivot = center)
+                    val radians = Math.toRadians(rotation.toDouble()).toFloat()
+                    val cos = kotlin.math.abs(kotlin.math.cos(radians))
+                    val sin = kotlin.math.abs(kotlin.math.sin(radians))
+                    val box = if (size.height > 0f) size.width / size.height else 1f
+                    val needed = cos + sin * maxOf(box, 1f / box.coerceAtLeast(0.01f))
+                    scale(needed, needed, pivot = center)
+                }
+            }
+        }) {
+            drawWallpaper(image, crop, filter)
+        }
     }
 }
 

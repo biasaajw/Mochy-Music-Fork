@@ -25,7 +25,14 @@ import com.mochyy.mochymusic.constants.BackgroundColorBKey
 import com.mochyy.mochymusic.constants.BackgroundDirectionKey
 import com.mochyy.mochymusic.constants.NavBarStyleKey
 import com.mochyy.mochymusic.constants.PaletteDefaults
+import com.mochyy.mochymusic.constants.WallpaperBarRuleKey
+import com.mochyy.mochymusic.constants.WallpaperBarSampleBottomKey
+import com.mochyy.mochymusic.constants.WallpaperBarSampleMiniKey
+import com.mochyy.mochymusic.constants.WallpaperBarSampleTopKey
 import com.mochyy.mochymusic.constants.WallpaperBlurKey
+import com.mochyy.mochymusic.constants.WallpaperFlipHKey
+import com.mochyy.mochymusic.constants.WallpaperFlipVKey
+import com.mochyy.mochymusic.constants.WallpaperRotationKey
 import com.mochyy.mochymusic.constants.WallpaperBrightnessKey
 import com.mochyy.mochymusic.constants.WallpaperContrastKey
 import com.mochyy.mochymusic.constants.WallpaperCropHKey
@@ -124,7 +131,7 @@ fun AppBarBackground(
         "backdrop" -> {
             // the wallpaper style: the same picture, framing and filter as the page behind, drawn in the bar's own shape
             // with a little more blur and a light tint so the tabs stay readable over a busy picture
-            WallpaperChrome(pureBlack, modifier)
+            WallpaperChrome(pureBlack, modifier, surface)
         }
         else -> {
             // Ikut Sistem: the phone's own Material You colour where android has it, the app's surface otherwise
@@ -143,7 +150,7 @@ fun AppBarBackground(
  * little more than the page and laid under a light tint. It is the Patch 10 look, kept readable on a busy picture.
  */
 @Composable
-private fun WallpaperChrome(pureBlack: Boolean, modifier: Modifier) {
+private fun WallpaperChrome(pureBlack: Boolean, modifier: Modifier, surface: ChromeSurface) {
     val context = LocalContext.current
     val (version) = rememberPreference(WallpaperVersionKey, defaultValue = 0L)
     val (cropX) = rememberPreference(WallpaperCropXKey, defaultValue = 0f)
@@ -155,6 +162,28 @@ private fun WallpaperChrome(pureBlack: Boolean, modifier: Modifier) {
     val (contrast) = rememberPreference(WallpaperContrastKey, defaultValue = 1f)
     val (saturation) = rememberPreference(WallpaperSaturationKey, defaultValue = 1f)
     val (gray) = rememberPreference(WallpaperGrayKey, defaultValue = false)
+    val (rotation) = rememberPreference(WallpaperRotationKey, defaultValue = 0f)
+    // Patch 12: this bar can be pointed at its own part of the picture, independent of the page and of the other bar
+    val (barRule) = rememberPreference(WallpaperBarRuleKey, defaultValue = "coordinated")
+    val sampleKey = when (surface) {
+        ChromeSurface.MiniPlayer -> WallpaperBarSampleMiniKey
+        ChromeSurface.WideBar -> WallpaperBarSampleTopKey
+        else -> WallpaperBarSampleBottomKey
+    }
+    val (barSample) = rememberPreference(sampleKey, defaultValue = "0.5,0.5,1")
+    val barCrop = remember(barRule, barSample) {
+        if (barRule != "custom") null else {
+            val parts = barSample.split(',').mapNotNull { it.trim().toFloatOrNull() }
+            val cx = parts.getOrNull(0) ?: 0.5f
+            val cy = parts.getOrNull(1) ?: 0.5f
+            val zoom = (parts.getOrNull(2) ?: 1f).coerceIn(1f, 2f)
+            val w = (1f / zoom).coerceIn(0.05f, 1f)
+            val h = (1f / zoom).coerceIn(0.05f, 1f)
+            wallpaperCropOf((cx - w / 2f).coerceIn(0f, 1f - w), (cy - h / 2f).coerceIn(0f, 1f - h), w, h)
+        }
+    }
+    val (flipH) = rememberPreference(WallpaperFlipHKey, defaultValue = false)
+    val (flipV) = rememberPreference(WallpaperFlipVKey, defaultValue = false)
     val picture by produceState<ImageBitmap?>(null, version) {
         value = withContext(Dispatchers.IO) { AppWallpaper.load(context) }
     }
@@ -167,11 +196,14 @@ private fun WallpaperChrome(pureBlack: Boolean, modifier: Modifier) {
     Box(modifier) {
         WallpaperCanvas(
             image = image,
-            crop = wallpaperCropOf(cropX, cropY, cropW, cropH),
+            crop = barCrop ?: wallpaperCropOf(cropX, cropY, cropW, cropH),
             // a touch more blur than the page so text and icons sit on a softer picture
             blur = (pageBlur + BarExtraBlur).coerceAtMost(40f),
             filter = wallpaperFilter(brightness, contrast, saturation, gray),
             modifier = Modifier.fillMaxSize(),
+            rotation = rotation,
+            flipH = flipH,
+            flipV = flipV,
         )
         // a light tint, so a bright picture under the tabs does not wash the icons out
         Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = BarTintAlpha)))

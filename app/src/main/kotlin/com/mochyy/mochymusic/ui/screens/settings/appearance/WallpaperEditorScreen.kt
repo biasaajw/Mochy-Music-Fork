@@ -58,7 +58,10 @@ import com.mochyy.mochymusic.constants.WallpaperCropHKey
 import com.mochyy.mochymusic.constants.WallpaperCropWKey
 import com.mochyy.mochymusic.constants.WallpaperCropXKey
 import com.mochyy.mochymusic.constants.WallpaperCropYKey
+import com.mochyy.mochymusic.constants.WallpaperFlipHKey
+import com.mochyy.mochymusic.constants.WallpaperFlipVKey
 import com.mochyy.mochymusic.constants.WallpaperGrayKey
+import com.mochyy.mochymusic.constants.WallpaperRotationKey
 import com.mochyy.mochymusic.constants.WallpaperSaturationKey
 import com.mochyy.mochymusic.ui.theme.AppWallpaper
 import com.mochyy.mochymusic.ui.theme.WallpaperCanvas
@@ -109,6 +112,9 @@ fun WallpaperEditorScreen(navController: NavController) {
     val (savedContrast) = rememberPreference(WallpaperContrastKey, defaultValue = 1f)
     val (savedSaturation) = rememberPreference(WallpaperSaturationKey, defaultValue = 1f)
     val (savedGray) = rememberPreference(WallpaperGrayKey, defaultValue = false)
+    val (savedRotation) = rememberPreference(WallpaperRotationKey, defaultValue = 0f)
+    val (savedFlipH) = rememberPreference(WallpaperFlipHKey, defaultValue = false)
+    val (savedFlipV) = rememberPreference(WallpaperFlipVKey, defaultValue = false)
 
     var zoom by remember { mutableFloatStateOf(MinZoom) }
     var centerX by remember { mutableFloatStateOf(0.5f) }
@@ -118,6 +124,10 @@ fun WallpaperEditorScreen(navController: NavController) {
     var contrast by remember { mutableStateOf(savedContrast) }
     var saturation by remember { mutableStateOf(savedSaturation) }
     var gray by remember { mutableStateOf(savedGray) }
+    // any angle, not just the four square ones: the picture is scaled up as it turns so no corner is ever empty
+    var rotation by remember { mutableFloatStateOf(savedRotation) }
+    var flipH by remember { mutableStateOf(savedFlipH) }
+    var flipV by remember { mutableStateOf(savedFlipV) }
     var previewSize by remember { mutableStateOf(IntSize.Zero) }
     var readSaved by remember { mutableStateOf(false) }
 
@@ -154,6 +164,9 @@ fun WallpaperEditorScreen(navController: NavController) {
                 it[WallpaperContrastKey] = contrast
                 it[WallpaperSaturationKey] = saturation
                 it[WallpaperGrayKey] = gray
+                it[WallpaperRotationKey] = rotation
+                it[WallpaperFlipHKey] = flipH
+                it[WallpaperFlipVKey] = flipV
             }
             navController.navigateUp()
         }
@@ -188,11 +201,14 @@ fun WallpaperEditorScreen(navController: NavController) {
             TextButton(onClick = { apply() }) { Text(stringResource(R.string.p10_we_apply)) }
         }
 
+        // Patch 12: on a phone on its side the preview keeps more of the height than the controls, so it stays usable
+        // while the sliders below it scroll
+        val landscape = LocalConfiguration.current.let { it.screenWidthDp > it.screenHeightDp }
         // the preview is the picture in the app's own frame, so what is here is exactly what the app draws behind every page
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(1f)
+                .weight(if (landscape) 1.4f else 1f)
                 .padding(horizontal = 16.dp),
             contentAlignment = Alignment.Center,
         ) {
@@ -226,6 +242,9 @@ fun WallpaperEditorScreen(navController: NavController) {
                         blur = blur,
                         filter = wallpaperFilter(brightness, contrast, saturation, gray),
                         modifier = Modifier.fillMaxSize(),
+                        rotation = rotation,
+                        flipH = flipH,
+                        flipV = flipV,
                     )
                     Text(
                         stringResource(if (zoom > MinZoom + 0.01f) R.string.p11_we_hint_zoom else R.string.p10_we_hint),
@@ -242,7 +261,7 @@ fun WallpaperEditorScreen(navController: NavController) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(0.9f)
+                .weight(if (landscape) 1f else 0.9f)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -264,6 +283,36 @@ fun WallpaperEditorScreen(navController: NavController) {
                 fontSize = 12.sp,
                 modifier = Modifier.padding(top = 2.dp),
             )
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.p12_we_rotation),
+                    color = Color.White,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                )
+                Text("${rotation.roundToInt()}°", color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp, modifier = Modifier.padding(end = 8.dp))
+                TextButton(onClick = { rotation = 0f }) { Text(stringResource(R.string.p12_we_rotation_reset)) }
+            }
+            Slider(
+                value = rotation.coerceIn(-180f, 180f),
+                onValueChange = { rotation = it.roundToInt().toFloat() },
+                valueRange = -180f..180f,
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlipChip(
+                    label = stringResource(R.string.p12_we_flip_h),
+                    selected = flipH,
+                    onToggle = { flipH = !flipH },
+                    modifier = Modifier.weight(1f),
+                )
+                FlipChip(
+                    label = stringResource(R.string.p12_we_flip_v),
+                    selected = flipV,
+                    onToggle = { flipV = !flipV },
+                    modifier = Modifier.weight(1f),
+                )
+            }
             EditorSlider(stringResource(R.string.p10_we_blur), blur, 0f..24f, "${blur.toInt()}") { blur = it }
             EditorSlider(stringResource(R.string.p10_we_brightness), brightness, -0.5f..0.5f, "${(brightness * 100).toInt()}%") { brightness = it }
             EditorSlider(stringResource(R.string.p10_we_contrast), contrast, 0.4f..2f, String.format("%.2f", contrast)) { contrast = it }
@@ -303,5 +352,21 @@ private fun EditorSlider(
             Text(valueText, color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
         }
         Slider(value = value.coerceIn(range.start, range.endInclusive), onValueChange = onChange, valueRange = range)
+    }
+}
+
+/** a small on/off pill for the two mirror buttons */
+@Composable
+private fun FlipChip(label: String, selected: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(if (selected) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.06f))
+            .clickable(onClick = onToggle)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        Text(label, color = Color.White.copy(alpha = if (selected) 1f else 0.65f), fontSize = 12.sp)
     }
 }

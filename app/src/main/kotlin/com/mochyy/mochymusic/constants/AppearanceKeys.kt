@@ -89,3 +89,19 @@ val WallpaperBrightnessKey = floatPreferencesKey("wallpaperBrightness")
 val WallpaperContrastKey = floatPreferencesKey("wallpaperContrast")
 val WallpaperSaturationKey = floatPreferencesKey("wallpaperSaturation")
 val WallpaperGrayKey = androidx.datastore.preferences.core.booleanPreferencesKey("wallpaperGray")
+
+// Patch 12: the picture can be turned to any angle and mirrored, before the crop is taken
+val WallpaperRotationKey = floatPreferencesKey("wallpaperRotation")
+val WallpaperFlipHKey = androidx.datastore.preferences.core.booleanPreferencesKey("wallpaperFlipH")
+val WallpaperFlipVKey = androidx.datastore.preferences.core.booleanPreferencesKey("wallpaperFlipV")
+
+// Patch 12: which part of the picture each bar shows. "coordinated" keeps each bar on the part of the page behind it,
+// "custom" uses the three sample keys below, each as "x,y,zoom" in fractions of the picture
+val WallpaperBarRuleKey = stringPreferencesKey("wallpaperBarRule")
+val WallpaperBarSampleBottomKey = stringPreferencesKey("wallpaperBarSampleBottom")
+val WallpaperBarSampleMiniKey = stringPreferencesKey("wallpaperBarSampleMini")
+val WallpaperBarSampleTopKey = stringPreferencesKey("wallpaperBarSampleTop")
+
+// Patch 12: the shape of the bars and the edge of their glass, "slab"/"rambut" being what Mochy always had
+val BarShapeKey = stringPreferencesKey("barShape")
+val BarTextureKey = stringPreferencesKey("barTexture")
