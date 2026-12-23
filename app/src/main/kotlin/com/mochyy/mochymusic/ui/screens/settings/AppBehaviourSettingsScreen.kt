@@ -132,6 +132,7 @@ private fun generalItems(): List<SettingsItem> {
         switchItem(
             key = "Disable App Updates notice",
             title = stringResource(R.string.settings_updates_notice),
+            description = stringResource(R.string.settings_updates_notice_desc),
             icon = painterResource(R.drawable.update),
             checked = noticeHidden,
             onCheckedChange = setNoticeHidden,
@@ -186,6 +187,7 @@ private fun networkItems(navController: NavController): List<SettingsItem> {
         switchItem(
             key = "Offline mode",
             title = stringResource(R.string.settings_offline_mode),
+            description = stringResource(R.string.settings_offline_mode_desc),
             icon = painterResource(R.drawable.download),
             checked = offlineMode,
             onCheckedChange = onOfflineModeChange,
@@ -211,6 +213,7 @@ private fun networkItems(navController: NavController): List<SettingsItem> {
         switchItem(
             key = "Data saver",
             title = stringResource(R.string.settings_data_saver),
+            description = stringResource(R.string.settings_data_saver_desc),
             icon = rememberVectorPainter(Icons.Rounded.DataSaverOn),
             checked = dataSaver,
             onCheckedChange = onDataSaverChange,
@@ -218,6 +221,7 @@ private fun networkItems(navController: NavController): List<SettingsItem> {
         switchItem(
             key = "Data saver only on mobile data",
             title = stringResource(R.string.settings_data_saver_mobile),
+            description = stringResource(R.string.settings_data_saver_mobile_desc),
             icon = rememberVectorPainter(Icons.Rounded.SignalCellularAlt),
             checked = dataSaverMobileOnly,
             onCheckedChange = onDataSaverMobileOnlyChange,
@@ -247,6 +251,7 @@ private fun libraryItems(): List<SettingsItem> {
         switchItem(
             key = "Albums from liked songs",
             title = stringResource(R.string.settings_albums_from_likes),
+            description = stringResource(R.string.settings_albums_from_likes_desc),
             icon = painterResource(R.drawable.album),
             checked = albumsFromLikes,
             onCheckedChange = onAlbumsFromLikesChange,
@@ -254,6 +259,7 @@ private fun libraryItems(): List<SettingsItem> {
         switchItem(
             key = "Local song auto metadata",
             title = stringResource(R.string.settings_local_auto_metadata),
+            description = stringResource(R.string.settings_local_auto_metadata_desc),
             icon = painterResource(R.drawable.cached),
             checked = autoMetadata,
             onCheckedChange = onAutoMetadataChange,
@@ -261,6 +267,7 @@ private fun libraryItems(): List<SettingsItem> {
         switchItem(
             key = "Pause search history",
             title = stringResource(R.string.pause_search_history),
+            description = stringResource(R.string.pause_search_history_desc),
             icon = painterResource(R.drawable.history),
             checked = pauseSearchHistory,
             onCheckedChange = onPauseSearchHistoryChange,
@@ -269,6 +276,7 @@ private fun libraryItems(): List<SettingsItem> {
         switchItem(
             key = "Count plays on YouTube views",
             title = stringResource(R.string.settings_youtube_plays),
+            description = stringResource(R.string.settings_youtube_plays_desc),
             icon = painterResource(R.drawable.trending_up),
             checked = reportPlays,
             onCheckedChange = onReportPlaysChange,

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profiles_whos_listening">Siapa yang mendengar?</string>
+    <string name="profiles_or">atau</string>
+    <string name="profiles_create_new">Buat profil baru</string>
+    <string name="profiles_unnamed">Belum ada nama</string>
+    <string name="profiles_locked_cd">Pakai sandi</string>
+    <string name="profiles_enter_passcode">Masukkan sandi</string>
+    <plurals name="profiles_wrong_passcode">
+    <item quantity="other">Bukan itu. Sisa %1$d percobaan sebelum jeda sebentar.</item>
+    </plurals>
+    <string name="profiles_wait">Terlalu banyak percobaan. Coba lagi dalam %1$s.</string>
+    <plurals name="profiles_seconds">
+    <item quantity="other">%1$d detik</item>
+    </plurals>
+    <string name="profiles_forgot">Lupa sandi?</string>
+    <string name="profiles_answer_hint">Jawabanmu</string>
+    <string name="profiles_answer_wrong">Jawaban itu tidak cocok.</string>
+    <string name="profiles_answer_wait">Terlalu banyak percobaan. Tunggu sebentar, lalu coba lagi.</string>
+    <string name="profiles_continue">Lanjut</string>
+    <string name="profiles_passcode_removed">Sandi dihapus. Kamu bisa memasang yang baru di Edit profil.</string>
+    <string name="profiles_create_title">Buat profil baru</string>
+    <string name="profiles_username">Nama pengguna</string>
+    <string name="profiles_username_hint">Kami panggil kamu apa?</string>
+    <string name="profiles_passcode">Sandi</string>
+    <string name="profiles_passcode_optional">Opsional, 6 angka. Biarkan kosong kalau tidak ingin memakainya.</string>
+    <string name="profiles_create_button">Buat profil</string>
+    <string name="profiles_sheet_title">Profil</string>
+    <string name="profiles_mochy_page">Halaman Mochy</string>
+    <string name="profiles_edit_home">Edit beranda</string>
+    <string name="profiles_switch_to">ganti ke</string>
+    <string name="edit_home_subtitle">Tarik untuk mengurutkan, geser ke kiri untuk menghapus</string>
+    <string name="edit_home_hidden">Tambahkan kembali</string>
+    <string name="edit_home_reset">Atur ulang</string>
+    <string name="edit_home_remove_cd">Hapus kategori</string>
+    <string name="edit_home_add_cd">Tambahkan kategori kembali</string>
+    <string name="edit_home_reorder_cd">Tarik untuk mengurutkan</string>
+    <string name="home_section_recommendations">Pilihan untukmu</string>
+    <string name="home_section_discover_feed">Umpan temuan</string>
+    <string name="profiles_edit_cd">Edit profil</string>
+    <string name="profiles_delete_cd">Hapus profil</string>
+    <string name="profiles_export_cd">Ekspor profil</string>
+    <string name="profiles_exported">Profil diekspor</string>
+    <string name="profiles_cancel">Batal</string>
+    <string name="profiles_delete_title">Hapus %1$s?</string>
+    <string name="profiles_delete_body">Pustaka, riwayat, pengaturan, login, dan unduhannya dihapus dari ponsel ini. Ini tidak bisa dibatalkan.</string>
+    <string name="profiles_delete_last_body">Ini profil terakhir. Semua dihapus dan Mochy mulai dari awal lewat penyiapan. Ini tidak bisa dibatalkan.</string>
+    <string name="profiles_delete_passcode">Masukkan sandinya untuk menghapus</string>
+    <string name="profiles_delete_confirm">Hapus</string>
+    <string name="profiles_set_passcode">Pasang sandi</string>
+    <string name="profiles_change_passcode">Ganti sandi</string>
+    <string name="profiles_remove_passcode">Hapus sandi</string>
+    <string name="profiles_add_backup_question">Tambah pertanyaan cadangan</string>
+    <string name="profiles_change_backup_question">Ganti pertanyaan cadangan</string>
+    <string name="profiles_passcode_current">Masukkan sandimu yang sekarang</string>
+    <string name="profiles_passcode_new">Pilih sandi 6 angka</string>
+    <string name="profiles_passcode_repeat">Tulis sekali lagi</string>
+    <string name="profiles_passcode_mismatch">Tidak cocok. Coba lagi.</string>
+    <string name="profiles_passcode_saved">Sandi tersimpan</string>
+    <string name="profiles_passcode_removed_plain">Sandi dihapus</string>
+    <string name="profiles_backup_title">Pertanyaan cadangan</string>
+    <string name="profiles_backup_body">Kalau kamu lupa sandinya, jawaban yang benar membuatmu bisa masuk lagi.</string>
+    <string name="profiles_backup_question_hint">Pertanyaan yang hanya kamu bisa menjawabnya</string>
+    <string name="profiles_backup_saved">Pertanyaan cadangan tersimpan</string>
+    <string name="profiles_save">Simpan</string>
+</resources>

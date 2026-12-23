@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="supplemental_support_enjoying">Menikmati Mochy Music?</string>
+    <string name="supplemental_support_title">Dukung pengembangan Mochy!</string>
+    <string name="supplemental_support_body">makasih sudah mencobanya! btw, Mochy Music akan selalu gratis dan tetap milikmu! &lt;3\n\nAkan sangat membantu kami kalau kamu mendukung pengembangnya, sekecil apa pun!! &lt;3\nmemberi bintang di repo Mochy juga sudah cukup. dan terima kasih lagi!</string>
+    <string name="supplemental_support_donate">Donasi untuk kami!</string>
+    <string name="supplemental_support_star">Beri bintang di repo!</string>
+    <string name="supplemental_support_dismiss">jangan hiraukan pengemis ini, Tidak!</string>
+    <string name="supplemental_coming_soon">Segera hadir</string>
+    <string name="supplemental_coming_soon_detail">%1$s masih dalam pengerjaan.</string>
+    <string name="supplemental_adding">Menambahkan…</string>
+    <string name="supplemental_search_all_songs">Cari semua lagu</string>
+    <string name="supplemental_playlist_recommended">Rekomendasi untuk playlist ini</string>
+    <string name="supplemental_in_library">Ada di pustaka</string>
+    <string name="supplemental_online_search_failed">Gagal mencari online. Periksa koneksi lalu coba lagi.</string>
+    <string name="supplemental_search_nothing">Tidak ada hasil untuk “%1$s”.</string>
+    <string name="supplemental_playlist_suggestions_empty">Tambahkan beberapa lagu dulu, nanti kami usulkan yang cocok.</string>
+    <string name="supplemental_playlist_suggestions_failed">Belum ada saran sekarang. Periksa koneksi, atau cari lagu di atas.</string>
+    <string name="supplemental_library_search_empty">Pustakamu kosong. Cari di atas untuk menemukan lagu apa pun.</string>
+    <string name="supplemental_add_songs_failed">Gagal menambahkan lagu itu. Coba lagi.</string>
+    <string name="supplemental_update_personal">Pembaruan tersedia, %1$s!</string>
+    <string name="supplemental_update_changes">Yang berubah di %1$s</string>
+    <string name="supplemental_update_install_target">Akan dipasang -</string>
+    <string name="supplemental_update_downloading">Mengunduh… %1$d%%</string>
+    <string name="supplemental_update_no_apk">Tidak ada APK di rilis ini</string>
+    <string name="supplemental_install_here">Pasang di sini</string>
+    <string name="supplemental_update_open_web">Buka webnya</string>
+    <string name="supplemental_update_snooze">tidak, ingatkan aku 24 jam lagi</string>
+    <string name="supplemental_install_permission">Izinkan \"Pasang app tak dikenal\" untuk mochy, lalu ketuk Pasang di sini lagi.</string>
+    <string name="supplemental_featured_playlist">Playlist unggulan</string>
+    <string name="supplemental_featured_songs">Lagu unggulan</string>
+    <string name="supplemental_artist_new_releases">Rilisan baru mereka</string>
+    <string name="supplemental_nothing_here">Belum ada yang bisa ditampilkan di sini</string>
+    <string name="supplemental_start_of_line">AWAL DAFTAR</string>
+    <plurals name="supplemental_add_song_count">
+    <item quantity="other">Tambah %1$d lagu</item>
+    </plurals>
+    <string name="supplemental_artist_top_songs">%1$s lagu teratas</string>
+    <string name="supplemental_artist_category">%1$s %2$s</string>
+    <string name="supplemental_kind_songs">lagu</string>
+    <string name="supplemental_kind_albums">album</string>
+    <string name="supplemental_kind_videos">video</string>
+    <string name="supplemental_kind_playlists">playlist</string>
+    <string name="supplemental_kind_artists">artis</string>
+    <string name="supplemental_count_songs">%1$s lagu</string>
+    <string name="supplemental_count_albums">%1$s album</string>
+    <string name="supplemental_count_videos">%1$s video</string>
+    <string name="supplemental_count_playlists">%1$s playlist</string>
+    <string name="supplemental_count_artists">%1$s artis</string>
+    <string name="supplemental_items_retry">Gagal memuat halaman ini. Ketuk untuk coba lagi</string>
+    <plurals name="supplemental_song_count">
+    <item quantity="other">%1$d lagu</item>
+    </plurals>
+</resources>

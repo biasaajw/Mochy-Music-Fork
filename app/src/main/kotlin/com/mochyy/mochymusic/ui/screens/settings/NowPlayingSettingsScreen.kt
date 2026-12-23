@@ -95,6 +95,7 @@ private fun badgeItems(): List<SettingsItem> {
         switchItem(
             key = "Audio format badge",
             title = stringResource(R.string.appearance_format_badge),
+            description = stringResource(R.string.appearance_format_badge_desc),
             icon = painterResource(R.drawable.graphic_eq),
             checked = formatBadge,
             onCheckedChange = onFormatBadgeChange,
@@ -102,6 +103,7 @@ private fun badgeItems(): List<SettingsItem> {
         switchItem(
             key = "Show sample rate",
             title = stringResource(R.string.appearance_sample_rate),
+            description = stringResource(R.string.appearance_sample_rate_desc),
             icon = painterResource(R.drawable.speed),
             checked = formatSampleRate,
             onCheckedChange = onFormatSampleRateChange,
@@ -127,6 +129,7 @@ private fun lyricsItems(): List<SettingsItem> {
         switchItem(
             key = "Translations from YouTube",
             title = stringResource(R.string.settings_youtube_translations),
+            description = stringResource(R.string.settings_youtube_translations_desc),
             icon = painterResource(R.drawable.translate),
             checked = youtubeTranslations,
             onCheckedChange = onYoutubeTranslationsChange,
@@ -134,6 +137,7 @@ private fun lyricsItems(): List<SettingsItem> {
         switchItem(
             key = "Sync lyrics to music videos",
             title = stringResource(R.string.settings_sync_lyrics_video),
+            description = stringResource(R.string.settings_sync_lyrics_video_desc),
             icon = painterResource(R.drawable.lyrics),
             checked = syncLyricsToVideo,
             onCheckedChange = onSyncLyricsToVideoChange,
@@ -141,6 +145,7 @@ private fun lyricsItems(): List<SettingsItem> {
         switchItem(
             key = "Romanisation as the main line",
             title = stringResource(R.string.settings_romanize_as_main),
+            description = stringResource(R.string.settings_romanize_as_main_desc),
             icon = painterResource(R.drawable.lyrics),
             checked = romanizeAsMain,
             onCheckedChange = onRomanizeAsMainChange,
@@ -149,6 +154,7 @@ private fun lyricsItems(): List<SettingsItem> {
         switchItem(
             key = "High quality bloom",
             title = stringResource(R.string.appearance_bloom),
+            description = stringResource(R.string.appearance_bloom_desc),
             icon = painterResource(R.drawable.sparks),
             checked = highBloom,
             onCheckedChange = onHighBloomChange,
@@ -158,6 +164,7 @@ private fun lyricsItems(): List<SettingsItem> {
         switchItem(
             key = "Tinted lyrics",
             title = stringResource(R.string.appearance_lyrics_soft_light),
+            description = stringResource(R.string.appearance_lyrics_soft_light_desc),
             icon = painterResource(R.drawable.palette),
             checked = softLight,
             onCheckedChange = onSoftLightChange,
@@ -166,6 +173,7 @@ private fun lyricsItems(): List<SettingsItem> {
         switchItem(
             key = "Floating lyrics overlay bubble",
             title = stringResource(R.string.settings_floating_lyrics),
+            description = stringResource(R.string.settings_floating_lyrics_desc),
             icon = painterResource(R.drawable.lyrics),
             checked = floatingLyrics,
             onCheckedChange = onFloatingLyricsChange,
@@ -173,6 +181,7 @@ private fun lyricsItems(): List<SettingsItem> {
         switchItem(
             key = "Lyrics in the notification",
             title = stringResource(R.string.settings_notification_lyrics),
+            description = stringResource(R.string.settings_notification_lyrics_desc),
             icon = painterResource(R.drawable.lyrics),
             checked = notificationLyrics,
             onCheckedChange = onNotificationLyricsChange,
@@ -180,6 +189,7 @@ private fun lyricsItems(): List<SettingsItem> {
         switchItem(
             key = "Lyrics on the island",
             title = stringResource(R.string.settings_island_lyrics),
+            description = stringResource(R.string.settings_island_lyrics_desc),
             icon = painterResource(R.drawable.lyrics),
             checked = islandLyrics,
             onCheckedChange = onIslandLyricsChange,
@@ -217,6 +227,7 @@ private fun videoItems(): List<SettingsItem> {
         switchItem(
             key = "Always enable Youtube background",
             title = stringResource(R.string.appearance_youtube_background),
+            description = stringResource(R.string.appearance_youtube_background_desc),
             icon = painterResource(R.drawable.slow_motion_video),
             checked = playVideoBackground,
             onCheckedChange = onPlayVideoBackgroundChange,
@@ -225,6 +236,7 @@ private fun videoItems(): List<SettingsItem> {
         switchItem(
             key = "Timestamp matching",
             title = stringResource(R.string.appearance_timestamp_matching),
+            description = stringResource(R.string.appearance_timestamp_matching_desc),
             icon = painterResource(R.drawable.lyrics),
             checked = lyricsSync,
             onCheckedChange = onLyricsSyncChange,
@@ -234,6 +246,7 @@ private fun videoItems(): List<SettingsItem> {
         switchItem(
             key = "Disable auto-playing YouTube video",
             title = stringResource(R.string.settings_disable_video_autoplay),
+            description = stringResource(R.string.settings_disable_video_autoplay_desc),
             icon = painterResource(R.drawable.slow_motion_video),
             checked = disableVideoAutoplay,
             onCheckedChange = onDisableVideoAutoplayChange,
@@ -241,6 +254,7 @@ private fun videoItems(): List<SettingsItem> {
         switchItem(
             key = "Studio version for music videos",
             title = stringResource(R.string.settings_studio_for_videos),
+            description = stringResource(R.string.settings_studio_for_videos_desc),
             icon = painterResource(R.drawable.music_note),
             checked = studioForVideos,
             onCheckedChange = onStudioForVideosChange,
@@ -282,6 +296,7 @@ private fun canvasItems(navController: NavController): List<SettingsItem> {
         switchItem(
             key = "Enable animated canvas",
             title = stringResource(R.string.appearance_canvas),
+            description = stringResource(R.string.appearance_canvas_desc),
             icon = painterResource(R.drawable.sparks),
             checked = canvasEnabled,
             onCheckedChange = onCanvasEnabledChange,
@@ -305,6 +320,7 @@ private fun canvasItems(navController: NavController): List<SettingsItem> {
         switchItem(
             key = "Canvas on Wi-Fi only",
             title = stringResource(R.string.appearance_canvas_wifi),
+            description = stringResource(R.string.appearance_canvas_wifi_desc),
             icon = painterResource(R.drawable.wifi_proxy),
             checked = canvasWifiOnly,
             onCheckedChange = onCanvasWifiOnlyChange,
@@ -313,6 +329,7 @@ private fun canvasItems(navController: NavController): List<SettingsItem> {
         switchItem(
             key = "Sharpest animated covers",
             title = stringResource(R.string.canvas_best_quality),
+            description = stringResource(R.string.canvas_best_quality_desc),
             icon = rememberVectorPainter(Icons.Rounded.HighQuality),
             checked = canvasBest,
             onCheckedChange = onCanvasBestChange,
@@ -321,6 +338,7 @@ private fun canvasItems(navController: NavController): List<SettingsItem> {
         switchItem(
             key = "Keep animated covers",
             title = stringResource(R.string.canvas_keep),
+            description = stringResource(R.string.canvas_keep_desc),
             icon = painterResource(R.drawable.cached),
             checked = keepCanvases,
             onCheckedChange = { on ->

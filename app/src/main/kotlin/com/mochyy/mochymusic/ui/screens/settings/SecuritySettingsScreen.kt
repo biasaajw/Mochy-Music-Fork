@@ -66,6 +66,7 @@ private fun lockItems(): List<SettingsItem> {
         switchItem(
             key = "Passcode lock",
             title = stringResource(R.string.security_passcode_lock),
+            description = stringResource(R.string.security_passcode_lock_desc),
             icon = painterResource(R.drawable.lock),
             checked = locked,
             // the switch only moves once the sheet has set or removed the passcode
@@ -98,6 +99,7 @@ private fun privacyItems(): List<SettingsItem> {
         switchItem(
             key = "Hide from screenshots",
             title = stringResource(R.string.disable_screenshot),
+            description = stringResource(R.string.disable_screenshot_desc),
             icon = painterResource(R.drawable.screenshot),
             checked = hidden,
             onCheckedChange = setHidden,
@@ -106,6 +108,7 @@ private fun privacyItems(): List<SettingsItem> {
         switchItem(
             key = "Block audio recording",
             title = stringResource(R.string.security_block_audio),
+            description = stringResource(R.string.security_block_audio_desc),
             icon = painterResource(R.drawable.mic),
             checked = blockAudio,
             onCheckedChange = setBlockAudio,
@@ -122,6 +125,7 @@ private fun networkItems(): List<SettingsItem> {
         switchItem(
             key = "Allow HTTP",
             title = stringResource(R.string.security_allow_http),
+            description = stringResource(R.string.security_allow_http_desc),
             icon = painterResource(R.drawable.web_link),
             checked = allowHttp,
             onCheckedChange = setAllowHttp,
@@ -129,6 +133,7 @@ private fun networkItems(): List<SettingsItem> {
         switchItem(
             key = "Local network & Tailscale",
             title = stringResource(R.string.module_local_network),
+            description = stringResource(R.string.module_local_network_desc),
             icon = painterResource(R.drawable.network_node),
             checked = allowLocalNetwork,
             onCheckedChange = setAllowLocalNetwork,

@@ -125,6 +125,7 @@ private fun listeningItems(): List<SettingsItem> {
         switchItem(
             key = "Keep playing even when closed",
             title = stringResource(R.string.playback_keep_playing),
+            description = stringResource(R.string.playback_keep_playing_desc),
             icon = painterResource(R.drawable.clear_all),
             checked = !stopOnTaskRemoved,
             onCheckedChange = { onStopOnTaskRemoved(!it) },
@@ -169,6 +170,7 @@ private fun listeningItems(): List<SettingsItem> {
         switchItem(
             key = "Resume on Bluetooth connection",
             title = stringResource(R.string.playback_resume_bluetooth),
+            description = stringResource(R.string.playback_resume_bluetooth_desc),
             icon = painterResource(R.drawable.bluetooth),
             checked = resumeOnBluetooth,
             onCheckedChange = onResumeOnBluetoothChange,
@@ -176,6 +178,7 @@ private fun listeningItems(): List<SettingsItem> {
         switchItem(
             key = "Pause when muted",
             title = stringResource(R.string.pause_music_when_media_is_muted),
+            description = stringResource(R.string.pause_music_when_media_is_muted_desc),
             icon = painterResource(R.drawable.volume_off),
             checked = pauseOnMute,
             onCheckedChange = onPauseOnMuteChange,
@@ -183,6 +186,7 @@ private fun listeningItems(): List<SettingsItem> {
         switchItem(
             key = "Save Player's last state",
             title = stringResource(R.string.playback_save_state),
+            description = stringResource(R.string.playback_save_state_desc),
             icon = painterResource(R.drawable.cached),
             checked = persistentQueue,
             onCheckedChange = onPersistentQueueChange,
@@ -191,6 +195,7 @@ private fun listeningItems(): List<SettingsItem> {
         switchItem(
             key = "Keep shuffle on",
             title = stringResource(R.string.settings_persistent_shuffle),
+            description = stringResource(R.string.settings_persistent_shuffle_desc),
             icon = painterResource(R.drawable.shuffle),
             checked = persistentShuffle,
             onCheckedChange = onPersistentShuffleChange,
@@ -198,6 +203,7 @@ private fun listeningItems(): List<SettingsItem> {
         switchItem(
             key = "Skip Silence",
             title = stringResource(R.string.playback_skip_silence),
+            description = stringResource(R.string.playback_skip_silence_desc),
             icon = painterResource(R.drawable.skip_next),
             checked = skipSilence,
             onCheckedChange = onSkipSilenceChange,
@@ -231,6 +237,7 @@ private fun failureItems(): List<SettingsItem> {
         switchItem(
             key = "Don't skip on failure",
             title = stringResource(R.string.settings_dont_skip_failure),
+            description = stringResource(R.string.settings_dont_skip_failure_desc),
             icon = painterResource(R.drawable.skip_next),
             checked = dontSkipOnFailure,
             onCheckedChange = onDontSkipOnFailureChange,

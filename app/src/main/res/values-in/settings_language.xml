@@ -342,4 +342,7 @@
     <string name="p11_wallpaper_set">Wallpaper dipasang</string>
     <string name="p11_wallpaper_failed">Gambar ini tidak bisa dibuka, coba yang lain</string>
     <string name="p11_glass_off">Gaya bilah Kaca tidak bisa digambar di ponsel ini, jadi bilah dikembalikan ke Solid. Kamu bisa mencoba Kaca lagi di Penyesuaian.</string>
+    <plurals name="settings_ai_artists_count">
+    <item quantity="other">%d artis</item>
+    </plurals>
 </resources>

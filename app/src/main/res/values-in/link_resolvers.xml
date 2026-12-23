@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="streaming_share_tile">App streaming</string>
+    <string name="streaming_share_tile_hint">Spotify, Apple Music, dan lainnya</string>
+    <string name="streaming_share_title">Bagikan ke app streaming</string>
+    <string name="streaming_share_subtitle">Temukan lagu ini di layanan musik lain</string>
+    <string name="streaming_share_local_file">Tautan streaming tidak tersedia untuk berkas lokal. Pilih lagu yang punya sumber online.</string>
+    <string name="streaming_share_finding">Mencari lagu ini…</string>
+    <string name="streaming_share_copy">Salin tautan</string>
+    <string name="streaming_share_open">Buka</string>
+    <string name="streaming_share_share">Bagikan</string>
+    <string name="streaming_share_chooser">Bagikan tautan</string>
+    <string name="streaming_share_another">Pilih layanan lain</string>
+    <string name="streaming_share_try_again">Coba lagi</string>
+    <string name="streaming_share_copied">Tautan %1$s disalin</string>
+    <string name="streaming_share_found_by">Ditemukan oleh %1$s</string>
+    <string name="streaming_share_approximate">Perkiraan: ini membuka pencarian di %1$s, bukan lagu yang persis</string>
+    <string name="streaming_share_no_resolver">Belum ada pencari tautan yang aktif. Nyalakan di Pengaturan, di bagian Bagikan ke app streaming.</string>
+    <string name="streaming_share_offline">Tidak bisa menjangkau pencari tautan. Periksa koneksi lalu coba lagi.</string>
+    <string name="streaming_share_not_found">Lagu ini tidak ditemukan di %1$s.</string>
+    <string name="settings_share_streaming_title">Bagikan ke app streaming</string>
+    <string name="settings_share_streaming_desc">Menambah satu baris di lembar bagikan. Mengirim tautan lagu ke pencari yang kamu pilih di bawah.</string>
+    <string name="settings_link_resolvers_title">Pencari tautan</string>
+    <string name="settings_link_resolvers_desc">%1$d dari %2$d aktif, dicoba dari atas ke bawah</string>
+    <string name="link_resolvers_sheet_title">Pencari tautan</string>
+    <string name="link_resolvers_sheet_hint">Dicoba dari atas ke bawah sampai ada yang menemukan lagunya. Tahan dan geser untuk mengurutkan.</string>
+    <string name="link_resolvers_add">Tambah pencari</string>
+    <string name="link_resolvers_restore">Kembalikan bawaan</string>
+    <string name="link_resolvers_done">Selesai</string>
+    <string name="link_resolvers_remove">Hapus</string>
+    <string name="link_resolvers_test">Uji</string>
+    <string name="link_resolvers_testing">Menguji…</string>
+    <string name="link_resolvers_works">Berhasil</string>
+    <string name="link_resolvers_failed">Gagal, uji lagi</string>
+    <string name="link_resolvers_kurl_public">Instans Kurl publik</string>
+    <string name="link_resolvers_self_host">Kelola Kurl sendiri (GitHub)</string>
+    <string name="link_resolvers_custom_title">Pencari kompatibel Kurl</string>
+    <string name="link_resolvers_custom_endpoint">Alamat, misalnya https://kurl.example.workers.dev</string>
+</resources>

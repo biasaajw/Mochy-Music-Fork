@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="xmix_title">Crossfade</string>
+    <string name="xmix_back">Audio Lab</string>
+    <string name="xmix_off">Mati</string>
+    <string name="xmix_off_desc">Biasa saja</string>
+    <string name="xmix_auto">Crossfade otomatis</string>
+    <string name="xmix_auto_desc">Perpaduan halus %1$d detik dari tiap lagu ke lagu berikutnya</string>
+    <string name="xmix_manual">Crossfade manual</string>
+    <string name="xmix_manual_desc">Atur crossfade sendiri</string>
+    <string name="xmix_length">Panjang</string>
+    <string name="xmix_crossmix">CrossMix</string>
+    <string name="xmix_crossmix_desc">Gaya DJ: membaca tempo, ketukan, nada dasar, energi, dan posisi vokal tiap lagu, lalu memilih satu dari 27 transisi yang paling pas, jadi dua vokal tidak pernah saling menimpa</string>
+    <string name="xmix_crossmix_desc_unavailable">Masih disetel, jadi belum bisa dinyalakan. Mix gaya DJ yang membaca tempo, ketukan, nada dasar, dan vokal tiap lagu</string>
+    <string name="xmix_gapless">Jaga album gapless tetap utuh</string>
+    <string name="xmix_in_progress">Sedang dikerjakan</string>
+    <string name="xmix_transport_title">Transisi jeda, putar, maju, dan mundur</string>
+    <string name="xmix_fade_enable">Nyalakan fade</string>
+    <string name="xmix_fade_enable_desc">Memudarkan musik saat kamu menjeda atau melewati, dan memudarkannya masuk saat kamu memutar</string>
+    <string name="xmix_layered_effect">Efek berlapis</string>
+    <string name="xmix_layered_effect_desc">Efek CrossMix di atas fade, seperti jejak gema atau piringan yang berputar balik</string>
+    <string name="xmix_choose_effect">Pilih efek</string>
+    <string name="xmix_effect_none">Tidak ada</string>
+    <string name="xmix_effect_echo">Gema</string>
+    <string name="xmix_effect_rewind">Putar balik</string>
+    <string name="xmix_effect_tape_stop">Tape stop</string>
+    <string name="xmix_effect_far_away">Memudar menjauh</string>
+    <string name="xmix_effect_reverb">Kucuran reverb</string>
+    <string name="xmix_effect_filter">Sapuan filter</string>
+    <string name="xmix_test_title">Uji pada lagu ini</string>
+</resources>
