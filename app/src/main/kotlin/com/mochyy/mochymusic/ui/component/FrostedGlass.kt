@@ -81,12 +81,15 @@ fun FrostedChromeGlass(
     fallbackBlur: Boolean = true,
     // lets chrome bars outside LocalAppContentObscured pause fallback captures behind the open player
     obscured: (() -> Boolean)? = null,
+    // a look's own glass module may draw the bar; the Kaca style turns that off, so it always gets this frosted chrome
+    // and never reaches a runtime shader
+    allowModuleGlass: Boolean = true,
 ) {
     if (LookTheme.noBlur) {
         Box(modifier = modifier.fillMaxSize().background(LookTheme.cardFill(Color.Black)))
         return
     }
-    val moduleGlass = rememberChromeModuleGlass()
+    val moduleGlass = if (allowModuleGlass) rememberChromeModuleGlass() else null
     // if the captured backdrop was discarded, keep mochy's own frosted chrome until a fresh capture lands
     state.drawGeneration
     val backdropReady = state.renderNode?.let { Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || glassNodeHasContent(it) } ?: false

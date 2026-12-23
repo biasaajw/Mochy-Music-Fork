@@ -99,6 +99,7 @@ import com.mochyy.mochymusic.viewmodels.coverKey
 import com.mochyy.mochymusic.viewmodels.OnlineSearchSuggestionViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import com.mochyy.mochymusic.ui.component.searchScrim
 import com.mochyy.mochymusic.ui.component.navigateToTab
 import com.mochyy.mochymusic.ui.component.RemoteFocus
 
@@ -261,19 +262,10 @@ fun SearchScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(SearchColors.page(pureBlack))
+            // while the field is being typed in over a wallpaper, a soft dark wash keeps the typed words readable; it
+            // follows the app's Kontras otomatis switch and is only there while the field has the keyboard
+            .searchScrim(fieldFocused)
     ) {
-
-        // while the field is being typed in over a wallpaper, a soft dark wash keeps the typed words readable;
-        // it follows the app's Kontras otomatis switch and fades with the search's own open-close motion
-        val searchScrim = com.mochyy.mochymusic.ui.theme.BackdropRuntime.searchScrim()
-        if (showActive && searchScrim != Color.Transparent) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = activeProgress.value }
-                    .background(searchScrim)
-            )
-        }
 
         Box(
             modifier = Modifier

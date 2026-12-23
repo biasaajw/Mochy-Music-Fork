@@ -120,3 +120,29 @@ Provider modules and their order, download location pickers (phone, memory card,
 ### Patch 11 — Kaca cair bawaan (tanpa pack Vitro)
 
 Gaya Kaca sekarang memakai shader AGSL bawaan Mochy di `VitroChromeGlass.kt`: bentuk pil kaca dengan tepi melengkung, kabur halus, rim bercahaya, inner glow, dan sedikit penguatan warna mirip Vitro — tanpa modul atau pack. Di Android 13+ shader berjalan lewat RuntimeShader; di bawah itu otomatis memakai kaca bufet bawaan Mochy.
+
+## Patch 11b — Koreksi Patch 11 (gaya bilah, kaca, sumber gambar, rasio, skrim)
+
+Bagian ini memperbaiki lima hal dari Patch 11 di atas; yang bertentangan diganti oleh baris di sini.
+
+| Area | Change | Where |
+|---|---|---|
+| Gaya bilah Wallpaper | Kembali ke gaya Patch 10: gambar wallpaper, crop dan filter yang sama dengan latar digambar di dalam bilah, ditambah blur ±9 dp di atas blur halaman dan tint 16% supaya tab tetap terbaca. Tidak lagi transparan. | `AppBarBackground.kt` (`WallpaperChrome`) |
+| Gaya Kaca tanpa shader | Gaya Kaca tidak lagi memakai shader AGSL bawaan (`VitroChromeGlass.kt` dihapus): bilah memakai kaca bufet Mochy (`FrostedChromeGlass`, jalur `GlassPillBackground`) dengan sheen gradien tipis di tepi atas. `allowModuleGlass = false` memastikan gaya ini tidak pernah masuk jalur `ModuleChromeGlass`. | `AppBarBackground.kt`, `FrostedGlass.kt`, `VitroChromeGlass.kt` (dihapus) |
+| Pengaman kaca | Sebelum bilah kaca digambar, penanda `glass_guard` ditulis; kalau app mati dan penanda masih ada saat start, gaya bilah dikembalikan ke Solid sekali dan pengguna diberi tahu lewat toast. Penanda dihapus setelah bilah bertahan 12 detik, jadi HP yang normal tidak pernah berubah setelannya. | `component/GlassGuard.kt` (baru), `App.kt` (`onCreate`) |
+| Sumber gambar wallpaper | "Pilih gambar wallpaper" membuka sheet dua pilihan: **Galeri** (`PickVisualMedia`, photo picker) dan **File manager** (`OpenDocument("image/*")`). Keduanya disalin ke penyimpanan app (`AppWallpaper.save`), tidak minta izin, lalu langsung membuka Edit wallpaper. Gambar yang gagal dibaca memberi pesan. | `WallpaperPickerSheet.kt` (baru), `StudioInCustomise.kt`, `AppearanceStudioScreen.kt` (`setWallpaper(uri, onDone)`) |
+| Rasio & crop editor | Bingkai mengikuti rasio jendela aplikasi (dibaca dari ukuran layar editor), bukan rasio gambar. `coverCrop()` menghitung potongan dengan rasio itu, `zoomOf()` membaca crop lama. Zoom 1×–3×, geser hanya pada sisi yang masih ada gambar; gambar yang sudah pas tidak bisa digeser. Preview memakai `aspectRatio(rasio aplikasi)` sehingga sama dengan hasil di app. Tombol rasio Free/1:1/4:3/16:9/9:16 diganti keterangan "Rasio aplikasi". | `WallpaperRenderer.kt` (`coverCrop`, `zoomOf`, `drawWallpaper`), `WallpaperEditorScreen.kt` |
+| Data crop lama | `drawWallpaper()` memotong sisi sumber sampai rasionya sama dengan kotak tujuan, jadi crop lama yang rasionya meleset tidak lagi gepeng (di latar maupun di bilah) tanpa migrasi data. | `WallpaperRenderer.kt` |
+| Skrim pencarian | Halaman hasil pencarian tidak lagi selalu gelap: skrim mengikuti fokus kolom cari (`searchActive`), jadi muncul saat diketuk untuk mengetik dan hilang saat fokus lepas. Layar Cari memakai `fieldFocused`, bukan status terbuka pencarian. | `OnlineSearchResult.kt`, `SearchScreen.kt` |
+| Teks | Teks baru dua bahasa: `p11_we_ratio_app`, `p11_we_ratio_desc`, `p11_we_zoom_value`, `p11_we_hint_zoom`, `p11_wallpaper_pick_from`, `p11_wallpaper_gallery(_desc)`, `p11_wallpaper_files(_desc)`, `p11_wallpaper_set`, `p11_wallpaper_failed`, `p11_glass_off`. Keterangan gaya Kaca dan Wallpaper diperbarui (tidak lagi menyebut shader). | `res/values/settings_language.xml`, `res/values-in/settings_language.xml` |
+
+### Patch 11b test checklist
+
+1. Gaya bilah Wallpaper: gambar tampil di dalam bilah dan pemutar mini, blur halus, tab terbaca di wallpaper terang dan gelap.
+2. Gaya Kaca: bilah dan pemutar mini buram dengan tepi atas bercahaya; tidak ada force close di Android 13 ke atas dan di bawahnya.
+3. Matikan paksa app saat bilah Kaca tampil, buka lagi: bilah kembali Solid dengan satu pesan, lalu setelan bisa dicoba lagi.
+4. Pilih gambar wallpaper: sheet menawarkan Galeri dan File manager; keduanya memasang gambar dan membuka editor.
+5. Pilih file gambar rusak lewat File manager: pesan "tidak bisa dibuka", app tetap jalan.
+6. Editor: foto lanskap dan potret tidak gepeng, tidak ada area kosong saat zoom paling kecil, geser berhenti di tepi, keterangan rasio sesuai layar HP.
+7. Rotasi ponsel: wallpaper tetap mengisi layar tanpa gepeng.
+8. Halaman hasil pencarian terang saat hanya melihat hasil; ketuk kolom cari → gelap; tutup keyboard → terang lagi.

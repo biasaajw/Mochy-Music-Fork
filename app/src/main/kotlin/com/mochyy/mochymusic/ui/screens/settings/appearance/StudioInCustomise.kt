@@ -299,8 +299,13 @@ internal fun StudioLooksSection(
     val importPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) state.importFrom(uri)
     }
-    val wallpaperPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) state.setWallpaper(uri)
+    // where the picture comes from is asked first: the gallery or the file manager; the editor opens once it is saved
+    var wallpaperSourcesOpen by remember { mutableStateOf(false) }
+    val wallpaperSources = rememberWallpaperSourceActions { uri ->
+        state.setWallpaper(uri) { saved -> if (saved) onEditWallpaper() }
+    }
+    if (wallpaperSourcesOpen) {
+        WallpaperSourceSheet(wallpaperSources, onDismiss = { wallpaperSourcesOpen = false })
     }
     var exportPick by remember { mutableStateOf(false) }
     var managePick by remember { mutableStateOf(false) }
@@ -337,7 +342,7 @@ internal fun StudioLooksSection(
                             iconShape = CircleShape,
                             highlightKey = "Choose wallpaper",
                             searchText = "Choose wallpaper picture background",
-                            onClick = { wallpaperPicker.launch(arrayOf("image/*")) },
+                            onClick = { wallpaperSourcesOpen = true },
                         ),
                         SettingsItem(
                             title = { Text(stringResource(R.string.p10_wallpaper_edit)) },

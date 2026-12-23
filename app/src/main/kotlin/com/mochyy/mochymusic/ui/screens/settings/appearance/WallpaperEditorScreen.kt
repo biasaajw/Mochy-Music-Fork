@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,6 +28,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -44,9 +46,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntSize
-import androidx.datastore.preferences.core.edit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.datastore.preferences.core.edit
 import androidx.navigation.NavController
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.constants.WallpaperBlurKey
@@ -60,26 +62,38 @@ import com.mochyy.mochymusic.constants.WallpaperGrayKey
 import com.mochyy.mochymusic.constants.WallpaperSaturationKey
 import com.mochyy.mochymusic.ui.theme.AppWallpaper
 import com.mochyy.mochymusic.ui.theme.WallpaperCanvas
-import com.mochyy.mochymusic.ui.theme.wallpaperCropOf
+import com.mochyy.mochymusic.ui.theme.coverCrop
 import com.mochyy.mochymusic.ui.theme.wallpaperFilter
+import com.mochyy.mochymusic.ui.theme.zoomOf
 import com.mochyy.mochymusic.utils.dataStore
 import com.mochyy.mochymusic.utils.rememberPreference
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.Locale
+import kotlin.math.roundToInt
 
 const val WallpaperEditorRoute = "wallpaper_editor"
 
+/** the zoom the editor offers: 1 is the picture just covering the app's frame, 3 is a third of the picture across */
+private const val MinZoom = 1f
+private const val MaxZoom = 3f
+
 /**
- * The wallpaper editor: the preview sits large at the top and is the before-apply view itself. Pinch and drag to
- * pick the part of the picture that fills the screen, choose a ratio, blur it and tune the colour, then Terapkan.
+ * The wallpaper editor. The picture is always framed the way the app draws it: the window's own width-to-height ratio
+ * decides how much of the picture is used, so it can only be cropped around its middle, never squashed. Pinch zooms
+ * (1x to 3x) and a drag moves the window, but only along a side where there is picture left over; a picture that
+ * already has the window's ratio is shown whole and cannot be moved at all.
  */
 @Composable
 fun WallpaperEditorScreen(navController: NavController) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val configuration = LocalConfiguration.current
-    val screenRatio = (configuration.screenWidthDp.toFloat() / configuration.screenHeightDp.toFloat().coerceAtLeast(1f))
+    // the window's own ratio, read from the screen this editor fills; the configuration is only the first frame's guess
+    val configRatio = configuration.screenWidthDp.toFloat() / configuration.screenHeightDp.coerceAtLeast(1).toFloat()
+    var windowRatio by remember { mutableFloatStateOf(0f) }
+    val ratio = if (windowRatio > 0.01f) windowRatio else configRatio
 
     var image by remember { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(Unit) {
@@ -96,42 +110,63 @@ fun WallpaperEditorScreen(navController: NavController) {
     val (savedSaturation) = rememberPreference(WallpaperSaturationKey, defaultValue = 1f)
     val (savedGray) = rememberPreference(WallpaperGrayKey, defaultValue = false)
 
-    var cropX by remember { mutableStateOf(savedCropX) }
-    var cropY by remember { mutableStateOf(savedCropY) }
-    var cropW by remember { mutableStateOf(savedCropW) }
-    var cropH by remember { mutableStateOf(savedCropH) }
+    var zoom by remember { mutableFloatStateOf(MinZoom) }
+    var centerX by remember { mutableFloatStateOf(0.5f) }
+    var centerY by remember { mutableFloatStateOf(0.5f) }
     var blur by remember { mutableStateOf(savedBlur) }
     var brightness by remember { mutableStateOf(savedBrightness) }
     var contrast by remember { mutableStateOf(savedContrast) }
     var saturation by remember { mutableStateOf(savedSaturation) }
     var gray by remember { mutableStateOf(savedGray) }
-    // pixel ratio of the locked crop, 0 when free
-    var lockedRatio by remember { mutableStateOf(0f) }
     var previewSize by remember { mutableStateOf(IntSize.Zero) }
+    var readSaved by remember { mutableStateOf(false) }
 
-    fun applyAspect(ratio: Float) {
-        lockedRatio = ratio
-        val img = image
-        val imgRatio = if (img != null) img.width.toFloat() / img.height.coerceAtLeast(1) else 1f
-        // crop fractions whose pixel size matches the wanted ratio
-        val w: Float
-        val h: Float
-        if (ratio > imgRatio) {
-            w = 1f
-            h = (imgRatio / ratio).coerceIn(0.05f, 1f)
-        } else {
-            h = 1f
-            w = (ratio / imgRatio).coerceIn(0.05f, 1f)
-        }
-        val oldCx = cropX + cropW / 2f
-        val oldCy = cropY + cropH / 2f
-        cropW = w
-        cropH = h
-        cropX = (oldCx - w / 2f).coerceIn(0f, 1f - w)
-        cropY = (oldCy - h / 2f).coerceIn(0f, 1f - h)
+    // the saved crop is read back once the picture and the window's ratio are both known: a crop saved before this
+    // version (or on a differently shaped window) is pulled to the closest framing that still has the window's ratio
+    LaunchedEffect(image, ratio) {
+        val picture = image ?: return@LaunchedEffect
+        if (readSaved) return@LaunchedEffect
+        readSaved = true
+        val base = coverCrop(picture.width, picture.height, ratio, MinZoom)
+        zoom = if (savedCropW in 0.02f..1f) zoomOf(base.w, savedCropW) else MinZoom
+        centerX = (savedCropX + savedCropW / 2f).takeIf { it in 0f..1f } ?: 0.5f
+        centerY = (savedCropY + savedCropH / 2f).takeIf { it in 0f..1f } ?: 0.5f
+        val framed = coverCrop(picture.width, picture.height, ratio, zoom, centerX, centerY)
+        centerX = framed.x + framed.w / 2f
+        centerY = framed.y + framed.h / 2f
     }
 
-    Column(Modifier.fillMaxSize().background(Color(0xFF0E0E10))) {
+    val crop = image?.let { picture ->
+        coverCrop(picture.width, picture.height, ratio, zoom, centerX, centerY)
+    }
+
+    fun apply() {
+        val picture = image ?: return
+        val framed = coverCrop(picture.width, picture.height, ratio, zoom, centerX, centerY)
+        scope.launch {
+            context.dataStore.edit {
+                it[WallpaperCropXKey] = framed.x
+                it[WallpaperCropYKey] = framed.y
+                it[WallpaperCropWKey] = framed.w
+                it[WallpaperCropHKey] = framed.h
+                it[WallpaperBlurKey] = blur
+                it[WallpaperBrightnessKey] = brightness
+                it[WallpaperContrastKey] = contrast
+                it[WallpaperSaturationKey] = saturation
+                it[WallpaperGrayKey] = gray
+            }
+            navController.navigateUp()
+        }
+    }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(Color(0xFF0E0E10))
+            .onSizeChanged { size ->
+                if (size.width > 0 && size.height > 0) windowRatio = size.width.toFloat() / size.height
+            },
+    ) {
         Row(
             Modifier.fillMaxWidth().padding(start = 12.dp, end = 16.dp, top = 44.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -150,121 +185,85 @@ fun WallpaperEditorScreen(navController: NavController) {
                 modifier = Modifier.weight(1f).padding(start = 4.dp),
             )
             TextButton(onClick = { navController.navigateUp() }) { Text(stringResource(R.string.p10_we_cancel)) }
-            TextButton(onClick = {
-                scope.launch {
-                    context.dataStore.edit {
-                        it[WallpaperCropXKey] = cropX
-                        it[WallpaperCropYKey] = cropY
-                        it[WallpaperCropWKey] = cropW
-                        it[WallpaperCropHKey] = cropH
-                        it[WallpaperBlurKey] = blur
-                        it[WallpaperBrightnessKey] = brightness
-                        it[WallpaperContrastKey] = contrast
-                        it[WallpaperSaturationKey] = saturation
-                        it[WallpaperGrayKey] = gray
-                    }
-                    navController.navigateUp()
-                }
-            }) { Text(stringResource(R.string.p10_we_apply)) }
+            TextButton(onClick = { apply() }) { Text(stringResource(R.string.p10_we_apply)) }
         }
 
-        // the preview is also the before-apply view: what you see here is what the app uses
+        // the preview is the picture in the app's own frame, so what is here is exactly what the app draws behind every page
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .padding(horizontal = 16.dp)
-                .clip(RoundedCornerShape(24.dp))
-                .background(Color.Black)
-                .onSizeChanged { previewSize = it }
-                .pointerInput(Unit) {
-                    detectTransformGestures { _, pan, zoom, _ ->
-                        val img = image ?: return@detectTransformGestures
-                        val newW = (cropW / zoom).coerceIn(0.05f, 1f)
-                        val newH = if (lockedRatio > 0f) {
-                            (newW * (img.height / img.width.toFloat()) * lockedRatio).coerceIn(0.05f, 1f)
-                        } else {
-                            (cropH / zoom).coerceIn(0.05f, 1f)
-                        }
-                        val w = if (lockedRatio > 0f) {
-                            // keep the locked ratio after clamping the height
-                            val imgRatio = img.width.toFloat() / img.height
-                            (newH / imgRatio * lockedRatio).let { candidate ->
-                                if (candidate > newW) newW else candidate
-                            }
-                        } else newW
-                        val cx = cropX + cropW / 2f
-                        val cy = cropY + cropH / 2f
-                        val previewW = previewSize.width.coerceAtLeast(1).toFloat()
-                        val previewH = previewSize.height.coerceAtLeast(1).toFloat()
-                        // dragging the picture right moves the crop window left
-                        val dx = -pan.x / previewW * cropW
-                        val dy = -pan.y / previewH * cropH
-                        val next = wallpaperCropOf(cx + dx - w / 2f, cy + dy - newH / 2f, w, newH)
-                        cropX = next.x
-                        cropY = next.y
-                        cropW = next.w
-                        cropH = next.h
-                    }
-                },
+                .padding(horizontal = 16.dp),
             contentAlignment = Alignment.Center,
         ) {
-            val img = image
-            if (img != null) {
-                WallpaperCanvas(
-                    image = img,
-                    crop = wallpaperCropOf(cropX, cropY, cropW, cropH),
-                    blur = blur,
-                    filter = wallpaperFilter(brightness, contrast, saturation, gray),
-                    modifier = Modifier.fillMaxSize(),
-                )
-                Text(
-                    stringResource(R.string.p10_we_hint),
-                    color = Color.White.copy(alpha = 0.65f),
-                    fontSize = 11.sp,
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp),
-                )
-            } else {
-                Text(stringResource(R.string.p10_we_need_image), color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(ratio.coerceIn(0.3f, 3f))
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(Color.Black)
+                    .onSizeChanged { previewSize = it }
+                    .pointerInput(ratio) {
+                        detectTransformGestures { _, pan, gestureZoom, _ ->
+                            val picture = image ?: return@detectTransformGestures
+                            zoom = (zoom * gestureZoom).coerceIn(MinZoom, MaxZoom)
+                            val framed = coverCrop(picture.width, picture.height, ratio, zoom, centerX, centerY)
+                            val previewW = previewSize.width.coerceAtLeast(1).toFloat()
+                            val previewH = previewSize.height.coerceAtLeast(1).toFloat()
+                            // a window that already fills the picture on one side has no room to move on that side
+                            val nextX = centerX - pan.x / previewW * framed.w
+                            val nextY = centerY - pan.y / previewH * framed.h
+                            centerX = nextX.coerceIn(framed.w / 2f, 1f - framed.w / 2f)
+                            centerY = nextY.coerceIn(framed.h / 2f, 1f - framed.h / 2f)
+                        }
+                    },
+            ) {
+                val picture = image
+                if (picture != null && crop != null) {
+                    WallpaperCanvas(
+                        image = picture,
+                        crop = crop,
+                        blur = blur,
+                        filter = wallpaperFilter(brightness, contrast, saturation, gray),
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    Text(
+                        stringResource(if (zoom > MinZoom + 0.01f) R.string.p11_we_hint_zoom else R.string.p10_we_hint),
+                        color = Color.White.copy(alpha = 0.65f),
+                        fontSize = 11.sp,
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp),
+                    )
+                } else {
+                    Text(stringResource(R.string.p10_we_need_image), color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp)
+                }
             }
         }
 
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(300.dp)
+                .weight(0.9f)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(stringResource(R.string.p10_we_ratio), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-                listOf(
-                    stringResource(R.string.p10_we_free) to 0f,
-                    stringResource(R.string.p10_we_screen) to screenRatio,
-                    "1:1" to 1f,
-                    "4:3" to 4f / 3f,
-                    "16:9" to 16f / 9f,
-                    "9:16" to 9f / 16f,
-                ).forEach { (label, ratio) ->
-                    val selected = if (ratio == 0f) lockedRatio == 0f else kotlin.math.abs(lockedRatio - ratio) < 0.01f
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (selected) MaterialTheme.colorScheme.primaryContainer else Color(0xFF1C1C1E))
-                            .clickable { if (ratio == 0f) lockedRatio = 0f else applyAspect(ratio) }
-                            .padding(vertical = 8.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            label,
-                            fontSize = 11.sp,
-                            color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else Color.White.copy(alpha = 0.8f),
-                        )
-                    }
-                }
-            }
+            Text(
+                stringResource(R.string.p11_we_ratio_app, appRatioLabel(ratio)),
+                color = Color.White.copy(alpha = 0.85f),
+                fontSize = 12.sp,
+            )
+            Text(
+                stringResource(R.string.p11_we_ratio_desc),
+                color = Color.White.copy(alpha = 0.55f),
+                fontSize = 11.sp,
+            )
+            Text(
+                stringResource(R.string.p11_we_zoom_value, "${(zoom * 100f).roundToInt()}"),
+                color = Color.White.copy(alpha = 0.7f),
+                fontSize = 12.sp,
+                modifier = Modifier.padding(top = 2.dp),
+            )
             EditorSlider(stringResource(R.string.p10_we_blur), blur, 0f..24f, "${blur.toInt()}") { blur = it }
             EditorSlider(stringResource(R.string.p10_we_brightness), brightness, -0.5f..0.5f, "${(brightness * 100).toInt()}%") { brightness = it }
             EditorSlider(stringResource(R.string.p10_we_contrast), contrast, 0.4f..2f, String.format("%.2f", contrast)) { contrast = it }
@@ -279,6 +278,15 @@ fun WallpaperEditorScreen(navController: NavController) {
             Spacer(Modifier.height(8.dp))
         }
     }
+}
+
+/** "9:19,5" for a window this tall, so the editor says in words what the framing follows */
+private fun appRatioLabel(ratio: Float): String {
+    if (ratio <= 0.01f) return "9:16"
+    val height = 9f / ratio
+    val rounded = (height * 10f).roundToInt() / 10f
+    val text = if (rounded % 1f == 0f) rounded.toInt().toString() else String.format(Locale.US, "%.1f", rounded).replace('.', ',')
+    return "9:$text"
 }
 
 @Composable

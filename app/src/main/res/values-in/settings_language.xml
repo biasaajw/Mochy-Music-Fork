@@ -139,10 +139,10 @@
     <string name="p10_bottombar_solid">Solid</string>
     <string name="p10_bottombar_gradient">Gradien</string>
     <string name="p10_bottombar_wallpaper">Wallpaper</string>
-    <string name="p10_bottombar_glass_desc">Kaca memakai shader kaca cair bawaan Mochy yang dibuat mirip Vitro, dengan tepi melengkung, rim bercahaya, dan glow lembut. Tidak butuh modul.</string>
+    <string name="p10_bottombar_glass_desc">Kaca memburamkan halaman di belakang bilah dan menerangi tepi atasnya. Ini kaca bufet bawaan Mochy, jadi tidak butuh modul atau shader.</string>
     <string name="p10_bottombar_solid_desc">Solid memakai warna latar panel dari setelan warna lanjutan.</string>
     <string name="p10_bottombar_gradient_desc">Gradien memakai warna dan arah gradien dari latar aplikasi.</string>
-    <string name="p10_bottombar_wallpaper_desc">Wallpaper memakai gambar latar aplikasi sebagai latar bilah bawah.</string>
+    <string name="p10_bottombar_wallpaper_desc">Wallpaper menaruh gambar latar kamu di dalam bilahnya sendiri, diburamkan sedikit, dengan bingkai yang sama seperti halaman di belakangnya.</string>
     <string name="p10_autocontrast_desc">Menebalkan kartu dan bilah sesuai kecerahan latar, supaya judul tetap terbaca di atas foto terang.</string>
     <string name="p10_autocontrast_scope">Berlaku di: kartu, kolom cari, dan bilah bawah</string>
     <string name="p10_we_title">Edit wallpaper</string>
@@ -328,6 +328,18 @@
     <string name="settings_view_label">tampilan</string>
     <string name="settings_view_grid">Tampilan kisi</string>
     <string name="settings_view_list">Tampilan daftar</string>
-    <string name="p10_glass_notice">Kaca sekarang memakai efek kaca cair bawaan Mochy yang mirip Vitro. Tidak perlu pack atau modul.</string>
+    <string name="p10_glass_notice">Kaca memburamkan apa pun di belakang bilah, dengan tepi atas yang bercahaya. Ini kaca bufet bawaan Mochy: tidak perlu pack atau modul.</string>
     <string name="p10_glass_short">Kaca memakai efek kaca cair bawaan Mochy.</string>
+    <string name="p11_we_ratio_app">Rasio aplikasi · %1$s</string>
+    <string name="p11_we_ratio_desc">Bingkai mengikuti rasio layar aplikasi, jadi gambar hanya dipotong, tidak pernah dipelarkan. Cubit untuk zoom dan geser untuk memindahkan; gambar yang sudah pas dengan layar tidak bisa digeser.</string>
+    <string name="p11_we_zoom_value">Zoom %1$s%%</string>
+    <string name="p11_we_hint_zoom">Cubit untuk zoom, geser untuk memindahkan</string>
+    <string name="p11_wallpaper_pick_from">Pilih gambar dari</string>
+    <string name="p11_wallpaper_gallery">Galeri</string>
+    <string name="p11_wallpaper_gallery_desc">Foto dan album di ponsel, seperti tampilan galeri bawaan</string>
+    <string name="p11_wallpaper_files">File manager</string>
+    <string name="p11_wallpaper_files_desc">Telusuri folder: Unduhan, kartu memori, penyimpanan cloud</string>
+    <string name="p11_wallpaper_set">Wallpaper dipasang</string>
+    <string name="p11_wallpaper_failed">Gambar ini tidak bisa dibuka, coba yang lain</string>
+    <string name="p11_glass_off">Gaya bilah Kaca tidak bisa digambar di ponsel ini, jadi bilah dikembalikan ke Solid. Kamu bisa mencoba Kaca lagi di Penyesuaian.</string>
 </resources>

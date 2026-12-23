@@ -272,7 +272,7 @@ internal class StudioState(private val context: Context, private val scope: Coro
     }
 
     // the picture is saved as one shrunk file in the app's storage and the background switches to it; it is not part of profiles or exported files
-    fun setWallpaper(uri: Uri) {
+    fun setWallpaper(uri: Uri, onDone: (Boolean) -> Unit = {}) {
         scope.launch {
             val saved = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { AppWallpaper.save(context, uri) }
             if (saved) {
@@ -280,10 +280,12 @@ internal class StudioState(private val context: Context, private val scope: Coro
                     it[WallpaperVersionKey] = System.currentTimeMillis()
                     it[BackgroundModeKey] = "WALLPAPER"
                 }
-                toast("Wallpaper set")
+                toast(context.getString(R.string.p11_wallpaper_set))
             } else {
-                toast("Could not use that picture")
+                // a file picked from a folder can be a broken picture or not a picture at all
+                toast(context.getString(R.string.p11_wallpaper_failed))
             }
+            onDone(saved)
         }
     }
 
@@ -340,8 +342,15 @@ fun AppearanceStudioScreen(navController: NavController) {
         if (uri != null) state.importFrom(uri)
     }
 
-    val wallpaperPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) state.setWallpaper(uri)
+    // the gallery or the file manager, then the editor
+    var wallpaperSourcesOpen by remember { mutableStateOf(false) }
+    val wallpaperSources = rememberWallpaperSourceActions { uri ->
+        state.setWallpaper(uri) { saved ->
+            if (saved) navController.navigate(WallpaperEditorRoute)
+        }
+    }
+    if (wallpaperSourcesOpen) {
+        WallpaperSourceSheet(wallpaperSources, onDismiss = { wallpaperSourcesOpen = false })
     }
 
     SubSettingsScaffold(title = "Appearance Studio", onBack = { navController.navigateUp() }) {
@@ -372,7 +381,7 @@ fun AppearanceStudioScreen(navController: NavController) {
                         iconShape = CircleShape,
                         highlightKey = "Choose wallpaper",
                         searchText = "Choose wallpaper picture background",
-                        onClick = { wallpaperPicker.launch(arrayOf("image/*")) },
+                        onClick = { wallpaperSourcesOpen = true },
                     ),
                     SettingsItem(
                         title = { Text("Remove the wallpaper picture") },

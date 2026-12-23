@@ -285,7 +285,9 @@ fun OnlineSearchResult(
         modifier = Modifier
             .fillMaxSize()
             .background(SearchColors.page(pureBlack))
-            .searchScrim(true)
+            // the wash is for typing, not for reading results: it comes back when the field is tapped again to search
+            // something else, and goes as soon as the field lets go
+            .searchScrim(searchActive)
     ) {
         BoxWithConstraints(
             modifier = Modifier
