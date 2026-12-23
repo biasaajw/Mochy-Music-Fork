@@ -1207,7 +1207,9 @@ class HomeViewModel @Inject constructor(
     private var lastLoadAt = 0L
     private val listeningRefresh = Mutex()
 
-    // home has no pull to refresh, it refreshes itself when your listening says it's worth it, two skips or four songs rebuild the listening rows, half an hour away reloads the page, never more than once a minute or on top of a running load
+    // Patch 12: Home refreshes on a pull and when the page is opened after a while (see refreshIfStale), and it still
+    // refreshes itself when your listening says it's worth it: two skips or four songs rebuild the listening rows, half
+    // an hour away reloads the page, never more than once a minute or on top of a running load
     fun onListeningBreak() {
         val sinceLoad = SystemClock.elapsedRealtime() - lastLoadAt
         if (lastLoadAt == 0L || sinceLoad < 60_000L || loadMutex.isLocked || listeningRefresh.isLocked) return
@@ -1216,6 +1218,20 @@ class HomeViewModel @Inject constructor(
         if (!stale && !tasteMoved) return
         viewModelScope.launch(Dispatchers.IO) {
             if (stale) load() else refreshFromListening()
+        }
+    }
+
+    /**
+     * Patch 12: opening Beranda after [maxAgeMillis] reloads it, so the shelves are not the same songs every time the
+     * app is opened. The running load and the one-a-minute guard are respected, and nothing is reloaded on a fresh
+     * start where the first load is already coming.
+     */
+    fun refreshIfStale(maxAgeMillis: Long = 15 * 60_000L) {
+        val sinceLoad = SystemClock.elapsedRealtime() - lastLoadAt
+        if (lastLoadAt == 0L || sinceLoad < maxAgeMillis) return
+        if (loadMutex.isLocked || listeningRefresh.isLocked) return
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { load() }
         }
     }
 

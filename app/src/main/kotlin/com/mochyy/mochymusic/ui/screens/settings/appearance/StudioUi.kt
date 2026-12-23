@@ -40,6 +40,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mochyy.mochymusic.constants.AutoContrastKey
+import com.mochyy.mochymusic.constants.BarShapeKey
+import com.mochyy.mochymusic.constants.BarTextureKey
 import com.mochyy.mochymusic.constants.BackdropPagesKey
 import com.mochyy.mochymusic.constants.BackgroundDimKey
 import com.mochyy.mochymusic.constants.PanelOpacityKey
@@ -280,6 +282,8 @@ internal fun StudioBackdropCards(bgMode: String) {
     val (pages, setPages) = rememberPreference(BackdropPagesKey, defaultValue = "all")
     val (navStyle, setNavStyle) = rememberPreference(NavBarStyleKey, defaultValue = "system")
     val (autoContrast, setAutoContrast) = rememberPreference(AutoContrastKey, defaultValue = true)
+    val (barShape, setBarShape) = rememberPreference(BarShapeKey, defaultValue = "pill")
+    val (barTexture, setBarTexture) = rememberPreference(BarTextureKey, defaultValue = "hair")
     val uiContext = LocalContext.current
 
     fun togglePage(page: AppPage, on: Boolean) {
@@ -304,7 +308,7 @@ internal fun StudioBackdropCards(bgMode: String) {
     )
 
     StudioSliderCard(
-        title = "Panel opacity",
+        title = stringResource(R.string.p12_panel_opacity),
         value = panelOpacity,
         range = 0f..1f,
         description = stringResource(R.string.p10_panel_opacity_desc),
@@ -315,7 +319,7 @@ internal fun StudioBackdropCards(bgMode: String) {
 
     if (bgMode == "WALLPAPER") {
         StudioCard(
-            title = "Tampilkan wallpaper di",
+            title = stringResource(R.string.p12_wallpaper_show_on),
             description = stringResource(R.string.p10_wallpaper_pages_desc),
             scope = stringResource(R.string.p10_wallpaper_pages_scope),
         ) {
@@ -414,12 +418,48 @@ internal fun StudioBackdropCards(bgMode: String) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 6.dp, start = 2.dp),
                 )
+                // Patch 12: the outline of the bar and the edge of its glass, independent of which style it is
+                Text(
+                    stringResource(R.string.p12_bar_shape),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(top = 12.dp, start = 2.dp, bottom = 6.dp),
+                )
+                StudioSegmented(
+                    options = listOf(
+                        "pill" to stringResource(R.string.p12_bar_shape_pill),
+                        "slab" to stringResource(R.string.p12_bar_shape_slab),
+                        "box" to stringResource(R.string.p12_bar_shape_box),
+                    ),
+                    selected = barShape,
+                    onSelect = { setBarShape(it) },
+                )
+                Text(
+                    stringResource(R.string.p12_bar_texture),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(top = 12.dp, start = 2.dp, bottom = 6.dp),
+                )
+                StudioSegmented(
+                    options = listOf(
+                        "hair" to stringResource(R.string.p12_bar_texture_hair),
+                        "gloss" to stringResource(R.string.p12_bar_texture_gloss),
+                        "satin" to stringResource(R.string.p12_bar_texture_satin),
+                    ),
+                    selected = barTexture,
+                    onSelect = { setBarTexture(it) },
+                )
             }
         }
     }
 
+    // Patch 12: which part of the picture each bar shows, coordinated by default, or picked bar by bar
+    WallpaperBarsCard()
+
     StudioSwitchCard(
-        title = "Kontras otomatis",
+        title = stringResource(R.string.p12_auto_contrast),
         on = autoContrast,
         description = stringResource(R.string.p10_autocontrast_desc),
         scope = stringResource(R.string.p10_autocontrast_scope),
@@ -501,8 +541,8 @@ internal fun StudioStepButtons(
     onReset: () -> Unit,
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        TextButton(enabled = canUndo, onClick = onUndo) { Text("Urungkan") }
-        TextButton(enabled = canRedo, onClick = onRedo) { Text("Ulangi") }
-        TextButton(enabled = true, onClick = onReset) { Text("Reset ke bawaan Mochy") }
+        TextButton(enabled = canUndo, onClick = onUndo) { Text(stringResource(R.string.p12_studio_undo)) }
+        TextButton(enabled = canRedo, onClick = onRedo) { Text(stringResource(R.string.p12_studio_redo)) }
+        TextButton(enabled = true, onClick = onReset) { Text(stringResource(R.string.p12_studio_reset_mochy)) }
     }
 }

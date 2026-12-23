@@ -67,12 +67,24 @@ internal fun AppBackdrop(mode: String, colorA: Color, colorB: Color, direction: 
                     val (gray) = com.mochyy.mochymusic.utils.rememberPreference(
                         com.mochyy.mochymusic.constants.WallpaperGrayKey, defaultValue = false,
                     )
+                    val (rotation) = com.mochyy.mochymusic.utils.rememberPreference(
+                        com.mochyy.mochymusic.constants.WallpaperRotationKey, defaultValue = 0f,
+                    )
+                    val (flipH) = com.mochyy.mochymusic.utils.rememberPreference(
+                        com.mochyy.mochymusic.constants.WallpaperFlipHKey, defaultValue = false,
+                    )
+                    val (flipV) = com.mochyy.mochymusic.utils.rememberPreference(
+                        com.mochyy.mochymusic.constants.WallpaperFlipVKey, defaultValue = false,
+                    )
                     WallpaperCanvas(
                         image = image,
                         crop = wallpaperCropOf(cropX, cropY, cropW, cropH),
                         blur = blur,
                         filter = wallpaperFilter(brightness, contrast, saturation, gray),
                         modifier = Modifier.fillMaxSize(),
+                        rotation = rotation,
+                        flipH = flipH,
+                        flipV = flipV,
                     )
                 } else {
                     // no picture chosen yet: the first color stands in so the screens stay readable

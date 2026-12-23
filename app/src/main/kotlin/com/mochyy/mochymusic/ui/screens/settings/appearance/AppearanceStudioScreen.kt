@@ -42,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -222,7 +223,7 @@ internal class StudioState(private val context: Context, private val scope: Coro
 
     fun applyPreset(preset: Preset) {
         batch(preset.values)
-        toast("${preset.name} applied")
+        toast(context.getString(R.string.p12_profile_applied, preset.name))
     }
 
     fun applyProfile(profile: Profile) {
@@ -234,7 +235,7 @@ internal class StudioState(private val context: Context, private val scope: Coro
             AppearanceStore.saveBackup(context, now)
             undoStack.clear()
             redoStack.clear()
-            toast("${profile.name} applied")
+            toast(context.getString(R.string.p12_profile_applied, profile.name))
         }
     }
 
@@ -268,7 +269,7 @@ internal class StudioState(private val context: Context, private val scope: Coro
 
     fun resetAll() {
         batch(AppearanceTokens.all.associate { it.id to AppearanceTokens.default(it) })
-        toast("Tampilan dipulihkan ke bawaan Mochy")
+        toast(context.getString(R.string.p12_appearance_reset_done))
     }
 
     // the picture is saved as one shrunk file in the app's storage and the background switches to it; it is not part of profiles or exported files
@@ -296,7 +297,7 @@ internal class StudioState(private val context: Context, private val scope: Coro
                 it[WallpaperVersionKey] = System.currentTimeMillis()
                 if (it[BackgroundModeKey] == "WALLPAPER") it[BackgroundModeKey] = "NONE"
             }
-            toast("Wallpaper removed")
+            toast(context.getString(R.string.p12_wallpaper_removed))
         }
     }
 
@@ -319,7 +320,7 @@ internal class StudioState(private val context: Context, private val scope: Coro
         scope.launch {
             val created = Profile(newId(), found.name, found.base, found.values, System.currentTimeMillis())
             persist(profiles.copy(profiles = profiles.profiles + created))
-            if (applyNow) applyProfile(created) else toast("Profile added")
+            if (applyNow) applyProfile(created) else toast(context.getString(R.string.p12_profile_added))
         }
     }
 }
@@ -353,7 +354,7 @@ fun AppearanceStudioScreen(navController: NavController) {
         WallpaperSourceSheet(wallpaperSources, onDismiss = { wallpaperSourcesOpen = false })
     }
 
-    SubSettingsScaffold(title = "Appearance Studio", onBack = { navController.navigateUp() }) {
+    SubSettingsScaffold(title = stringResource(R.string.p12_appearance_studio), onBack = { navController.navigateUp() }) {
         val values = current
         if (values == null) {
             Spacer(Modifier.height(24.dp))
@@ -375,7 +376,7 @@ fun AppearanceStudioScreen(navController: NavController) {
             val wallpaperItems = if (group == StudioGroup.Background) {
                 listOf(
                     SettingsItem(
-                        title = { Text("Choose a wallpaper picture") },
+                        title = { Text(stringResource(R.string.p12_studio_choose_wallpaper)) },
                         descriptionText = "Used when App background is Wallpaper. The picture stays on this phone and is not part of profiles or exported files",
                         icon = painterResource(R.drawable.palette),
                         iconShape = CircleShape,
@@ -384,7 +385,7 @@ fun AppearanceStudioScreen(navController: NavController) {
                         onClick = { wallpaperSourcesOpen = true },
                     ),
                     SettingsItem(
-                        title = { Text("Remove the wallpaper picture") },
+                        title = { Text(stringResource(R.string.p12_studio_remove_wallpaper)) },
                         icon = painterResource(R.drawable.restore),
                         iconShape = CircleShape,
                         highlightKey = "Remove wallpaper",
@@ -400,7 +401,7 @@ fun AppearanceStudioScreen(navController: NavController) {
             } else {
                 listOf(
                     SettingsItem(
-                        title = { Text("Reset ${group.label}") },
+                        title = { Text(stringResource(R.string.p12_studio_reset_group, group.label)) },
                         descriptionText = "Back to the app's own values, one step in Undo",
                         icon = painterResource(R.drawable.restore),
                         iconShape = CircleShape,
@@ -423,18 +424,18 @@ fun AppearanceStudioScreen(navController: NavController) {
             title = { Text(profile.name) },
             text = {
                 Column {
-                    TextButton(onClick = { state.menuFor = null; state.applyProfile(profile) }) { Text("Apply") }
-                    TextButton(onClick = { state.menuFor = null; state.naming = Naming(NameKind.Duplicate, profile) }) { Text("Duplicate") }
-                    TextButton(onClick = { state.menuFor = null; state.naming = Naming(NameKind.Rename, profile) }) { Text("Rename") }
+                    TextButton(onClick = { state.menuFor = null; state.applyProfile(profile) }) { Text(stringResource(R.string.p12_studio_apply)) }
+                    TextButton(onClick = { state.menuFor = null; state.naming = Naming(NameKind.Duplicate, profile) }) { Text(stringResource(R.string.p12_studio_duplicate)) }
+                    TextButton(onClick = { state.menuFor = null; state.naming = Naming(NameKind.Rename, profile) }) { Text(stringResource(R.string.p12_studio_rename)) }
                     TextButton(onClick = {
                         state.menuFor = null
                         state.exportTarget = profile
                         exportPicker.launch("mochy-appearance.json")
-                    }) { Text("Export to a file") }
-                    TextButton(onClick = { state.menuFor = null; state.delete(profile) }) { Text("Delete") }
+                    }) { Text(stringResource(R.string.p12_studio_export_file)) }
+                    TextButton(onClick = { state.menuFor = null; state.delete(profile) }) { Text(stringResource(R.string.p12_studio_delete)) }
                 }
             },
-            confirmButton = { TextButton(onClick = { state.menuFor = null }) { Text("Close") } },
+            confirmButton = { TextButton(onClick = { state.menuFor = null }) { Text(stringResource(R.string.p12_studio_close)) } },
         )
     }
 
@@ -450,10 +451,10 @@ fun AppearanceStudioScreen(navController: NavController) {
         }
         AlertDialog(
             onDismissRequest = { state.naming = null },
-            title = { Text("Profile name") },
+            title = { Text(stringResource(R.string.p12_studio_profile_name)) },
             text = { OutlinedTextField(value = text, onValueChange = { text = it.take(60) }, singleLine = true) },
-            confirmButton = { TextButton(enabled = text.isNotBlank(), onClick = { state.confirmName(naming, text.trim()) }) { Text("Save") } },
-            dismissButton = { TextButton(onClick = { state.naming = null }) { Text("Cancel") } },
+            confirmButton = { TextButton(enabled = text.isNotBlank(), onClick = { state.confirmName(naming, text.trim()) }) { Text(stringResource(R.string.p12_studio_save)) } },
+            dismissButton = { TextButton(onClick = { state.naming = null }) { Text(stringResource(R.string.p12_studio_cancel)) } },
         )
     }
 
@@ -468,11 +469,11 @@ fun AppearanceStudioScreen(navController: NavController) {
                         " Nothing is applied until you choose.",
                 )
             },
-            confirmButton = { TextButton(onClick = { state.confirmImport(true) }) { Text("Add and apply") } },
+            confirmButton = { TextButton(onClick = { state.confirmImport(true) }) { Text(stringResource(R.string.p12_studio_add_apply)) } },
             dismissButton = {
                 Row {
-                    TextButton(onClick = { state.confirmImport(false) }) { Text("Add only") }
-                    TextButton(onClick = { state.importing = null }) { Text("Cancel") }
+                    TextButton(onClick = { state.confirmImport(false) }) { Text(stringResource(R.string.p12_studio_add_only)) }
+                    TextButton(onClick = { state.importing = null }) { Text(stringResource(R.string.p12_studio_cancel)) }
                 }
             },
         )
@@ -493,22 +494,22 @@ private fun controlItems(state: StudioState, dirty: Boolean, activeName: String)
         trailingContent = null,
     ),
     SettingsItem(
-        title = { Text("Steps") },
+        title = { Text(stringResource(R.string.p12_studio_steps)) },
         highlightKey = "Appearance Studio steps",
         searchText = "Undo redo apply discard",
         description = {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                TextButton(enabled = state.undoStack.isNotEmpty(), onClick = { state.undo() }) { Text("Urungkan") }
-                TextButton(enabled = state.redoStack.isNotEmpty(), onClick = { state.redo() }) { Text("Ulangi") }
+                TextButton(enabled = state.undoStack.isNotEmpty(), onClick = { state.undo() }) { Text(stringResource(R.string.p12_studio_undo)) }
+                TextButton(enabled = state.redoStack.isNotEmpty(), onClick = { state.redo() }) { Text(stringResource(R.string.p12_studio_redo)) }
                 TextButton(
                     enabled = true,
                     onClick = { state.batch(AppearanceTokens.all.associate { it.id to AppearanceTokens.default(it) }) },
-                ) { Text("Reset ke bawaan Mochy") }
+                ) { Text(stringResource(R.string.p12_studio_reset_mochy)) }
             }
         },
     ),
     SettingsItem(
-        title = { Text("Detail") },
+        title = { Text(stringResource(R.string.p12_studio_detail)) },
         highlightKey = "Appearance Studio level",
         searchText = "Basic Advanced Expert",
         description = {
@@ -545,7 +546,7 @@ internal fun profileItems(state: StudioState, level: StudioLevel, pickImport: ()
     }
     add(
         SettingsItem(
-            title = { Text("Save this look as a new profile") },
+            title = { Text(stringResource(R.string.p12_studio_save_profile)) },
             icon = painterResource(R.drawable.palette),
             iconShape = CircleShape,
             highlightKey = "Save look as profile",
@@ -555,7 +556,7 @@ internal fun profileItems(state: StudioState, level: StudioLevel, pickImport: ()
     )
     add(
         SettingsItem(
-            title = { Text("Import a profile file") },
+            title = { Text(stringResource(R.string.p12_studio_import_profile)) },
             descriptionText = "Only look settings are read, nothing in the file is ever run",
             icon = painterResource(R.drawable.palette),
             iconShape = CircleShape,
@@ -567,7 +568,7 @@ internal fun profileItems(state: StudioState, level: StudioLevel, pickImport: ()
     if (level != StudioLevel.Basic) {
         add(
             SettingsItem(
-                title = { Text("Reset every look setting") },
+                title = { Text(stringResource(R.string.p12_studio_reset_all)) },
                 descriptionText = "Back to the app's own values, one step in Undo",
                 icon = painterResource(R.drawable.restore),
                 iconShape = CircleShape,
@@ -774,7 +775,7 @@ private fun extraItem(token: ExtraToken, state: StudioState, value: String, deta
                             if (parseColorValue(text) != null) state.change(token, text)
                         },
                         singleLine = true,
-                        label = { Text("Hex color, like #5B8CFF") },
+                        label = { Text(stringResource(R.string.p12_studio_hex_hint)) },
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                     )
                 }

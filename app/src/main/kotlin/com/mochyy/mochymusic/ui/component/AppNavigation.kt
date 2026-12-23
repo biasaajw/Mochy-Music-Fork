@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
@@ -168,6 +169,23 @@ class TabOwnership(private val navigationItems: List<Screens>) {
 internal val NavBarHeight = 64.dp
 internal val NavBarShape by squarable { RoundedCornerShape(50) }
 
+/**
+ * Patch 12: the shape of the bars, from Setelan Lainnya: **Pil** is the stadium Mochy always had, **Slab** keeps the
+ * 22 dp corners of the older looks and **Kotak** squares it off at 12 dp. It only changes the outline the bar is
+ * clipped to, so the glass, the wallpaper and the shadow follow it without any other change.
+ */
+@Composable
+internal fun rememberBarShape(): Shape {
+    val (shape) = com.mochyy.mochymusic.utils.rememberPreference(
+        com.mochyy.mochymusic.constants.BarShapeKey, defaultValue = "pill",
+    )
+    return when (shape) {
+        "slab" -> RoundedCornerShape(22.dp)
+        "box" -> RoundedCornerShape(12.dp)
+        else -> NavBarShape
+    }
+}
+
 /** How bright an unlit tab's icon is. */
 private const val UnlitIconAlpha = 0.7f
 
@@ -214,6 +232,10 @@ fun AppNavigationBar(
     val pill = rememberNavPill(selectedIndex)
     // a look's glass can draw its own edge and its own pill, and then mochy leaves its hairline, shadow or highlight out
     val moduleGlass = rememberChromeModuleGlass()
+    val barShape = rememberBarShape()
+    val (barTexture, _) = com.mochyy.mochymusic.utils.rememberPreference(
+        com.mochyy.mochymusic.constants.BarTextureKey, defaultValue = "hair",
+    )
     val density = LocalDensity.current
     val glassPill = remember(pill, tabCount, density) {
         { bar: Size -> pill.forGlass(bar, with(density) { NavRowPadding.toPx() }, tabCount, density) }
@@ -228,11 +250,11 @@ fun AppNavigationBar(
                 .align(Alignment.TopCenter)
                 .height(NavBarHeight)
                 .press3D(maxTilt = 4f, pressedScale = 0.985f)
-                .then(if (moduleGlass?.shadow == false) Modifier else Modifier.dropShadow(NavBarShape, ChromeShadow))
-                .clip(NavBarShape)
+                .then(if (moduleGlass?.shadow == false) Modifier else Modifier.dropShadow(barShape, ChromeShadow))
+                .clip(barShape)
                 .drawWithContent {
                     drawContent()
-                    if (moduleGlass?.outline != false) drawChromeOutline(Offset.Zero, size, cornerRadius = size.height / 2f)
+                    if (moduleGlass?.outline != false) drawChromeOutline(Offset.Zero, size, cornerRadius = size.height / 2f, texture = barTexture)
                 }
         ) {
             AppBarBackground(
