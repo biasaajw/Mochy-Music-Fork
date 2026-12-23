@@ -309,10 +309,10 @@
     <string name="p10_bottombar_solid">Solid</string>
     <string name="p10_bottombar_gradient">Gradient</string>
     <string name="p10_bottombar_wallpaper">Wallpaper</string>
-    <string name="p10_bottombar_glass_desc">Glass uses Mochy’s own liquid glass shader, made to look like Vitro, with a bent edge, lit rim and soft inner glow. It needs no module.</string>
+    <string name="p10_bottombar_glass_desc">Glass blurs the page behind the bar and lights its top edge. It is Mochy\'s own frosted glass, so it needs no module and no shader.</string>
     <string name="p10_bottombar_solid_desc">Solid uses the panel background colour from advanced colour settings.</string>
     <string name="p10_bottombar_gradient_desc">Gradient uses the colours and direction of the app background gradient.</string>
-    <string name="p10_bottombar_wallpaper_desc">Wallpaper uses the app background picture behind the bottom bar.</string>
+    <string name="p10_bottombar_wallpaper_desc">Wallpaper puts your background picture in the bar itself, softly blurred, framed the same way as the page behind it.</string>
     <string name="p10_autocontrast_desc">Thickens cards and bars with the background brightness, so titles stay readable over a bright photo.</string>
     <string name="p10_autocontrast_scope">Applies to: cards, search fields, and the bottom bar</string>
     <string name="p10_we_title">Edit wallpaper</string>
@@ -333,6 +333,18 @@
     <string name="p10_undo">Undo</string>
     <string name="p10_redo">Redo</string>
     <string name="p10_reset">Reset to Mochy default</string>
-    <string name="p10_glass_notice">Glass now uses Mochy’s own built-in liquid glass style, made to look like Vitro. No pack or module is needed.</string>
+    <string name="p10_glass_notice">Glass softens whatever is behind the bar, with a lit top edge. It is Mochy\'s own frosted glass: no pack or module is needed.</string>
     <string name="p10_glass_short">Glass uses Mochy’s own built-in liquid glass.</string>
+    <string name="p11_we_ratio_app">App ratio · %1$s</string>
+    <string name="p11_we_ratio_desc">The framing follows the app\'s own screen ratio, so the picture is only ever cropped, never squashed. Pinch to zoom and drag to move it; a picture that already matches the screen cannot be moved.</string>
+    <string name="p11_we_zoom_value">Zoom %1$s%%</string>
+    <string name="p11_we_hint_zoom">Pinch to zoom, drag to move</string>
+    <string name="p11_wallpaper_pick_from">Choose the picture from</string>
+    <string name="p11_wallpaper_gallery">Gallery</string>
+    <string name="p11_wallpaper_gallery_desc">Your photos and albums, the way your phone shows them</string>
+    <string name="p11_wallpaper_files">File manager</string>
+    <string name="p11_wallpaper_files_desc">Browse folders: Downloads, a memory card, a cloud drive</string>
+    <string name="p11_wallpaper_set">Wallpaper set</string>
+    <string name="p11_wallpaper_failed">This picture cannot be opened, try another one</string>
+    <string name="p11_glass_off">The glass bar style could not be drawn on this phone, so the bar is back to Solid. You can try Kaca again in Customisation.</string>
 </resources>

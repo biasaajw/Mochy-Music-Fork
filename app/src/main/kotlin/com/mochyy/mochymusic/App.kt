@@ -86,6 +86,25 @@ class App : Application(), SingletonImageLoader.Factory {
         AppLanguage.initialize(this)
         CrashHandler.install(this)
 
+        // a session that died while drawing the Kaca bar leaves a marker behind: put the bar back to Solid and say so,
+        // rather than dying at the same place every time the app opens
+        if (com.mochyy.mochymusic.ui.component.GlassGuard.checkAtStart(this)) {
+            applicationScope.launch {
+                runCatching {
+                    dataStore.edit { it[NavBarStyleKey] = "solid" }
+                }
+                withContext(Dispatchers.Main) {
+                    runCatching {
+                        android.widget.Toast.makeText(
+                            this@App,
+                            getString(com.mochyy.mochymusic.R.string.p11_glass_off),
+                            android.widget.Toast.LENGTH_LONG,
+                        ).show()
+                    }
+                }
+            }
+        }
+
         if (BuildConfig.DEBUG || BuildConfig.BUILD_TYPE == "fast") {
             Timber.plant(Timber.DebugTree())
         }

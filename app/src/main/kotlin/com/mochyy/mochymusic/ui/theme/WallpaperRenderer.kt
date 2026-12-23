@@ -60,6 +60,43 @@ internal fun wallpaperFilter(
     return ColorFilter.colorMatrix(ColorMatrix(values))
 }
 
+/**
+ * The largest crop of the picture that still has [ratio] (width / height), so the visible window is always as wide as
+ * the app's own frame and the picture is only ever cropped, never stretched: a picture wider than the frame uses its
+ * full height and loses the sides, a taller one uses its full width and loses the top and bottom.
+ *
+ * [zoom] 1 is the "just covers the frame" crop; above 1 the window gets smaller and can be moved ([centerX], [centerY]
+ * are fractions of the picture, 0.5 being the middle) as long as it stays inside the picture.
+ */
+internal fun coverCrop(
+    imageWidth: Int,
+    imageHeight: Int,
+    ratio: Float,
+    zoom: Float = 1f,
+    centerX: Float = 0.5f,
+    centerY: Float = 0.5f,
+): WallpaperCrop {
+    if (imageWidth <= 0 || imageHeight <= 0) return wallpaperCropOf(0f, 0f, 1f, 1f)
+    val wanted = ratio.takeIf { it > 0.01f } ?: (imageWidth.toFloat() / imageHeight)
+    val imageRatio = imageWidth.toFloat() / imageHeight
+    val baseW: Float
+    val baseH: Float
+    if (imageRatio >= wanted) {
+        baseH = 1f
+        baseW = (wanted / imageRatio).coerceIn(0.05f, 1f)
+    } else {
+        baseW = 1f
+        baseH = (imageRatio / wanted).coerceIn(0.05f, 1f)
+    }
+    val z = zoom.coerceAtLeast(1f)
+    val w = (baseW / z).coerceIn(0.05f, 1f)
+    val h = (baseH / z).coerceIn(0.05f, 1f)
+    return wallpaperCropOf(centerX - w / 2f, centerY - h / 2f, w, h)
+}
+
+/** the zoom a crop of [w] is at, 1 being the cover crop; used to read the saved crop back into the editor */
+internal fun zoomOf(coverW: Float, cropW: Float): Float = (coverW / cropW.coerceAtLeast(0.001f)).coerceIn(1f, 3f)
+
 /** draws the picture cropped to [crop] filling [modifier], with the blur and colour filter applied */
 @Composable
 internal fun WallpaperCanvas(
@@ -87,14 +124,27 @@ internal fun DrawScope.drawWallpaper(image: ImageBitmap, crop: WallpaperCrop, fi
     val ih = image.height.toFloat()
     val sx = (crop.x * iw).roundToInt().coerceIn(0, image.width - 1)
     val sy = (crop.y * ih).roundToInt().coerceIn(0, image.height - 1)
-    val sw = (crop.w * iw).roundToInt().coerceIn(1, image.width - sx)
-    val sh = (crop.h * ih).roundToInt().coerceIn(1, image.height - sy)
+    var sw = (crop.w * iw).roundToInt().coerceIn(1, image.width - sx)
+    var sh = (crop.h * ih).roundToInt().coerceIn(1, image.height - sy)
+    // the picture is only ever cut, never stretched: a crop saved before the editor kept the app's own ratio (or a bar
+    // that is not as tall as the screen) is trimmed around its middle until it matches the box it is drawn into
+    val dstW = size.width.roundToInt().coerceAtLeast(1)
+    val dstH = size.height.roundToInt().coerceAtLeast(1)
+    val sourceRatio = sw.toFloat() / sh
+    val boxRatio = dstW.toFloat() / dstH
+    if (sourceRatio > boxRatio * 1.002f) {
+        val wanted = (sh * boxRatio).roundToInt().coerceIn(1, sw)
+        sw = wanted
+    } else if (sourceRatio < boxRatio * 0.998f) {
+        val wanted = (sw / boxRatio).roundToInt().coerceIn(1, sh)
+        sh = wanted
+    }
     drawImage(
         image = image,
         srcOffset = IntOffset(sx, sy),
         srcSize = IntSize(sw, sh),
         dstOffset = IntOffset.Zero,
-        dstSize = IntSize(size.width.roundToInt().coerceAtLeast(1), size.height.roundToInt().coerceAtLeast(1)),
+        dstSize = IntSize(dstW, dstH),
         filterQuality = FilterQuality.High,
         colorFilter = filter,
     )
