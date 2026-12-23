@@ -214,10 +214,14 @@ private fun StudioGroupToggle(
                 },
             )
             .graphicsLayer { alpha = if (dimmed) 0.45f else 1f }
-            .clickable(onClick = onToggle)
             .padding(16.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        // Patch 13: only the header opens and closes the group. The tap used to sit on the whole group, so a tap that
+        // landed between two controls inside it shut the group and the control looked like it had done nothing.
+        Row(
+            Modifier.fillMaxWidth().clickable(onClick = onToggle),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Box(
                 modifier = Modifier
                     .size(34.dp)

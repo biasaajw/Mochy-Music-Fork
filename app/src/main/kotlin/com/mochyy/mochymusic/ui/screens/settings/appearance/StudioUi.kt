@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import com.mochyy.mochymusic.constants.AutoContrastKey
 import com.mochyy.mochymusic.constants.BarShapeKey
 import com.mochyy.mochymusic.constants.BarTextureKey
+import com.mochyy.mochymusic.constants.GlassDensityKey
 import com.mochyy.mochymusic.constants.BackdropPagesKey
 import com.mochyy.mochymusic.constants.BackgroundDimKey
 import com.mochyy.mochymusic.constants.PanelOpacityKey
@@ -284,6 +285,8 @@ internal fun StudioBackdropCards(bgMode: String) {
     val (autoContrast, setAutoContrast) = rememberPreference(AutoContrastKey, defaultValue = true)
     val (barShape, setBarShape) = rememberPreference(BarShapeKey, defaultValue = "pill")
     val (barTexture, setBarTexture) = rememberPreference(BarTextureKey, defaultValue = "hair")
+    // Patch 13: how thick the frosted glass sits; the bar's own frost reads this too
+    val (glassDensity, setGlassDensity) = rememberPreference(GlassDensityKey, defaultValue = 1f)
     val uiContext = LocalContext.current
 
     fun togglePage(page: AppPage, on: Boolean) {
@@ -455,8 +458,21 @@ internal fun StudioBackdropCards(bgMode: String) {
         }
     }
 
+    // Patch 13: only the Kaca style has a frost to thin out, so the slider lives here, under the style card
+    if (navStyle == "glass") {
+        StudioSliderCard(
+            title = stringResource(R.string.p13_glass_density),
+            value = glassDensity,
+            range = 0.35f..1f,
+            description = stringResource(R.string.p13_glass_density_desc),
+            scope = stringResource(R.string.p13_glass_density_scope),
+            onChange = { setGlassDensity(it) },
+            onCommit = { setGlassDensity(it) },
+        )
+    }
+
     // Patch 12: which part of the picture each bar shows, coordinated by default, or picked bar by bar
-    WallpaperBarsCard()
+    WallpaperBarsCard(navStyle)
 
     StudioSwitchCard(
         title = stringResource(R.string.p12_auto_contrast),

@@ -28,9 +28,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.constants.SYSTEM_DEFAULT
 import com.mochyy.mochymusic.i18n.AppLanguage
 import com.mochyy.mochymusic.i18n.activityOrNull
@@ -42,8 +44,15 @@ import kotlinx.coroutines.launch
  * Indonesian is listed first because it is the one the app is being completed in, and the device option stays at the
  * top so nobody has to guess what the default is.
  */
-private val LanguageChoices: List<Triple<String, String, String>> = listOf(
-    Triple(SYSTEM_DEFAULT, "Ikuti bahasa perangkat", "Otomatis"),
+// Patch 13: the rows and the dialog are read from the language files with everything else, so the picker no longer
+// shows Indonesian to someone whose app is in English
+@Composable
+private fun languageChoices(): List<Triple<String, String, String>> = listOf(
+    Triple(
+        SYSTEM_DEFAULT,
+        stringResource(R.string.p13_language_follow_device),
+        stringResource(R.string.p13_language_follow_device_short),
+    ),
     Triple("in", "Bahasa Indonesia", "Indonesia"),
     Triple("en", "English", "Inggris"),
     Triple("es", "Español", "Spanyol"),
@@ -69,8 +78,9 @@ internal fun LanguagePickerRow() {
     var open by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     val currentTag = remember { AppLanguage.selection(context) }
-    val currentLabel = LanguageChoices.firstOrNull { it.first == currentTag }?.second
-        ?: LanguageChoices.first().second
+    val choices = languageChoices()
+    val currentLabel = choices.firstOrNull { it.first == currentTag }?.second
+        ?: choices.first().second
 
     Column {
         Row(
@@ -84,13 +94,13 @@ internal fun LanguagePickerRow() {
         ) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    "Bahasa aplikasi",
+                    stringResource(R.string.p13_language_title),
                     color = MaterialTheme.colorScheme.onSurface,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
-                    "Seluruh menu, dialog, dan pesan memakai bahasa ini",
+                    stringResource(R.string.p13_language_desc),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 11.sp,
                 )
@@ -106,7 +116,7 @@ internal fun LanguagePickerRow() {
 
     if (!open) return
 
-    val filtered = LanguageChoices.filter { choice ->
+    val filtered = choices.filter { choice ->
         query.isBlank() ||
             choice.second.contains(query, ignoreCase = true) ||
             choice.third.contains(query, ignoreCase = true) ||
@@ -115,13 +125,13 @@ internal fun LanguagePickerRow() {
 
     AlertDialog(
         onDismissRequest = { open = false },
-        title = { Text("Bahasa aplikasi") },
+        title = { Text(stringResource(R.string.p13_language_title)) },
         text = {
             Column {
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
-                    label = { Text("Cari bahasa") },
+                    label = { Text(stringResource(R.string.app_language_search)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -155,6 +165,6 @@ internal fun LanguagePickerRow() {
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { open = false }) { Text("Tutup") } },
+        confirmButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.close)) } },
     )
 }

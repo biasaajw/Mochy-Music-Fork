@@ -974,10 +974,12 @@ class MainActivity : ComponentActivity() {
                 val collapseDensity = LocalDensity.current
                 LaunchedEffect(activeModuleBar, collapseDensity) {
                     val cfg = activeModuleBar?.bar?.collapse?.takeIf { it.onScroll && it.condition?.holdsFor(activeModuleBar.values) != false }
-                    chromeScrollCollapse.enabled = cfg != null
+                    // Patch 13: Mochy's own bar tucks in on scroll too, not only a look's bar; the look's own setting
+                    // still decides for a look that draws its own bar
+                    chromeScrollCollapse.enabled = cfg != null || activeModuleBar == null
                     chromeScrollCollapse.mergesMini = cfg?.mergeMini == true
-                    chromeScrollCollapse.thresholdPx = with(collapseDensity) { (cfg?.thresholdDp ?: 50.dp).toPx() }
-                    if (cfg == null) chromeScrollCollapse.expand()
+                    chromeScrollCollapse.thresholdPx = with(collapseDensity) { (cfg?.thresholdDp ?: 90.dp).toPx() }
+                    if (cfg == null && activeModuleBar != null) chromeScrollCollapse.expand()
                 }
                 LaunchedEffect(currentRoute) {
                     chromeScrollCollapse.expand()

@@ -66,6 +66,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -1112,7 +1113,7 @@ internal fun PageSearchLiveBlock(block: PageBlock.SearchLive, page: PageContext)
                 )
             } else {
                 if (localSongs.isEmpty() && localAlbums.isEmpty() && localArtists.isEmpty() && localPlaylists.isEmpty()) {
-                    Text("No matches in your library", fontFamily = InterFontFamily, fontSize = 14.sp, color = Color.White.copy(alpha = 0.55f), modifier = Modifier.padding(vertical = 20.dp))
+                    Text(stringResource(R.string.p13_no_matches_library), fontFamily = InterFontFamily, fontSize = 14.sp, color = Color.White.copy(alpha = 0.55f), modifier = Modifier.padding(vertical = 20.dp))
                 }
                 if (localSongs.isNotEmpty()) {
                     ShelfHeader(title = "Songs")
@@ -1199,7 +1200,7 @@ internal fun PageSearchLiveBlock(block: PageBlock.SearchLive, page: PageContext)
             } else if (activeTab == LiveSearchTab.All) {
                 val summaries = summary?.summaries.orEmpty()
                 if (summaries.isEmpty()) {
-                    Text("No results for \"$submittedQuery\"", fontFamily = InterFontFamily, fontSize = 14.sp, color = Color.White.copy(alpha = 0.55f), modifier = Modifier.padding(vertical = 24.dp))
+                    Text(stringResource(R.string.p13_no_results_for, submittedQuery), fontFamily = InterFontFamily, fontSize = 14.sp, color = Color.White.copy(alpha = 0.55f), modifier = Modifier.padding(vertical = 24.dp))
                 } else {
                     // Promoted Top Result card
                     val top = summaries.firstOrNull()?.items?.firstOrNull()
@@ -1228,7 +1229,7 @@ internal fun PageSearchLiveBlock(block: PageBlock.SearchLive, page: PageContext)
                 }
             } else {
                 if (filteredItems.isEmpty()) {
-                    Text("No ${activeTab.label.lowercase()} found", fontFamily = InterFontFamily, fontSize = 14.sp, color = Color.White.copy(alpha = 0.55f), modifier = Modifier.padding(vertical = 24.dp))
+                    Text(stringResource(R.string.p13_no_found, activeTab.label.lowercase()), fontFamily = InterFontFamily, fontSize = 14.sp, color = Color.White.copy(alpha = 0.55f), modifier = Modifier.padding(vertical = 24.dp))
                 } else {
                     filteredItems.forEach { item ->
                         CatalogResultRow(
@@ -1294,7 +1295,7 @@ internal fun PageSearchLiveBlock(block: PageBlock.SearchLive, page: PageContext)
         } else if (block.showHistory && history.isNotEmpty()) {
             // Empty state: Recent searches
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Text("Recently Searched", fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color.White, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.p13_recently_searched), fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color.White, modifier = Modifier.weight(1f))
                 Text(
                     text = "Clear",
                     fontFamily = InterFontFamily,
@@ -1361,7 +1362,7 @@ private fun TopResultCard(item: CatalogItem, onClick: () -> Unit, onMenu: () -> 
                 .background(Color.White.copy(alpha = 0.08f)),
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text("TOP RESULT", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 10.sp, letterSpacing = 0.8.sp, color = Color.White.copy(alpha = 0.55f))
+            Text(stringResource(R.string.p13_top_result), fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 10.sp, letterSpacing = 0.8.sp, color = Color.White.copy(alpha = 0.55f))
             Text(item.title, fontFamily = InterFontFamily, fontWeight = FontWeight.Bold, fontSize = 18.sp, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(sub, fontFamily = InterFontFamily, fontSize = 13.sp, color = Color.White.copy(alpha = 0.65f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -1575,7 +1576,7 @@ internal fun PageDetailHeaderBlock(block: PageBlock.DetailHeader, page: PageCont
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     Icon(painterResource(R.drawable.play), contentDescription = "Play", tint = Color.Black, modifier = Modifier.size(19.dp))
-                    Text("Play", fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = Color.Black)
+                    Text(stringResource(R.string.p13_play), fontFamily = InterFontFamily, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, color = Color.Black)
                 }
             }
             if (block.showBookmark && albumEntity != null) {
@@ -1624,7 +1625,7 @@ internal fun PageDetailHeaderBlock(block: PageBlock.DetailHeader, page: PageCont
                 Icon(painterResource(R.drawable.search_filled), contentDescription = null, tint = Color.White.copy(alpha = 0.55f), modifier = Modifier.size(16.dp))
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                     if (page.subjectQuery.isEmpty()) {
-                        Text("Filter tracks", fontFamily = InterFontFamily, fontSize = 14.sp, color = Color.White.copy(alpha = 0.45f))
+                        Text(stringResource(R.string.p13_filter_tracks), fontFamily = InterFontFamily, fontSize = 14.sp, color = Color.White.copy(alpha = 0.45f))
                     }
                     BasicTextField(
                         value = page.subjectQuery,
@@ -2075,7 +2076,7 @@ private fun ShelfHeader(title: String, seeAll: (() -> Unit)? = null) {
                     .clickable(onClick = seeAll)
                     .padding(horizontal = 6.dp, vertical = 4.dp),
             ) {
-                Text("See all", fontFamily = InterFontFamily, fontWeight = FontWeight.Medium, fontSize = 13.sp, color = Color.White.copy(alpha = 0.6f))
+                Text(stringResource(R.string.p13_see_all), fontFamily = InterFontFamily, fontWeight = FontWeight.Medium, fontSize = 13.sp, color = Color.White.copy(alpha = 0.6f))
                 Icon(painterResource(R.drawable.navigate_next), contentDescription = null, tint = Color.White.copy(alpha = 0.6f), modifier = Modifier.size(16.dp))
             }
         }

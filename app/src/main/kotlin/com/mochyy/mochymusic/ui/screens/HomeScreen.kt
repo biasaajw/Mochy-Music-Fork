@@ -162,6 +162,7 @@ import com.mochyy.mochymusic.ui.component.HomeSectionBones
 import com.mochyy.mochymusic.ui.component.HeroCarouselBones
 import com.mochyy.mochymusic.ui.launch.launchMarkTarget
 import com.mochyy.mochymusic.ui.launch.launchRise
+import com.mochyy.mochymusic.ui.launch.rotateRise
 import com.mochyy.mochymusic.ui.launch.rememberLaunchHold
 import com.mochyy.mochymusic.ui.launch.ReportLaunchHomeComposed
 import com.mochyy.mochymusic.ui.component.HomeSectionTitle
@@ -525,15 +526,15 @@ private fun HomeShell() {
     Box(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
             if (homeStyle == HomeStyle.MOCHYY) {
-                HeroCarouselBones(modifier = Modifier.launchRise(order = 1))
+                HeroCarouselBones(modifier = Modifier.launchRise(order = 1).rotateRise(order = 0))
             } else {
                 Spacer(Modifier.height(WindowInsets.stableSystemBars.asPaddingValues().calculateTopPadding() + 82.dp))
-                BonesHost(modifier = Modifier.launchRise(order = 1)) {
+                BonesHost(modifier = Modifier.launchRise(order = 1).rotateRise(order = 0)) {
                     HomeCompactTopBones(isHopIn = homeStyle == HomeStyle.HOP_IN)
                 }
                 Spacer(Modifier.height(34.dp))
             }
-            BonesHost(modifier = Modifier.launchRise(order = 2)) {
+            BonesHost(modifier = Modifier.launchRise(order = 2).rotateRise(order = 1)) {
                 repeat(2) {
                     HomeSectionBones()
                     Spacer(modifier = Modifier.height(34.dp))
@@ -788,6 +789,24 @@ fun HomeScreen(
     val scope = rememberCoroutineScope()
 
     val lazylistState = rememberLazyListState()
+
+    // Patch 13: the home shelves feed the bar's tuck-in, so reading down the page leaves more of it on screen and
+    // coming back to the top opens the bar again
+    val homeChromeCollapse = com.mochyy.mochymusic.ui.component.LocalChromeScrollCollapse.current
+    LaunchedEffect(lazylistState, homeChromeCollapse) {
+        if (homeChromeCollapse == null) return@LaunchedEffect
+        var last = lazylistState.firstVisibleItemIndex * 10_000 + lazylistState.firstVisibleItemScrollOffset
+        snapshotFlow { lazylistState.firstVisibleItemIndex * 10_000 + lazylistState.firstVisibleItemScrollOffset }
+            .collect { now ->
+                val delta = (last - now).toFloat()
+                last = now
+                if (lazylistState.firstVisibleItemIndex == 0 && lazylistState.firstVisibleItemScrollOffset <= 4) {
+                    homeChromeCollapse.expand()
+                } else if (delta != 0f) {
+                    homeChromeCollapse.onVerticalDelta(delta)
+                }
+            }
+    }
 
     val carouselHeightDp = com.mochyy.mochymusic.ui.component.heroHeight()
     val collapseDistancePx = with(LocalDensity.current) {

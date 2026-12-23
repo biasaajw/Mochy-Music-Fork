@@ -2,7 +2,9 @@
 
 package com.mochyy.mochymusic.ui.component
 
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -167,6 +169,11 @@ class TabOwnership(private val navigationItems: List<Screens>) {
 
 /** The bar itself, a stadium the mini player's 64dp matches. */
 internal val NavBarHeight = 64.dp
+
+// Patch 13: the tucked-in bar while the shelves are being read, and the room it keeps at its sides
+internal val NavBarCompactHeight = 52.dp
+internal val NavBarSide = 24.dp
+internal val NavBarCompactSide = 40.dp
 internal val NavBarShape by squarable { RoundedCornerShape(50) }
 
 /**
@@ -237,6 +244,22 @@ fun AppNavigationBar(
         com.mochyy.mochymusic.constants.BarTextureKey, defaultValue = "hair",
     )
     val density = LocalDensity.current
+    // Patch 13: while the page is being read downwards the bar tucks itself in a little, and at the top of the page it
+    // opens back out; the pill and the tabs are laid out again inside whatever height it has
+    val chromeCollapse = LocalChromeScrollCollapse.current
+    // Patch 13: the tuck-in is an animation like any other, so the Animation switch in Penyesuaian turns it off with
+    // everything else, and the speed slider moves it at the same pace as the rest of the app
+    val collapsed = chromeCollapse?.collapsed == true && com.mochyy.mochymusic.ui.utils.AppMotion.enabled
+    val barHeight by animateDpAsState(
+        targetValue = if (collapsed) NavBarCompactHeight else NavBarHeight,
+        animationSpec = spring(dampingRatio = 0.9f, stiffness = 520f),
+        label = "navBarHeight",
+    )
+    val barSide by animateDpAsState(
+        targetValue = if (collapsed) NavBarCompactSide else NavBarSide,
+        animationSpec = spring(dampingRatio = 0.9f, stiffness = 520f),
+        label = "navBarSide",
+    )
     val glassPill = remember(pill, tabCount, density) {
         { bar: Size -> pill.forGlass(bar, with(density) { NavRowPadding.toPx() }, tabCount, density) }
     }
@@ -246,9 +269,9 @@ fun AppNavigationBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
-                .padding(horizontal = 24.dp, vertical = 8.dp)
+                .padding(horizontal = barSide, vertical = 8.dp)
                 .align(Alignment.TopCenter)
-                .height(NavBarHeight)
+                .height(barHeight)
                 .press3D(maxTilt = 4f, pressedScale = 0.985f)
                 .then(if (moduleGlass?.shadow == false) Modifier else Modifier.dropShadow(barShape, ChromeShadow))
                 .clip(barShape)
