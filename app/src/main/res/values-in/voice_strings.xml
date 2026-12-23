@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_nothing_found">Tidak ada yang cocok dengan “%1$s”. Coba ucapkan dengan cara lain.</string>
+    <string name="voice_nothing_to_play">Belum ada yang bisa diputar. Minta lagu, artis, atau playlist.</string>
+    <string name="voice_offline">Tidak bisa menjangkau YouTube Music. Periksa koneksi lalu coba lagi.</string>
+</resources>

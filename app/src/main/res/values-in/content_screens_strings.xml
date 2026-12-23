@@ -119,4 +119,10 @@ yah agak keren.</string>
     <string name="duplicates_row_version">Versi lain · #%1$d</string>
     <string name="duplicates_nothing_ticked">Centang salinan untuk menghapusnya</string>
     <string name="duplicates_removing">Menghapus…</string>
+    <plurals name="duplicates_remove">
+    <item quantity="other">Hapus %d lagu</item>
+    </plurals>
+    <plurals name="duplicates_removed">
+    <item quantity="other">%1$d duplikat dihapus dari %2$s</item>
+    </plurals>
 </resources>

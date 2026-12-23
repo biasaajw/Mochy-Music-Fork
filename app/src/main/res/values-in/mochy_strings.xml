@@ -1145,4 +1145,13 @@ speed dial</string>
     <string name="menu_resync_paste">Tempel tautan %1$s-nya</string>
     <string name="menu_choose_version">Pilih versi lain</string>
     <string name="menu_choose_version_desc">Rekaman salah? Pilih yang benar dari daftar</string>
+    <plurals name="yt_sync_lost_likes_dialog_title">
+    <item quantity="other">Kembalikan %1$d suka?</item>
+    </plurals>
+    <plurals name="yt_sync_lost_likes_done">
+    <item quantity="other">%1$d suka kembali ke Lagu yang disukai.</item>
+    </plurals>
+    <plurals name="settings_blend_ahead_value">
+    <item quantity="other">%d lagu</item>
+    </plurals>
 </resources>

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="profile_greeting_hello_again">Halo lagi</string>
+    <string name="profile_greeting_hey">Hai</string>
+    <string name="profile_greeting_welcome_back">Selamat datang kembali</string>
+    <string name="profile_greeting_good_to_see_you">Senang melihatmu</string>
+    <string name="profile_greeting_fallback">kamu</string>
+    <string name="profile_greeting_format">%1$s, %2$s!</string>
+    <string name="profile_card_usr">PENGGUNA #%1$s</string>
+    <string name="profile_joined_at">bergabung %1$s</string>
+    <string name="profile_pull_down_cd">Tarik ke bawah</string>
+    <string name="profile_swipe_down_hint">geser ke bawah di sini!!</string>
+    <string name="profile_scratch_hint">gosok!</string>
+    <string name="profile_come_back_later">kembali lagi nanti</string>
+    <string name="profile_swipe_up_to_close">geser ke atas untuk menutup</string>
+    <string name="profile_section_what_to_do">Mau ngapain?</string>
+    <string name="profile_section_mochy_stuff">urusan mochy</string>
+    <string name="profile_listening_stats">Statistik mendengar</string>
+    <string name="profile_module_store">Toko modul</string>
+    <string name="profile_version_label">versi</string>
+    <string name="profile_join_bar_eyebrow">Yuk bersenang-senang!</string>
+    <string name="profile_join_bar_title">Gabung mochy bar!</string>
+    <string name="profile_app_info_contributors">Info app &amp; kontributor keren</string>
+    <string name="profile_support_project">Dukung\nproyeknya</string>
+    <string name="profile_developer_playground">Arena\npengembang</string>
+    <string name="profile_total_listening_time">\"Total waktu\nmendengar\"</string>
+    <string name="profile_view_stats">\"Lihat statistik  &gt;\"</string>
+    <string name="profile_unit_hour_short">j</string>
+    <string name="profile_unit_minute_short">m</string>
+    <string name="profile_version_about_app">Versi &amp; tentang app</string>
+    <string name="profile_capsule_about">Tentang app</string>
+    <string name="profile_capsule_update">Perbarui</string>
+    <string name="profile_meet_dev_contributors">kenalan sama dev dan kontributor :3</string>
+    <string name="profile_join_discord">Gabung server Discord mochy!</string>
+    <string name="profile_discord_cd">Discord</string>
+    <string name="profile_settings_title">Pengaturan</string>
+    <string name="profile_open_settings">Buka pengaturan</string>
+    <string name="profile_edit_title">Edit profil</string>
+    <string name="profile_data_privacy_hint">Mochy tidak akan pernah menyimpan datamu online!</string>
+    <string name="profile_done">Selesai</string>
+    <string name="profile_username_label">nama pengguna</string>
+    <string name="profile_username_placeholder">nama pengguna</string>
+    <string name="profile_picture_label">foto profil</string>
+    <string name="profile_picture_cd">Foto profil</string>
+    <string name="profile_picture_add_cd">Tambah foto profil</string>
+    <string name="profile_tag">PENGGUNA PROFIL #%1$s</string>
+    <string name="profile_edit_button">Edit profil</string>
+    <string name="profile_total_listens">Total diputar</string>
+    <plurals name="profile_unit_songs">
+    <item quantity="other">Lagu</item>
+    </plurals>
+    <plurals name="profile_unit_minutes">
+    <item quantity="other">Menit</item>
+    </plurals>
+    <plurals name="profile_unit_hours">
+    <item quantity="other">Jam</item>
+    </plurals>
+    <string name="profile_listening_to">Sedang mendengar</string>
+    <string name="profile_recent_empty">Lagu yang kamu putar akan muncul di sini.</string>
+    <string name="profile_your_playlists">Playlist-mu</string>
+    <string name="profile_top_artists">Artis teratas</string>
+    <string name="profile_top_artists_empty">Artis yang paling sering kamu putar akan muncul di sini.</string>
+    <string name="home_recommended_eyebrow">UNTUKMU</string>
+    <string name="home_recommended_for_you">Rekomendasi untukmu</string>
+    <string name="home_recommended_for_user">Rekomendasi untuk %1$s</string>
+    <string name="search_top_matches">Paling cocok</string>
+    <string name="search_recommended_songs">Lagu rekomendasi</string>
+    <string name="search_recommended_for_you">Rekomendasi untukmu</string>
+    <string name="playback_queue_moods">Suasana antrean</string>
+    <string name="playback_queue_moods_desc">Tampilkan chip suasana dan penemuan di Berikutnya</string>
+</resources>

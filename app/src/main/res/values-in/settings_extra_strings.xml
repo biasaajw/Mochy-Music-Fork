@@ -179,4 +179,7 @@
     <string name="discord_playing_prefix">Memutar </string>
     <string name="discord_time_elapsed">%1$s berlalu</string>
     <string name="discord_cd_avatar">Gambar Discord Anda</string>
+    <plurals name="cipher_manual_refreshes_left">
+    <item quantity="other">Sisa %1$d penyegaran manual</item>
+    </plurals>
 </resources>

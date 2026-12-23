@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rc_stats_done">Selesai</string>
+    <string name="rc_stats_title">Statistik</string>
+    <string name="rc_stats_year_recap_link">\"%1$d Re\'cap  &gt;\"</string>
+    <string name="rc_stats_year_recap">%1$d Re\'cap</string>
+    <string name="rc_stats_collapse_all">Tutup semua</string>
+    <string name="rc_stats_expand_all">Buka semua</string>
+    <string name="rc_stats_empty_title">Belum ada yang diputar di %1$s.</string>
+    <string name="rc_stats_empty_hint">Putar beberapa lagu dan halaman ini terisi sendiri.</string>
+    <string name="rc_stats_often">Yuk lihat seberapa sering kamu suka mendengar musik</string>
+    <string name="rc_stats_privacy">Semua di sini dikumpulkan dari pemakaianmu di app ini dan TIDAK AKAN PERNAH DIKIRIM ke server mana pun! (Genre hanya dicari berdasarkan nama artis.)</string>
+    <string name="rc_stats_cd_profile">Profil</string>
+    <string name="rc_stats_cd_collapse">Tutup</string>
+    <string name="rc_stats_cd_expand">Buka</string>
+    <string name="rc_stats_total_month">Bulan ini, kamu sudah mendengar selama</string>
+    <string name="rc_stats_total_year">Tahun ini, kamu sudah mendengar selama</string>
+    <string name="rc_stats_every_day">Setiap hari di %1$s</string>
+    <string name="rc_stats_every_month">Setiap bulan di %1$d</string>
+    <plurals name="rc_stats_fact_songs">
+    <item quantity="other">%1$d lagu</item>
+    </plurals>
+    <plurals name="rc_stats_fact_artists">
+    <item quantity="other">%1$d artis</item>
+    </plurals>
+    <plurals name="rc_stats_fact_albums">
+    <item quantity="other">%1$d album</item>
+    </plurals>
+    <plurals name="rc_stats_fact_plays">
+    <item quantity="other">%1$d pemutaran</item>
+    </plurals>
+    <string name="rc_stats_dominant_genre">Genre dominan</string>
+    <string name="rc_stats_genre_loading">Menyortir genremu…</string>
+    <string name="rc_stats_genre_unavailable">Belum bisa menyebut genremu sekarang — ini butuh koneksi untuk pertama kali.</string>
+    <string name="rc_stats_artist_love">Kamu benar-benar suka mendengar artis ini</string>
+    <plurals name="rc_stats_artist_row">
+    <item quantity="other">%1$s · %2$d pemutaran</item>
+    </plurals>
+    <plurals name="rc_stats_artist_summary">
+    <item quantity="other">%1$s waktu dengar dan %2$d pemutaran dari %3$s</item>
+    </plurals>
+    <string name="rc_stats_song_number_one">Dan tanpa sadar, lagu ini jadi nomor 1-mu</string>
+    <plurals name="rc_stats_song_row">
+    <item quantity="other">%1$s · %2$d pemutaran · %3$s</item>
+    </plurals>
+    <string name="rc_stats_song_from">%1$s dari %2$s</string>
+    <plurals name="rc_stats_song_summary">
+    <item quantity="other">%1$s waktu dengar dan %2$d pemutaran</item>
+    </plurals>
+    <string name="rc_stats_weekday_month">Bulan ini, kamu suka mendengar musik setiap</string>
+    <string name="rc_stats_weekday_year">Tahun ini, kamu suka mendengar musik setiap</string>
+    <string name="rc_stats_totaling_hours">total %1$s jam</string>
+    <string name="rc_stats_hour_morning">Dan kamu paling suka mendengar di pagi hari sekitar</string>
+    <string name="rc_stats_hour_afternoon">Dan kamu paling suka mendengar di siang hari sekitar</string>
+    <string name="rc_stats_hour_evening">Dan kamu paling suka mendengar di sore hari sekitar</string>
+    <string name="rc_stats_hour_night">Dan kamu paling suka mendengar di malam hari sekitar</string>
+    <string name="rc_stats_totaling_hours_time">total %1$s jam pada waktu itu!</string>
+    <string name="rc_stats_vs_more">↑ %1$d%% lebih banyak dari %2$s</string>
+    <string name="rc_stats_vs_less">↓ %1$d%% lebih sedikit dari %2$s</string>
+    <string name="rc_stats_vs_same">Kurang lebih sama dengan %1$s</string>
+    <string name="rc_stats_vs_more_so_far">↑ %1$d%% lebih banyak dari %2$s sampai titik ini</string>
+    <string name="rc_stats_vs_less_so_far">↓ %1$d%% lebih sedikit dari %2$s sampai titik ini</string>
+    <string name="rc_stats_vs_same_so_far">Kurang lebih sama dengan %1$s sampai titik ini</string>
+    <string name="rc_stats_repeat_title">Kamu tidak bisa berhenti memutar yang ini</string>
+    <plurals name="rc_stats_repeat_times">
+    <item quantity="other">%1$d kali di %2$s</item>
+    </plurals>
+    <string name="rc_stats_new_title">Kamu menemukan musik baru di sepanjang jalan</string>
+    <plurals name="rc_stats_new_songs">
+    <item quantity="other">%1$d lagu baru</item>
+    </plurals>
+    <string name="rc_stats_new_share">%1$d%% dari yang kamu dengar adalah musik yang belum pernah kamu putar</string>
+    <string name="rc_stats_new_best">Temuan baru terbaik</string>
+    <string name="rc_stats_habits_title">Kebiasaan mendengarmu</string>
+    <string name="rc_stats_habit_days">Hari kamu mendengar</string>
+    <string name="rc_stats_habit_days_value">%1$d dari %2$d</string>
+    <string name="rc_stats_habit_days_average">Sekitar %1$s sehari</string>
+    <string name="rc_stats_habit_streak">Rentetan terpanjang</string>
+    <plurals name="rc_stats_habit_streak_value">
+    <item quantity="other">%1$d hari</item>
+    </plurals>
+    <string name="rc_stats_habit_streak_hint">Hari berturut-turut dengan musik</string>
+    <string name="rc_stats_habit_session">Sesi terpanjang</string>
+    <string name="rc_stats_habit_biggest">Hari teramai</string>
+    <string name="rc_stats_date_at_time">%1$s pada %2$s</string>
+    <string name="rc_stats_show_by">Tampilkan per</string>
+    <string name="rc_stats_kind_month">Bulan</string>
+    <string name="rc_stats_kind_year">Tahun</string>
+    <string name="rc_stats_selected">Dipilih</string>
+    <string name="rc_stats_what_year">Tahun berapa?</string>
+    <string name="rc_stats_what_month">Bulan apa?</string>
+    <string name="rc_stats_this_month_tag">(bulan ini)</string>
+    <string name="rc_story_hey">hai, %1$s!</string>
+    <string name="rc_story_journey_started">%1$s kamu memulai perjalanan di Mochy pada</string>
+    <string name="rc_story_journey_listening">dan kamu sudah mendengar musik dengan total waktu</string>
+    <string name="rc_story_journey_bye">sampai jumpa, kawan!</string>
+    <string name="rc_story_month_is">%1$s adalah</string>
+    <string name="rc_story_out_of_100">dari 100%</string>
+    <string name="rc_story_weekday_at_this_time">dan pada waktu ini,</string>
+    <string name="rc_story_weekday_favourite">adalah hari favoritmu untuk mendengar musik</string>
+    <plurals name="rc_story_hours">
+    <item quantity="other">jam</item>
+    </plurals>
+    <plurals name="rc_story_minutes">
+    <item quantity="other">menit</item>
+    </plurals>
+    <string name="rc_story_more_than_second">lebih dari peringkat 2-mu!</string>
+    <string name="rc_story_nothing_close">tidak ada yang mendekati!</string>
+    <string name="rc_story_receipt_recap">rekap %1$s</string>
+    <string name="rc_story_receipt_printed">dicetak pada %1$s/%2$s</string>
+    <string name="rc_story_receipt_top_artist">Artis teratas</string>
+    <string name="rc_story_receipt_top_music">Musik teratas</string>
+    <string name="rc_story_receipt_total">Total : %1$s waktu dengar</string>
+    <string name="rc_story_receipt_counts">%1$d pemutaran · %2$d lagu · %3$d artis</string>
+    <string name="rc_story_receipt_end">AKHIR DAFTAR</string>
+    <string name="rc_story_there_you_go">Nah, begitu</string>
+    <string name="rc_story_thats_your">Itu rekap\n%1$s-mu!</string>
+    <string name="rc_story_tap_finish">KETUK UNTUK SELESAI</string>
+    <string name="recap_stamp_verified">TERVERIFIKASI</string>
+    <string name="recap_stamp_invalid">TIDAK SAH</string>
+    <string name="recap_not_yet_single">setelah kamu memutar satu lagu</string>
+    <string name="recap_not_yet_date">pada %1$s %2$d, setelah kamu memutar %3$d lagu</string>
+    <string name="recap_not_yet_missing">setelah kamu memutar %1$d %2$s lagi bulan ini</string>
+    <string name="recap_song_singular">lagu</string>
+    <string name="recap_song_plural">lagu</string>
+    <string name="rc_new_this">Ini</string>
+    <string name="rc_new_minutes_unit">menit</string>
+    <string name="rc_new_you_listened_for">kamu mendengar selama</string>
+    <string name="rc_new_minutes_value">%1$s menit</string>
+    <string name="rc_new_again_line1">Lagi</string>
+    <string name="rc_new_again_line2">Dan lagi.</string>
+    <string name="rc_new_your">Milikmu</string>
+    <string name="rc_new_artist_label">artis</string>
+    <string name="rc_new_first_play">Pemutaran pertama</string>
+    <string name="rc_new_your_fav_from">Favoritmu dari %1$s</string>
+    <plurals name="rc_new_plays_word">
+    <item quantity="other">Pemutaran</item>
+    </plurals>
+    <string name="rc_new_top">Teratas</string>
+    <string name="rc_new_which_one">Yang mana…</string>
+    <string name="rc_new_your_top_song">lagu teratasmu</string>
+    <string name="rc_new_your_top_genre_line1">Genre</string>
+    <string name="rc_new_your_top_genre_line2">teratasmu</string>
+    <string name="rc_new_genre_label">Genre</string>
+    <string name="rc_new_receipt_title">Strukmu</string>
+    <string name="rc_new_receipt_subtitle">gulir untuk memeriksa · tahan untuk membagikan</string>
+    <string name="rc_new_receipt_top_genres">Genre teratas</string>
+    <string name="rc_new_hint_double_tap">Ketuk 2× untuk jeda</string>
+    <string name="rc_new_hint_tap_next">Ketuk untuk lanjut paksa</string>
+    <string name="rc_new_hint_hold_share">tahan untuk membagikan</string>
+    <string name="rc_new_paused">Dijeda</string>
+    <string name="rc_new_share_title">Bagikan</string>
+    <string name="rc_new_share_photo">Foto</string>
+    <string name="rc_new_share_photo_sub">Gambar diam yang tajam</string>
+    <string name="rc_new_share_video">Video</string>
+    <string name="rc_new_share_video_sub">Klip 9:16 beranimasi</string>
+    <string name="rc_new_share_receipt">Simpan struk</string>
+    <string name="rc_new_share_receipt_sub">Gambar struk lengkap dengan latar</string>
+    <string name="rc_new_exporting_photo">Menyimpan foto…</string>
+    <string name="rc_new_exporting_video">Merender video… %1$d%%</string>
+    <string name="rc_new_exporting_receipt">Menyimpan struk…</string>
+    <string name="rc_new_export_saved">Tersimpan di galeri</string>
+    <string name="rc_new_export_failed">Gagal membuat yang itu. Coba lagi sebentar.</string>
+    <string name="rc_new_export_cancel">Batal</string>
+    <string name="rc_new_share_chooser">Bagikan Rekap Mochy-mu</string>
+    <string name="rw_brand_name">Rewrap</string>
+    <string name="rw_empty_history">Putar beberapa lagu dulu untuk membuka Rewrap-mu.</string>
+    <string name="rw_year_stories">Satu tahun bisa punya\nbanyak cerita</string>
+    <string name="rw_small_part_eyebrow">dan ini adalah</string>
+    <string name="rw_small_part_title">sebagian kecil\ndari itu</string>
+    <string name="rw_minutes_giant">MENIT</string>
+    <string name="rw_my_minutes">Menitku</string>
+    <string name="rw_biggest_day">hari mendengarku\ntersibuk</string>
+    <string name="rw_again_and_again">Lagi dan lagi\n\nKamu mendengar\nartis ini</string>
+    <plurals name="rw_plays_this_year">
+    <item quantity="other">%1$s pemutaran tahun ini</item>
+    </plurals>
+    <plurals name="rw_minutes_count">
+    <item quantity="other">%1$s menit</item>
+    </plurals>
+    <string name="rw_top_artists">artis teratasku</string>
+    <string name="rw_streak_in_a_row">%1$d berturut-turut</string>
+    <string name="rw_streak_fav_in">favoritmu di %1$s</string>
+    <string name="rw_songs_total_lead">Total kamu mendengar</string>
+    <plurals name="rw_songs_this_year">
+    <item quantity="other">lagu tahun ini</item>
+    </plurals>
+    <string name="rw_became_fav">jadi favoritmu</string>
+    <string name="rw_top_song">Lagu teratas</string>
+    <plurals name="rw_song_plays">
+    <item quantity="other">%1$s pemutaran</item>
+    </plurals>
+    <string name="rw_by_artist">oleh %1$s</string>
+    <string name="rw_album_made_year">Album ini\nmembuat tahunmu</string>
+    <string name="rw_top_album">Album teratas</string>
+    <plurals name="rw_album_plays">
+    <item quantity="other">%1$s pemutaran</item>
+    </plurals>
+    <string name="rw_first_play">pemutaran pertama: %1$s</string>
+    <string name="rw_fav_genre">genre favoritmu</string>
+    <string name="rw_card_title">Kartu tahunmu</string>
+    <string name="rw_card_sub">Lagu, artis, dan album teratas dalam satu gambar</string>
+    <string name="rw_card_user_yearly">%1$s | Tahunan</string>
+    <string name="rw_card_yearly">Tahunan</string>
+    <string name="rw_card_minutes_listened">menit didengar</string>
+    <string name="rw_card_times_listened">kali didengar</string>
+    <string name="rw_card_greeting">hai, ini aku, %1$s!</string>
+    <string name="rw_card_greeting_anon">hai, ini aku!</string>
+    <string name="rw_card_minutes_sentence">menit %1$s mendengarkan\nmusik tahun ini!</string>
+    <string name="rw_card_minutes_sentence_anon">menit mendengarkan musik\ntahun ini!</string>
+    <string name="rw_card_times_sentence">kali %1$s mendengarkan\nmusik tahun ini!</string>
+    <string name="rw_card_times_sentence_anon">kali mendengarkan musik\ntahun ini!</string>
+    <string name="rw_card_top_songs">LAGU TERATASKU</string>
+    <string name="rw_card_and_also">dan juga</string>
+    <string name="rw_card_top_artists">AKU SUKA ARTIS-ARTIS INI</string>
+    <string name="rw_card_top_albums">ALBUM TERATASKU</string>
+    <string name="rw_card_brand">rewrap</string>
+    <string name="rw_card_share">ekspor &amp; bagikan</string>
+    <string name="rw_card_sharing">mengekspor…</string>
+    <string name="rw_rotate_prompt">Putar ponselmu untuk melihat Rewrap</string>
+    <string name="rw_hero_title">Rewrap tahunanmu\nsudah datang</string>
+    <string name="rw_hero_share">Bagikan</string>
+    <string name="rw_outro_title">Sampai jumpa\ntahun depan</string>
+    <string name="rw_outro_hint">tahan untuk membagikan, ada\nkejutan!</string>
+</resources>

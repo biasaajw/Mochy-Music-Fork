@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="module_adds_catalog">Katalog &amp; pencarian</string>
+    <string name="module_adds_cover">Sampul</string>
+    <string name="module_adds_canvas">Kanvas</string>
+    <string name="byos_offline_badge">Mode luring lokal</string>
+    <string name="byos_no_pack_title">Belum ada paket sumber terpasang</string>
+    <string name="byos_no_pack_body">Mochy berjalan luring dan lokal sampai kamu menambahkan paket sumber .mochypck untuk streaming, pencarian, sampul, atau lirik.</string>
+    <string name="byos_import_pack">Impor .mochypck</string>
+    <string name="byos_open_modules">Kelola modul &amp; paket</string>
+    <string name="modules_pack_verified">Paket resmi terverifikasi</string>
+    <string name="modules_pack_community">Paket komunitas</string>
+    <string name="modules_pack_preinstalled">Terpasang awal</string>
+    <string name="modules_pack_trust_title">Pasang paket komunitas?</string>
+    <string name="modules_pack_trust_body">Berkas .mochypck ini tidak ditandatangani dengan kunci Mochy. Kodenya berjalan di sandbox terkunci, jauh dari berkas, login, dan kunci-kuncimu, tapi tetap melihat apa yang ditanyakan Mochy padanya, seperti lagu yang kamu cari. Tambahkan hanya paket dari orang yang kamu percaya.</string>
+    <string name="modules_pack_fingerprint">SHA-256: %1$s</string>
+    <string name="modules_pack_providers_count">%1$d penyedia di dalamnya</string>
+    <string name="modules_pack_invalid">Berkas .mochypck itu tidak bisa diverifikasi: %1$s</string>
+    <string name="modules_choose_pack_or_zip">Pilih berkas .mochypck atau .zip</string>
+    <plurals name="modules_pack_brings">
+    <item quantity="other">Juga menambah %d modul</item>
+    </plurals>
+    <string name="modules_pack_module_in_pack">Ada di dalam paket</string>
+    <string name="modules_pack_module_from_store">Dari toko modul</string>
+    <plurals name="modules_pack_remove_modules">
+    <item quantity="other">Sekalian hapus %d modul yang ditambahkannya</item>
+    </plurals>
+    <string name="modules_pack_skipped">%1$s tidak ditambahkan: %2$s</string>
+    <string name="pack_module_broken">Ada yang salah saat menambahkannya</string>
+    <string name="pack_module_store_failed">Gagal mengambilnya dari toko modul</string>
+    <string name="pack_module_store_signed_out">Masuk ke toko modul untuk menambahkannya</string>
+    <string name="pack_module_not_a_module">Itu bukan sesuatu yang bisa ditambahkan paket</string>
+    <string name="pack_module_have_it">Kamu sudah memilikinya</string>
+    <string name="cipher_byos_status_pack">Dikelola paket sumber</string>
+    <string name="cipher_byos_status_none">Belum ada paket stream terpasang</string>
+    <string name="cipher_byos_desc">Dekripsi stream dan skrip pemutar berada di dalam paket backend .mochypck yang kamu pasang, bukan di inti Mochy.</string>
+    <string name="cipher_byos_refresh_done">Meminta pemanasan ulang mesin stream di paket yang aktif.</string>
+    <string name="cipher_byos_cleared">Cache mesin stream di paket yang aktif sudah dibersihkan.</string>
+</resources>

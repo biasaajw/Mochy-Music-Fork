@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="security_settings">Keamanan &amp; privasi</string>
+    <string name="security_section_lock">Kunci</string>
+    <string name="security_passcode_lock">Kunci sandi</string>
+    <string name="security_passcode_lock_desc">Meminta sandi profilmu setiap kali Mochy dibuka. Musik tetap berjalan dari notifikasi.</string>
+    <string name="security_section_privacy">Privasi</string>
+    <string name="security_block_audio">Blokir rekaman audio</string>
+    <string name="security_block_audio_desc">Perekam layar dan app lain hanya mendapat keheningan, bukan musikmu. Takarir langsung tetap jalan.</string>
+    <string name="security_section_network">Jaringan</string>
+    <string name="security_allow_http">Izinkan HTTP</string>
+    <string name="security_allow_http_desc">Mengizinkan modul memakai http biasa ke server di ponsel ini, misalnya di Termux, atau di jaringan rumah dan Tailscale. Internet tetap selalu https, dan modul di ponsel ini hanya menjangkau satu port tempat ia ditambahkan.</string>
+    <string name="security_section_modules">Modul</string>
+    <string name="security_allow_unverified">Izinkan modul skrip tanpa verifikasi</string>
+    <string name="security_allow_unverified_off">Modul skrip yang tidak ditandatangani Mochy tetap diblokir.</string>
+    <string name="security_allow_unverified_on">Aktif. Mochy tetap memperingatkan setiap kali kamu menambahkannya.</string>
+    <string name="security_allow_unverified_until">Aktif sampai %1$s. Mochy tetap memperingatkan setiap kali kamu menambahkannya.</string>
+    <string name="unverified_sure_title">Yakin?</string>
+    <string name="unverified_sure_body">Modul skrip bisa melakukan apa pun pada Mochy, bahkan menjangkau akunmu. Modul biasanya dijalankan di sandbox, tapi skrip ini berjalan di luar sandbox!</string>
+    <string name="unverified_for_a_week">Ya, matikan setelah 1 minggu</string>
+    <string name="unverified_keep_on">Ya, saya setuju</string>
+    <string name="unverified_allow_phrase">saya setuju menerima risiko melewati pengamanan ini</string>
+    <string name="warning_type_this">Jenis: %1$s</string>
+    <string name="unverified_add_title">Modul ini menjalankan skrip tanpa verifikasi di dalam Mochy</string>
+    <string name="unverified_add_body">Kamu sudah menyalakan pengabaian untuk ini, tapi kami akan selalu mengingatkan. Memakainya bisa menimbulkan masalah di ponselmu: Mochy berbuat hal sendiri, dan akun serta integrasimu dibobol. Mochy TIDAK akan memberi bantuan atau dukungan kalau itu terjadi. Sekarang tulis ini di kotaknya:</string>
+    <string name="unverified_add_phrase">saya menerima risiko memakai %1$s dan akan menyalahkan %2$s kalau terjadi sesuatu</string>
+    <string name="unverified_add_phrase_no_author">saya menerima risiko memakai %1$s dan akan menyalahkan pembuatnya kalau terjadi sesuatu</string>
+    <string name="modules_blocked_not_signed_note">Bawaannya Mochy memblokir modul seperti ini. Kamu bisa mematikannya di Pengaturan &gt; Keamanan &amp; privasi.</string>
+    <string name="modules_batch_unverified_alone">Tambahkan yang ini satu per satu, kamu perlu menyetujui risikonya dulu.</string>
+</resources>

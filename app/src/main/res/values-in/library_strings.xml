@@ -142,4 +142,28 @@
     <string name="music_folders_scan_here">Pindai di sini</string>
     <string name="music_folders_options">Folder</string>
     <string name="music_folders_whole_phone">Telusuri seluruh ponsel</string>
+    <plurals name="lib_song_count">
+    <item quantity="other">%1$d lagu</item>
+    </plurals>
+    <plurals name="lib_imported_songs_subtitle">
+    <item quantity="other">%1$d lagu diimpor dari %2$s.</item>
+    </plurals>
+    <plurals name="lib_local_repaired">
+    <item quantity="other">Memperbaiki nama, lirik, atau sampul %1$d lagu</item>
+    </plurals>
+    <plurals name="lib_picker_add_songs">
+    <item quantity="other">Tambah %1$d lagu</item>
+    </plurals>
+    <plurals name="lib_picker_remove_songs">
+    <item quantity="other">Hapus %1$d lagu</item>
+    </plurals>
+    <plurals name="lib_moved_to_local">
+    <item quantity="other">Memindahkan %d lagu ke Lokal</item>
+    </plurals>
+    <plurals name="lib_folder_count">
+    <item quantity="other">%d folder</item>
+    </plurals>
+    <plurals name="lib_folder_song_count">
+    <item quantity="other">%d lagu</item>
+    </plurals>
 </resources>
