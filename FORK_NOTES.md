@@ -146,3 +146,30 @@ Bagian ini memperbaiki lima hal dari Patch 11 di atas; yang bertentangan diganti
 6. Editor: foto lanskap dan potret tidak gepeng, tidak ada area kosong saat zoom paling kecil, geser berhenti di tepi, keterangan rasio sesuai layar HP.
 7. Rotasi ponsel: wallpaper tetap mengisi layar tanpa gepeng.
 8. Halaman hasil pencarian terang saat hanya melihat hasil; ketuk kolom cari → gelap; tutup keyboard → terang lagi.
+
+## Patch 13 — Animasi yang bisa diatur, kaca lebih tipis, tombol editor wallpaper, perbaikan bahasa
+
+Patch 13 menggabungkan tiga kiriman terpisah (13, 13(1), 13(3)) menjadi satu; berkas `.patch` yang dulu terunggah ke repo dihapus, karena itu berkas catatan, bukan kode.
+
+| Area | Change | Where |
+|---|---|---|
+| Bilah menyusut saat digulir | Bilah bawah bawaan Mochy sekarang ikut mengecil saat halaman digulir ke bawah (tinggi 64 dp → 52 dp, sisi 24 dp → 40 dp) dan terbuka lagi begitu sampai atas. Sebelumnya ini hanya jalan pada bilah milik tema/look (module bar), bukan bilah bawaan. | `component/AppNavigation.kt` (`NavBarCompactHeight`, `NavBarCompactSide`, `animateDpAsState`), `MainActivity.kt` (`chromeScrollCollapse.enabled` juga saat tidak ada look), `ui/screens/HomeScreen.kt` (umpan delta `lazylistState`) |
+| Blok beranda setelah rotasi | Saat ponsel diputar, blok beranda masuk satu per satu, 45 ms antar blok; pembukaan app pertama tetap memakai animasi peluncuran yang lama. | `ui/launch/RotateRise.kt` (baru, `Modifier.rotateRise(order)`), dipakai di `HomeScreen.kt` |
+| Semua animasi baru ikut setelan | Tidak ada setelan baru: saklar Animasi di Penyesuaian → Animasi mematikan bilah menyusut dan rotasi-rise sepenuhnya, dan slider 0,5×–2× memperlambat/mempercepat pegas serta jeda antar blok. Jalurnya `AppMotion.durationScale` yang sudah dipakai seluruh app. | `AppNavigation.kt` (`AppMotion.enabled`), `RotateRise.kt` (jeda dikali `durationScale.scaleFactor`) |
+| Kepekatan kaca bilah | Penggeser baru "Kepekatan kaca" 35–100% (bawaannya 100%, sama seperti sebelumnya). Muncul di kartu gaya bilah bawah saat gayanya Kaca; mengalikan alpha tint kaca, jadi bilah bawah, pemutar mini dan bilah atas player ikut berubah. Sebelumnya tekstur Rambut/Kilau/Satin hanya mengubah garis tepi, tidak mengubah kepekatan. | `FrostedGlass.kt` (`FrostTintAlpha * density`), `constants/AppearanceKeys.kt` (`GlassDensityKey`), `ui/screens/settings/appearance/StudioUi.kt` |
+| Bagian gambar per bilah | Kartu ini sebelumnya tetap tampil di gaya bilah apa pun padahal hanya gaya Wallpaper yang menggambar gambarnya; sekarang ada catatan di kartunya saat gaya bukan Wallpaper, jadi tidak terlihat seperti kontrol rusak. | `WallpaperBarsCard.kt` (`barStyle`), `StudioInCustomise.kt` (mengoper gaya) |
+| Tap grup Penyesuaian | Tap di mana pun dalam grup "Latar & panel" dulu ikut menutup grupnya, sehingga kontrol di dalamnya terasa tidak bisa diketuk. Sekarang hanya header grup yang membuka/menutup. | `StudioInCustomise.kt` (`StudioGroupToggle`) |
+| Tombol editor wallpaper | "Batal" dan "Terapkan" pindah dari tombol teks kecil di kanan atas header ke bar aksi tetap di bawah editor: Terapkan terisi penuh, Batal bergaris, tidak ikut tergulir. | `WallpaperEditorScreen.kt` |
+| Pemilih bahasa | Judul, keterangan, kolom cari, tombol Tutup dan entri "Ikuti bahasa perangkat" sekarang dari file bahasa; di mode English pemilih bahasa tidak lagi berbahasa Indonesia. | `LanguagePicker.kt`, string `p13_language_*`, `app_language_search`, `close` |
+| Teks yang masih di kode | Blok pencarian/editorial modul dan dua label sinkron YouTube pindah ke file bahasa dua bahasa. Delapan kunci yatim di `values-in/app_language.xml` dihapus, dan `settings_now_playing` (satu-satunya teks yang belum punya versi Indonesia) ditambahkan. | `ModulePageEditorialBlocks.kt`, `importer/YouTubeSyncManager.kt`, `res/values/strings.xml`, `res/values-in/strings.xml`, `res/values-in/app_language.xml` |
+
+### Patch 13 test checklist
+
+1. Beranda: gulir ke bawah, bilah bawah mengecil; kembali ke atas, bilah terbuka lagi.
+2. Putar ponsel di beranda: blok masuk berurutan, bukan serentak.
+3. Penyesuaian → Animasi: matikan saklar, ulangi nomor 1 dan 2 — tidak ada animasi sama sekali. Slider 0,5× dan 2×: kecepatan berbeda jelas.
+4. Gaya bilah Kaca → kartu bilah bawah: penggeser "Kepekatan kaca" muncul; geser ke 35%, bilah dan pemutar mini lebih bening.
+5. Gaya bilah Solid/Gradien/Wallpaper: penggeser kepekatan tidak muncul; kartu bagian gambar per bilah menampilkan catatan bahwa hanya gaya Wallpaper yang memakai gambar.
+6. Ketuk di dalam grup "Latar & panel" (bukan header): grup tidak menutup.
+7. Editor wallpaper: bar bawah selalu menampilkan Batal dan Terapkan walaupun daftar penggeser digulir.
+8. Setel bahasa app ke English: pemilih bahasa berbahasa Inggris; "Now playing" berbahasa Indonesia saat app berbahasa Indonesia.
