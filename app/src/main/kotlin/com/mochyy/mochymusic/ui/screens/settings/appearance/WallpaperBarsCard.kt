@@ -39,7 +39,7 @@ import kotlin.math.roundToInt
  * zoom, for people who want the bottom bar on a different part of the photo from the mini player.
  */
 @Composable
-internal fun WallpaperBarsCard() {
+internal fun WallpaperBarsCard(barStyle: String = "backdrop") {
     val (rule, setRule) = rememberPreference(WallpaperBarRuleKey, defaultValue = "coordinated")
     val (bottom, setBottom) = rememberPreference(WallpaperBarSampleBottomKey, defaultValue = "0.5,0.5,1")
     val (mini, setMini) = rememberPreference(WallpaperBarSampleMiniKey, defaultValue = "0.5,0.5,1")
@@ -50,6 +50,16 @@ internal fun WallpaperBarsCard() {
         description = stringResource(R.string.p12_wallpaper_bars_rule),
         scope = "Patch 12",
     ) {
+        // Patch 13: only the Wallpaper bar style draws the picture itself, so on the other styles this card would move
+        // nothing; saying it here is better than leaving a control that looks broken
+        if (barStyle != "backdrop") {
+            Text(
+                stringResource(R.string.p13_bars_need_wallpaper_style),
+                fontSize = 11.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 2.dp),
+            )
+        }
         StudioSegmented(
             options = listOf(
                 "coordinated" to stringResource(R.string.p12_wallpaper_bars_coordinated),

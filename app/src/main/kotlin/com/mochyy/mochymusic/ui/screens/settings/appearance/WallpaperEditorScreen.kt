@@ -14,12 +14,15 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
@@ -197,8 +200,6 @@ fun WallpaperEditorScreen(navController: NavController) {
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f).padding(start = 4.dp),
             )
-            TextButton(onClick = { navController.navigateUp() }) { Text(stringResource(R.string.p10_we_cancel)) }
-            TextButton(onClick = { apply() }) { Text(stringResource(R.string.p10_we_apply)) }
         }
 
         // Patch 12: on a phone on its side the preview keeps more of the height than the controls, so it stays usable
@@ -325,6 +326,32 @@ fun WallpaperEditorScreen(navController: NavController) {
                 Switch(checked = gray, onCheckedChange = { gray = it })
             }
             Spacer(Modifier.height(8.dp))
+        }
+
+        // Patch 13: the two actions used to be small text buttons in the header, where they were easy to miss; they
+        // now sit in a bar of their own at the bottom, out of the scrolling list, so they are always in reach
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OutlinedButton(
+                onClick = { navController.navigateUp() },
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(14.dp),
+            ) {
+                Text(stringResource(R.string.p10_we_cancel), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            }
+            Button(
+                onClick = { apply() },
+                modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(14.dp),
+            ) {
+                Text(stringResource(R.string.p10_we_apply), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            }
         }
     }
 }

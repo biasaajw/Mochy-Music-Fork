@@ -105,3 +105,6 @@ val WallpaperBarSampleTopKey = stringPreferencesKey("wallpaperBarSampleTop")
 // Patch 12: the shape of the bars and the edge of their glass, "slab"/"rambut" being what Mochy always had
 val BarShapeKey = stringPreferencesKey("barShape")
 val BarTextureKey = stringPreferencesKey("barTexture")
+
+// Patch 13: how thick the glass sits, 1 being Mochy's own frost and lower values letting more of the picture through
+val GlassDensityKey = floatPreferencesKey("glassDensity")

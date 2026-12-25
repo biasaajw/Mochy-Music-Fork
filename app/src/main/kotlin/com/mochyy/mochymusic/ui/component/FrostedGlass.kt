@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.mochyy.mochymusic.constants.ChromeGlassStyle
 import com.mochyy.mochymusic.constants.ChromeGlassStyleKey
 import com.mochyy.mochymusic.constants.DisableBlurKey
+import com.mochyy.mochymusic.constants.GlassDensityKey
 import com.mochyy.mochymusic.ui.theme.LookShapes
 import com.mochyy.mochymusic.ui.theme.LookTheme
 import com.mochyy.mochymusic.utils.rememberEnumPreference
@@ -125,6 +126,10 @@ fun FrostedChromeGlass(
     val color = if (pureBlack) Color.Black else GlassChromeColor
     // the grain only matters on the finer, high quality glass
     val grain = LocalBlurQuality.current == com.mochyy.mochymusic.constants.BlurQuality.HIGH
+    // Patch 13: one slider decides how thick the glass sits. The frost colour is the only thing covering the blur, so
+    // its alpha is what "more transparent" has to move; the floor keeps icons and text readable on a bright picture.
+    val (glassDensity) = rememberPreference(GlassDensityKey, defaultValue = 1f)
+    val density = glassDensity.coerceIn(0.35f, 1f)
     Box(
         modifier = modifier.drawWithContent {
             drawContent()
@@ -134,7 +139,7 @@ fun FrostedChromeGlass(
         GlassPillBackground(
             state = state,
             blurRadius = { GlassChromeBlurRadius },
-            tint = color.copy(alpha = FrostTintAlpha),
+            tint = color.copy(alpha = FrostTintAlpha * density),
             foundationColor = color,
             accentWash = accentWash,
             // Only reaches the margin's outer edge now, too far out to show.
