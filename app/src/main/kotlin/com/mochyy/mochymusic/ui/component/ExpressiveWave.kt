@@ -31,6 +31,7 @@ internal fun expressiveWaveHeight(xDp: Float, loop: Float, layer: Int, bottom: B
 }
 
 // 0 at both ends of the played part, easing up to 1
+private const val WaveTaperDp = 16f // Lebar efek taper ujung gelombang (dp)
 internal fun expressiveWaveTaper(xDp: Float, endDp: Float): Float {
     val t = (minOf(xDp, endDp - xDp) / WaveTaperDp).coerceIn(0f, 1f)
     return t * t * (3f - 2f * t)
