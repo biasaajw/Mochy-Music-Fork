@@ -152,6 +152,21 @@ fun StudioSheets(
                         }
                     }
                 }
+                // F6: "setelan lainnya" under the bar style — whether the bar follows the song's colours
+                val (barArtworkColor, onBarArtworkColor) = rememberPreference(
+                    com.mochyy.mochymusic.constants.PlayerBottomBarArtworkColorKey,
+                    false,
+                )
+                OptionRow(
+                    selected = barArtworkColor,
+                    onClick = { onBarArtworkColor(!barArtworkColor) },
+                    caption = stringResource(R.string.pc_bar_color_song_desc),
+                ) {
+                    TwoLines(
+                        stringResource(R.string.pc_bar_color_song),
+                        stringResource(R.string.pc_bar_color_song_desc),
+                    )
+                }
             }
 
             StudioSheet.END_TIME -> {

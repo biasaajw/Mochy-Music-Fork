@@ -944,6 +944,14 @@ val DiscLabelContentKey = stringPreferencesKey("discLabelContent")
 
 val SeekBarStyleKey = stringPreferencesKey("seekBarStyle")
 
+// F6: chorus ("reff") parts for the expressive wave seek bar, as "start-end" milliseconds joined
+// by commas for the current song (written by the lyrics pipeline, read by the player's slider)
+val ReffMarkersKey = stringPreferencesKey("reffMarkers")
+
+// F6: whether the player's bottom bar follows the song's colours (the cover palette) or stays
+// with the theme's own colours — the "Warna lagu/Sampul" toggle in the bar style's other settings
+val PlayerBottomBarArtworkColorKey = booleanPreferencesKey("playerBottomBarArtworkColor")
+
 val ButtonStyleKey = stringPreferencesKey("buttonStyle")
 
 val PlayerCoverStyleKey = stringPreferencesKey("playerCoverStyle")
