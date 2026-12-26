@@ -8,6 +8,10 @@
     <string name="pc_button_legacy">Android lama</string>
     <string name="pc_seek_m3_expressive_1">Material 3 Expressive 1</string>
     <string name="pc_seek_m3_expressive_2">Slider Material 3 Expressive 2</string>
+    <string name="pc_seek_expressive_wave">Gelombang ekspresif</string>
+    <string name="pc_seek_expressive_wave_desc">Gelombang harmonik mengalir, dengan penanda reff</string>
+    <string name="pc_bar_color_song">Warna lagu/Sampul</string>
+    <string name="pc_bar_color_song_desc">Bilah bawah mengikuti warna lagu yang diputar</string>
     <string name="pc_seek_plain">Sederhana</string>
     <string name="pc_creating">Membuat…</string>
     <string name="pc_create_playlist">Buat playlist</string>
