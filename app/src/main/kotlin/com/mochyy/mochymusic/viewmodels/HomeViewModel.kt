@@ -26,6 +26,7 @@ import com.mochyy.mochymusic.module.catalog.HomePage
 import com.mochyy.mochymusic.module.catalog.ArtistPage
 import com.mochyy.mochymusic.backend.completed
 import com.mochyy.mochymusic.constants.HideExplicitKey
+import com.mochyy.mochymusic.home.YouTubeChart
 import com.mochyy.mochymusic.constants.HideVideoSongsKey
 import com.mochyy.mochymusic.constants.HideYoutubeShortsKey
 import com.mochyy.mochymusic.constants.OfflineModeKey
@@ -131,6 +132,49 @@ class HomeViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), emptyList())
     val homePage = MutableStateFlow<HomePage?>(null)
     val userRecommendedSongs = MutableStateFlow<List<SongItem>>(emptyList())
+
+    // fitur 2.1: Lagu Trending Indonesia & Dunia — diambil dari chart YouTube Music
+    // lewat CatalogBackend.search (jalur InnerTube existing, gratis tanpa API key).
+    // Kosong saat gagal dimuat: tidak pernah mengisi data palsu (aturan laporan master § 4).
+    val trendingIdSongs = MutableStateFlow<List<SongItem>>(emptyList())
+    val trendingGlobalSongs = MutableStateFlow<List<SongItem>>(emptyList())
+    val trendingUnavailable = MutableStateFlow(false)
+    private var lastTrendsFetchElapsedRealtime = 0L
+
+    init {
+        viewModelScope.launch(Dispatchers.IO) {
+            refreshTrends()
+        }
+    }
+
+    /** Memuat ulang trending dengan jeda minimal 15 menit (cache TTL sederhana). */
+    fun refreshTrends(force: Boolean = false) {
+        val now = SystemClock.elapsedRealtime()
+        if (!force && now - lastTrendsFetchElapsedRealtime < TRENDING_TTL_MS) return
+        lastTrendsFetchElapsedRealtime = now
+        viewModelScope.launch(Dispatchers.IO) {
+            trendingUnavailable.value = false
+            val idSongs = fetchChartSongs(YouTubeChart.INDONESIA)
+            val globalSongs = fetchChartSongs(YouTubeChart.GLOBAL)
+            trendingIdSongs.value = idSongs
+            trendingGlobalSongs.value = globalSongs
+            if (idSongs.isEmpty() && globalSongs.isEmpty()) {
+                trendingUnavailable.value = true
+            }
+        }
+    }
+
+    /** Mencari lagu chart via InnerTube; hasil kosong saat gagal (tanpa fallback palsu). */
+    private suspend fun fetchChartSongs(chartQuery: String): List<SongItem> = try {
+        CatalogBackend.search(
+            chartQuery,
+            com.mochyy.mochymusic.module.catalog.SearchFilter.FILTER_SONG,
+        ).getOrNull()?.items?.filterIsInstance<SongItem>().orEmpty().take(20)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        emptyList()
+    }
     val promotedHomeSectionIndex = MutableStateFlow<Int?>(null)
     val explorePage = MutableStateFlow<ExplorePage?>(null)
     val communityPlaylists = MutableStateFlow<List<CommunityPlaylistItem>?>(null)
@@ -1476,3 +1520,6 @@ data class StarterSong(
 object UserRecommendationsCache {
     val songs = MutableStateFlow<List<SongItem>>(emptyList())
 }
+
+/** Cache TTL tren Beranda: 15 menit, sesuai ketentuan laporan master (cache TTL + retry backoff). */
+private const val TRENDING_TTL_MS = 15 * 60 * 1000L

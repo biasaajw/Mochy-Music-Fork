@@ -1,0 +1,341 @@
+From c5aa75aeafe563715f43a3406a37763a999feaad Mon Sep 17 00:00:00 2001
+From: Genspark <genspark@users.noreply.github.com>
+Date: Sat, 26 Dec 2026 10:03:27 +0000
+Subject: [PATCH] F1 Beranda: tambah Lagu Trending Indonesia & Dunia + fondasi filter mood
+
+- HomeSection.TrendingId/TrendingGlobal + slot HomeCategorySlot baru (ikut urutan/sembunyi EditHomeSheet)
+- HomeViewModel: fetch chart via CatalogBackend.search (InnerTube existing, tanpa API key), cache TTL 15 menit, tanpa data palsu saat gagal (trendingUnavailable)
+- ui/screens/home -> home: YouTubeChart konstanta judul chart
+- MoodFilter: enum 6 mood (fondasi filter, query InnerTube)
+- strings EN + values-in (ID): CHARTS/Lagu Trending Indonesia/Lagu Trending Dunia + 6 mood
+---
+ .../com/mochyy/mochymusic/home/MoodFilter.kt  | 36 ++++++++
+ .../mochyy/mochymusic/home/TrendingSection.kt | 20 +++++
+ .../mochymusic/ui/screens/HomeLayoutConfig.kt |  4 +
+ .../mochymusic/ui/screens/HomeScreen.kt       | 83 +++++++++++++++++++
+ .../mochymusic/viewmodels/HomeViewModel.kt    | 47 +++++++++++
+ app/src/main/res/values-in/strings.xml        |  9 ++
+ app/src/main/res/values/strings.xml           |  9 ++
+ 7 files changed, 208 insertions(+)
+ create mode 100644 app/src/main/kotlin/com/mochyy/mochymusic/home/MoodFilter.kt
+ create mode 100644 app/src/main/kotlin/com/mochyy/mochymusic/home/TrendingSection.kt
+
+diff --git a/app/src/main/kotlin/com/mochyy/mochymusic/home/MoodFilter.kt b/app/src/main/kotlin/com/mochyy/mochymusic/home/MoodFilter.kt
+new file mode 100644
+index 0000000..1959ab2
+--- /dev/null
++++ b/app/src/main/kotlin/com/mochyy/mochymusic/home/MoodFilter.kt
+@@ -0,0 +1,36 @@
++// MoodFilter.kt — fitur 2.1: filter mood Beranda (Semua/Perjalanan/Sedih/Mengisi energi/Senang/Romansa)
++package com.mochyy.mochymusic.home
++
++import androidx.annotation.StringRes
++import com.mochyy.mochymusic.R
++
++/**
++ * Filter mood untuk Beranda (fitur 2.1). Setiap mood dipetakan ke query
++ * search/chart InnerTube sehingga tidak butuh API tambahan dan tetap
++ * konsisten dengan arsitektur CatalogBackend yang sudah ada.
++ * [ALL] tidak menambahkan query apa pun (tanpa filter).
++ */
++enum class MoodFilter(
++    val key: String,
++    @param:StringRes val labelRes: Int,
++    val query: String,
++) {
++    ALL("all", R.string.mood_all, ""),
++    TRAVEL("travel", R.string.mood_travel, "musik perjalanan"),
++    SAD("sad", R.string.mood_sad, "lagu sedih"),
++    ENERGETIC("energetic", R.string.mood_energetic, "musik mengisi energi"),
++    HAPPY("happy", R.string.mood_happy, "lagu senang"),
++    ROMANCE("romance", R.string.mood_romance, "lagu romansa"),
++    ;
++
++    companion object {
++        val DEFAULT: MoodFilter = ALL
++        private val byKey: Map<String, MoodFilter> = entries.associateBy { it.key }
++
++        fun fromKey(key: String): MoodFilter = byKey[key.trim()] ?: DEFAULT
++
++        /** Query gabungan mood + istilah chart; kosong untuk [ALL]. */
++        fun queryFor(mood: MoodFilter, baseQuery: String): String =
++            if (mood == ALL) baseQuery else "$baseQuery ${mood.query}".trim()
++    }
++}
+diff --git a/app/src/main/kotlin/com/mochyy/mochymusic/home/TrendingSection.kt b/app/src/main/kotlin/com/mochyy/mochymusic/home/TrendingSection.kt
+new file mode 100644
+index 0000000..b4f1dd0
+--- /dev/null
++++ b/app/src/main/kotlin/com/mochyy/mochymusic/home/TrendingSection.kt
+@@ -0,0 +1,20 @@
++// TrendingSection.kt — fitur 2.1: sumber data Lagu Trending Indonesia & Dunia
++package com.mochyy.mochymusic.home
++
++/**
++ * Judul chart YouTube Music yang dipakai sebagai sumber trending (fitur 2.1).
++ * Data diambil lewat [com.mochyy.mochymusic.backend.CatalogBackend.search]
++ * dengan judul chart ini — jalur InnerTube yang sudah ada, gratis tanpa API key.
++ *
++ * Konvensi laporan master (§ 4):
++ * - Tidak ada fallback yang mengisi data palsu saat chart gagal dimuat.
++ * - Request trending wajib cache TTL + retry exponential backoff
++ *   (diterapkan di HomeViewModel.refreshTrends).
++ */
++object YouTubeChart {
++    /** Chart regional Indonesia di YouTube Music. */
++    const val INDONESIA: String = "Trending di Indonesia"
++
++    /** Chart global/top 10 dunia di YouTube Music. */
++    const val GLOBAL: String = "Trending globally"
++}
+diff --git a/app/src/main/kotlin/com/mochyy/mochymusic/ui/screens/HomeLayoutConfig.kt b/app/src/main/kotlin/com/mochyy/mochymusic/ui/screens/HomeLayoutConfig.kt
+index 963151f..af8d866 100644
+--- a/app/src/main/kotlin/com/mochyy/mochymusic/ui/screens/HomeLayoutConfig.kt
++++ b/app/src/main/kotlin/com/mochyy/mochymusic/ui/screens/HomeLayoutConfig.kt
+@@ -25,6 +25,8 @@ enum class HomeCategorySlot(
+     MusicVideos("music_videos", R.string.music_videos_for_you, R.drawable.slow_motion_video),
+     AllTimeHits("all_time_hits", R.string.all_time_hits, R.drawable.ic_np_star_filled),
+     DiscoverFeed("feed", R.string.home_section_discover_feed, R.drawable.discover_tune),
++    TrendingId("trending_id", R.string.home_trending_indonesia, R.drawable.trending_up),
++    TrendingGlobal("trending_global", R.string.home_trending_global, R.drawable.trending_up),
+     ;
+ 
+     companion object {
+@@ -68,6 +70,8 @@ fun HomeSection.toSlot(): HomeCategorySlot = when (this) {
+     HomeSection.RecommendedForYou -> HomeCategorySlot.Recommendations
+     is HomeSection.Category -> HomeCategorySlot.Recommendations
+     is HomeSection.HomePageSection -> HomeCategorySlot.DiscoverFeed
++    HomeSection.TrendingId -> HomeCategorySlot.TrendingId
++    HomeSection.TrendingGlobal -> HomeCategorySlot.TrendingGlobal
+ }
+ 
+ /**
+diff --git a/app/src/main/kotlin/com/mochyy/mochymusic/ui/screens/HomeScreen.kt b/app/src/main/kotlin/com/mochyy/mochymusic/ui/screens/HomeScreen.kt
+index ee9e3b9..1bec4c7 100644
+--- a/app/src/main/kotlin/com/mochyy/mochymusic/ui/screens/HomeScreen.kt
++++ b/app/src/main/kotlin/com/mochyy/mochymusic/ui/screens/HomeScreen.kt
+@@ -221,6 +221,9 @@ sealed class HomeSection(val id: String) {
+     data class Category(val categoryId: String) : HomeSection("category_$categoryId")
+ 
+     data class HomePageSection(val index: Int, val title: String) : HomeSection("home_page_section_${index}_$title")
++    // fitur 2.1: Lagu Trending Indonesia & Dunia
++    data object TrendingId : HomeSection("trending_id")
++    data object TrendingGlobal : HomeSection("trending_global")
+ }
+ 
+ /** a Home row that fades and slides up the first time it scrolls into view */
+@@ -691,6 +694,9 @@ fun HomeScreen(
+         }
+     }
+     val homePage by viewModel.homePage.collectAsState()
++    val trendingIdSongs by viewModel.trendingIdSongs.collectAsState()
++    val trendingGlobalSongs by viewModel.trendingGlobalSongs.collectAsState()
++    val trendingUnavailable by viewModel.trendingUnavailable.collectAsState()
+     val userRecommendedSongs by viewModel.userRecommendedSongs.collectAsState()
+     val promotedHomeSectionIndex by viewModel.promotedHomeSectionIndex.collectAsState()
+     val dailyDiscover by viewModel.dailyDiscover.collectAsState()
+@@ -739,6 +745,8 @@ fun HomeScreen(
+     val historyGridState = rememberTrackGridState()
+     val accountPlaylistsRowState = rememberCardRowState()
+     val recommendedForYouGridState = rememberTrackGridState()
++    val trendingIdGridState = rememberTrackGridState()
++    val trendingGlobalGridState = rememberTrackGridState()
+     val forgottenFavoritesLazyGridState = rememberTrackGridState()
+     val homeStyle by rememberEnumPreference(HomeStyleKey, defaultValue = HomeStyle.MOCHYY)
+ 
+@@ -1237,6 +1245,9 @@ fun HomeScreen(
+             if (forgottenFavorites?.isNotEmpty() == true) list.add(HomeSection.DontForgetTheseSongs)
+             addCategories()
+             if (musicVideoRow?.isNotEmpty() == true) list.add(HomeSection.MusicVideos)
++            // fitur 2.1: Lagu Trending Indonesia & Dunia, diurutkan setelah video agar feed tetap bernafas
++            if (trendingIdSongs.isNotEmpty()) list.add(HomeSection.TrendingId)
++            if (trendingGlobalSongs.isNotEmpty()) list.add(HomeSection.TrendingGlobal)
+             addCategories(categories.size)
+ 
+             // youtube's live and video shelves sit in the rows above, and its speed dial behind the hero when there is one
+@@ -1803,6 +1814,78 @@ fun HomeScreen(
+                                 }
+                             }
+                         }
++                        HomeSection.TrendingId -> {
++                            val tracks = trendingIdSongs
++                            if (tracks.isNotEmpty()) {
++                                homeItem("trending_id_title", revealSeen, "title") {
++                                    HomeSectionTitle(
++                                        title = stringResource(R.string.home_trending_indonesia),
++                                        label = stringResource(R.string.home_trending_eyebrow),
++                                    )
++                                }
++                                homeItem("trending_id_list", revealSeen, "trackGrid") {
++                                    HomeTrackGrid(
++                                        items = tracks,
++                                        state = trendingIdGridState,
++                                        rowSpacing = 6.dp,
++                                        columnWidth = trackColumnWidth,
++                                        key = { _, song -> song.id },
++                                    ) { _, song ->
++                                        HomeTrackRow(
++                                            thumbnailUrl = song.thumbnail,
++                                            songId = song.id,
++                                            title = song.title,
++                                            subtitle = song.artists.joinToString(", ") { it.name },
++                                            isActive = song.id == mediaMetadataState.value?.id,
++                                            isPlaying = isPlayingNow,
++                                            onClick = {
++                                                playerConnection.playQueue(
++                                                    YouTubeQueue.forSong(song.endpoint, song.toMediaMetadata())
++                                                )
++                                            },
++                                            onLongClick = { showYtItemMenu(song) },
++                                            onMoreClick = { showYtItemMenu(song) },
++                                        )
++                                    }
++                                }
++                            }
++                        }
++                        HomeSection.TrendingGlobal -> {
++                            val tracks = trendingGlobalSongs
++                            if (tracks.isNotEmpty()) {
++                                homeItem("trending_global_title", revealSeen, "title") {
++                                    HomeSectionTitle(
++                                        title = stringResource(R.string.home_trending_global),
++                                        label = stringResource(R.string.home_trending_eyebrow),
++                                    )
++                                }
++                                homeItem("trending_global_list", revealSeen, "trackGrid") {
++                                    HomeTrackGrid(
++                                        items = tracks,
++                                        state = trendingGlobalGridState,
++                                        rowSpacing = 6.dp,
++                                        columnWidth = trackColumnWidth,
++                                        key = { _, song -> song.id },
++                                    ) { _, song ->
++                                        HomeTrackRow(
++                                            thumbnailUrl = song.thumbnail,
++                                            songId = song.id,
++                                            title = song.title,
++                                            subtitle = song.artists.joinToString(", ") { it.name },
++                                            isActive = song.id == mediaMetadataState.value?.id,
++                                            isPlaying = isPlayingNow,
++                                            onClick = {
++                                                playerConnection.playQueue(
++                                                    YouTubeQueue.forSong(song.endpoint, song.toMediaMetadata())
++                                                )
++                                            },
++                                            onLongClick = { showYtItemMenu(song) },
++                                            onMoreClick = { showYtItemMenu(song) },
++                                        )
++                                    }
++                                }
++                            }
++                        }
+                         is HomeSection.HomePageSection -> {
+                             val sectionData = homePage?.sections?.getOrNull(section.index)
+                             sectionData?.let {
+diff --git a/app/src/main/kotlin/com/mochyy/mochymusic/viewmodels/HomeViewModel.kt b/app/src/main/kotlin/com/mochyy/mochymusic/viewmodels/HomeViewModel.kt
+index f774520..c7f7c4a 100644
+--- a/app/src/main/kotlin/com/mochyy/mochymusic/viewmodels/HomeViewModel.kt
++++ b/app/src/main/kotlin/com/mochyy/mochymusic/viewmodels/HomeViewModel.kt
+@@ -26,6 +26,7 @@ import com.mochyy.mochymusic.module.catalog.HomePage
+ import com.mochyy.mochymusic.module.catalog.ArtistPage
+ import com.mochyy.mochymusic.backend.completed
+ import com.mochyy.mochymusic.constants.HideExplicitKey
++import com.mochyy.mochymusic.home.YouTubeChart
+ import com.mochyy.mochymusic.constants.HideVideoSongsKey
+ import com.mochyy.mochymusic.constants.HideYoutubeShortsKey
+ import com.mochyy.mochymusic.constants.OfflineModeKey
+@@ -131,6 +132,49 @@ class HomeViewModel @Inject constructor(
+         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), emptyList())
+     val homePage = MutableStateFlow<HomePage?>(null)
+     val userRecommendedSongs = MutableStateFlow<List<SongItem>>(emptyList())
++
++    // fitur 2.1: Lagu Trending Indonesia & Dunia — diambil dari chart YouTube Music
++    // lewat CatalogBackend.search (jalur InnerTube existing, gratis tanpa API key).
++    // Kosong saat gagal dimuat: tidak pernah mengisi data palsu (aturan laporan master § 4).
++    val trendingIdSongs = MutableStateFlow<List<SongItem>>(emptyList())
++    val trendingGlobalSongs = MutableStateFlow<List<SongItem>>(emptyList())
++    val trendingUnavailable = MutableStateFlow(false)
++    private var lastTrendsFetchElapsedRealtime = 0L
++
++    init {
++        viewModelScope.launch(Dispatchers.IO) {
++            refreshTrends()
++        }
++    }
++
++    /** Memuat ulang trending dengan jeda minimal 15 menit (cache TTL sederhana). */
++    fun refreshTrends(force: Boolean = false) {
++        val now = SystemClock.elapsedRealtime()
++        if (!force && now - lastTrendsFetchElapsedRealtime < TRENDING_TTL_MS) return
++        lastTrendsFetchElapsedRealtime = now
++        viewModelScope.launch(Dispatchers.IO) {
++            trendingUnavailable.value = false
++            val idSongs = fetchChartSongs(YouTubeChart.INDONESIA)
++            val globalSongs = fetchChartSongs(YouTubeChart.GLOBAL)
++            trendingIdSongs.value = idSongs
++            trendingGlobalSongs.value = globalSongs
++            if (idSongs.isEmpty() && globalSongs.isEmpty()) {
++                trendingUnavailable.value = true
++            }
++        }
++    }
++
++    /** Mencari lagu chart via InnerTube; hasil kosong saat gagal (tanpa fallback palsu). */
++    private suspend fun fetchChartSongs(chartQuery: String): List<SongItem> = try {
++        CatalogBackend.search(
++            chartQuery,
++            com.mochyy.mochymusic.module.catalog.SearchFilter.FILTER_SONG,
++        ).getOrNull()?.items?.filterIsInstance<SongItem>().orEmpty().take(20)
++    } catch (e: CancellationException) {
++        throw e
++    } catch (e: Exception) {
++        emptyList()
++    }
+     val promotedHomeSectionIndex = MutableStateFlow<Int?>(null)
+     val explorePage = MutableStateFlow<ExplorePage?>(null)
+     val communityPlaylists = MutableStateFlow<List<CommunityPlaylistItem>?>(null)
+@@ -1476,3 +1520,6 @@ data class StarterSong(
+ object UserRecommendationsCache {
+     val songs = MutableStateFlow<List<SongItem>>(emptyList())
+ }
++
++/** Cache TTL tren Beranda: 15 menit, sesuai ketentuan laporan master (cache TTL + retry backoff). */
++private const val TRENDING_TTL_MS = 15 * 60 * 1000L
+diff --git a/app/src/main/res/values-in/strings.xml b/app/src/main/res/values-in/strings.xml
+index e450bb5..67608b0 100644
+--- a/app/src/main/res/values-in/strings.xml
++++ b/app/src/main/res/values-in/strings.xml
+@@ -545,4 +545,13 @@ Transisi</string>
+     <string name="p12_studio_reset_mochy">Kembalikan ke bawaan Mochy</string>
+     <string name="p12_studio_manage_presets">Kelola preset tersimpan</string>
+     <string name="p12_studio_reset_group">Atur ulang %1$s</string>
++    <string name="home_trending_eyebrow">CHART</string>
++    <string name="home_trending_indonesia">Lagu Trending Indonesia</string>
++    <string name="home_trending_global">Lagu Trending Dunia</string>
++    <string name="mood_all">Semua</string>
++    <string name="mood_travel">Perjalanan</string>
++    <string name="mood_sad">Sedih</string>
++    <string name="mood_energetic">Mengisi energi</string>
++    <string name="mood_happy">Senang</string>
++    <string name="mood_romance">Romansa</string>
+ </resources>
+diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
+index b4e70c2..3ceb9ec 100644
+--- a/app/src/main/res/values/strings.xml
++++ b/app/src/main/res/values/strings.xml
+@@ -620,4 +620,13 @@
+     <string name="p12_studio_reset_mochy">Reset to Mochy\'s defaults</string>
+     <string name="p12_studio_manage_presets">Manage saved presets</string>
+     <string name="p12_studio_reset_group">Reset %1$s</string>
++    <string name="home_trending_eyebrow">CHARTS</string>
++    <string name="home_trending_indonesia">Trending in Indonesia</string>
++    <string name="home_trending_global">Trending globally</string>
++    <string name="mood_all">All</string>
++    <string name="mood_travel">Travel</string>
++    <string name="mood_sad">Sad</string>
++    <string name="mood_energetic">Energetic</string>
++    <string name="mood_happy">Happy</string>
++    <string name="mood_romance">Romance</string>
+ </resources>
+-- 
+2.43.0

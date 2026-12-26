@@ -221,6 +221,9 @@ sealed class HomeSection(val id: String) {
     data class Category(val categoryId: String) : HomeSection("category_$categoryId")
 
     data class HomePageSection(val index: Int, val title: String) : HomeSection("home_page_section_${index}_$title")
+    // fitur 2.1: Lagu Trending Indonesia & Dunia
+    data object TrendingId : HomeSection("trending_id")
+    data object TrendingGlobal : HomeSection("trending_global")
 }
 
 /** a Home row that fades and slides up the first time it scrolls into view */
@@ -691,6 +694,9 @@ fun HomeScreen(
         }
     }
     val homePage by viewModel.homePage.collectAsState()
+    val trendingIdSongs by viewModel.trendingIdSongs.collectAsState()
+    val trendingGlobalSongs by viewModel.trendingGlobalSongs.collectAsState()
+    val trendingUnavailable by viewModel.trendingUnavailable.collectAsState()
     val userRecommendedSongs by viewModel.userRecommendedSongs.collectAsState()
     val promotedHomeSectionIndex by viewModel.promotedHomeSectionIndex.collectAsState()
     val dailyDiscover by viewModel.dailyDiscover.collectAsState()
@@ -739,6 +745,8 @@ fun HomeScreen(
     val historyGridState = rememberTrackGridState()
     val accountPlaylistsRowState = rememberCardRowState()
     val recommendedForYouGridState = rememberTrackGridState()
+    val trendingIdGridState = rememberTrackGridState()
+    val trendingGlobalGridState = rememberTrackGridState()
     val forgottenFavoritesLazyGridState = rememberTrackGridState()
     val homeStyle by rememberEnumPreference(HomeStyleKey, defaultValue = HomeStyle.MOCHYY)
 
@@ -1237,6 +1245,9 @@ fun HomeScreen(
             if (forgottenFavorites?.isNotEmpty() == true) list.add(HomeSection.DontForgetTheseSongs)
             addCategories()
             if (musicVideoRow?.isNotEmpty() == true) list.add(HomeSection.MusicVideos)
+            // fitur 2.1: Lagu Trending Indonesia & Dunia, diurutkan setelah video agar feed tetap bernafas
+            if (trendingIdSongs.isNotEmpty()) list.add(HomeSection.TrendingId)
+            if (trendingGlobalSongs.isNotEmpty()) list.add(HomeSection.TrendingGlobal)
             addCategories(categories.size)
 
             // youtube's live and video shelves sit in the rows above, and its speed dial behind the hero when there is one
@@ -1780,6 +1791,78 @@ fun HomeScreen(
                                     HomeTrackGrid(
                                         items = recs,
                                         state = recommendedForYouGridState,
+                                        rowSpacing = 6.dp,
+                                        columnWidth = trackColumnWidth,
+                                        key = { _, song -> song.id },
+                                    ) { _, song ->
+                                        HomeTrackRow(
+                                            thumbnailUrl = song.thumbnail,
+                                            songId = song.id,
+                                            title = song.title,
+                                            subtitle = song.artists.joinToString(", ") { it.name },
+                                            isActive = song.id == mediaMetadataState.value?.id,
+                                            isPlaying = isPlayingNow,
+                                            onClick = {
+                                                playerConnection.playQueue(
+                                                    YouTubeQueue.forSong(song.endpoint, song.toMediaMetadata())
+                                                )
+                                            },
+                                            onLongClick = { showYtItemMenu(song) },
+                                            onMoreClick = { showYtItemMenu(song) },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        HomeSection.TrendingId -> {
+                            val tracks = trendingIdSongs
+                            if (tracks.isNotEmpty()) {
+                                homeItem("trending_id_title", revealSeen, "title") {
+                                    HomeSectionTitle(
+                                        title = stringResource(R.string.home_trending_indonesia),
+                                        label = stringResource(R.string.home_trending_eyebrow),
+                                    )
+                                }
+                                homeItem("trending_id_list", revealSeen, "trackGrid") {
+                                    HomeTrackGrid(
+                                        items = tracks,
+                                        state = trendingIdGridState,
+                                        rowSpacing = 6.dp,
+                                        columnWidth = trackColumnWidth,
+                                        key = { _, song -> song.id },
+                                    ) { _, song ->
+                                        HomeTrackRow(
+                                            thumbnailUrl = song.thumbnail,
+                                            songId = song.id,
+                                            title = song.title,
+                                            subtitle = song.artists.joinToString(", ") { it.name },
+                                            isActive = song.id == mediaMetadataState.value?.id,
+                                            isPlaying = isPlayingNow,
+                                            onClick = {
+                                                playerConnection.playQueue(
+                                                    YouTubeQueue.forSong(song.endpoint, song.toMediaMetadata())
+                                                )
+                                            },
+                                            onLongClick = { showYtItemMenu(song) },
+                                            onMoreClick = { showYtItemMenu(song) },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        HomeSection.TrendingGlobal -> {
+                            val tracks = trendingGlobalSongs
+                            if (tracks.isNotEmpty()) {
+                                homeItem("trending_global_title", revealSeen, "title") {
+                                    HomeSectionTitle(
+                                        title = stringResource(R.string.home_trending_global),
+                                        label = stringResource(R.string.home_trending_eyebrow),
+                                    )
+                                }
+                                homeItem("trending_global_list", revealSeen, "trackGrid") {
+                                    HomeTrackGrid(
+                                        items = tracks,
+                                        state = trendingGlobalGridState,
                                         rowSpacing = 6.dp,
                                         columnWidth = trackColumnWidth,
                                         key = { _, song -> song.id },

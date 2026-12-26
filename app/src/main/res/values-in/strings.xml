@@ -545,4 +545,13 @@ Transisi</string>
     <string name="p12_studio_reset_mochy">Kembalikan ke bawaan Mochy</string>
     <string name="p12_studio_manage_presets">Kelola preset tersimpan</string>
     <string name="p12_studio_reset_group">Atur ulang %1$s</string>
+    <string name="home_trending_eyebrow">CHART</string>
+    <string name="home_trending_indonesia">Lagu Trending Indonesia</string>
+    <string name="home_trending_global">Lagu Trending Dunia</string>
+    <string name="mood_all">Semua</string>
+    <string name="mood_travel">Perjalanan</string>
+    <string name="mood_sad">Sedih</string>
+    <string name="mood_energetic">Mengisi energi</string>
+    <string name="mood_happy">Senang</string>
+    <string name="mood_romance">Romansa</string>
 </resources>
