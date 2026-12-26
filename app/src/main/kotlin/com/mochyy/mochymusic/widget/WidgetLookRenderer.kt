@@ -58,61 +58,67 @@ class WidgetLookRenderer {
             }
             WidgetLookStyle.COLOR -> {
                 val accent = if (config.useCoverColor) cover?.let { accentOfPreview(it) } else null
-                paint.color = colorBackground(config, accent)
+                if (accent != null) {
+                    paint.color = applyLightness(accent, config.lightness - 50)
+                } else {
+                    paint.shader = LinearGradient(
+                        0f, 0f, 0f, height.toFloat(),
+                        applyLightness(preset.top.toInt(), config.lightness - 50),
+                        applyLightness(preset.bottom.toInt(), config.lightness - 50),
+                        Shader.TileMode.CLAMP,
+                    )
+                }
                 canvas.drawRoundRect(rect, corner, corner, paint)
             }
         }
     }
 
+    // laid out like the home screen widget: texts and lyric left, cover and controls right, progress below
     private fun drawContent(canvas: Canvas, width: Int, height: Int, config: WidgetLookConfig, cover: Bitmap?) {
-        val pad = height * 0.10f
+        val w = width.toFloat()
+        val h = height.toFloat()
+        val fill = Paint(Paint.ANTI_ALIAS_FLAG)
 
-        // the cover art, when the look shows it
-        val art = height * 0.62f
+        if (config.card) {
+            fill.color = 0x1FFFFFFF
+            canvas.drawRoundRect(w * 0.03f, h * 0.45f, w * 0.66f, h * 0.68f, h * 0.05f, h * 0.05f, fill)
+        }
+        if (config.capsule) {
+            fill.color = 0x1FFFFFFF
+            canvas.drawRoundRect(w * 0.87f, h * 0.10f, w * 0.97f, h * 0.90f, w * 0.05f, w * 0.05f, fill)
+        }
+
+        val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() }
+        text.textSize = h * 0.065f
+        canvas.drawText("Judul Lagu  ·  Nama Artis", w * 0.05f, h * 0.12f, text)
+        canvas.drawText("☆", w * 0.71f, h * 0.12f, text)
+        text.textSize = h * 0.075f
+        canvas.drawText("♪", w * 0.05f, h * 0.53f, text)
+        canvas.drawText("Baris lirik yang sedang diputar", w * 0.05f, h * 0.63f, text)
+
         if (config.cover) {
-            val artRect = RectF(pad, (height - art) / 2f, pad + art, (height + art) / 2f)
+            val art = h * 0.30f
+            val artRect = RectF(w * 0.69f, h * 0.35f, w * 0.69f + art, h * 0.35f + art)
             if (cover != null) {
-                canvas.drawBitmap(
-                    Bitmap.createScaledBitmap(cover, art.toInt().coerceAtLeast(1), art.toInt().coerceAtLeast(1), true),
-                    null, artRect, Paint(Paint.FILTER_BITMAP_FLAG),
-                )
+                canvas.drawBitmap(cover, null, artRect, Paint(Paint.FILTER_BITMAP_FLAG))
             } else {
-                val placeholder = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x33FFFFFF }
-                canvas.drawRoundRect(artRect, art * 0.2f, art * 0.2f, placeholder)
+                fill.color = 0x33FFFFFF
+                canvas.drawRoundRect(artRect, art * 0.12f, art * 0.12f, fill)
             }
         }
 
-        // the texts, on the card when the look asks for one
-        if (config.card) {
-            val card = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x26FFFFFF }
-            canvas.drawRoundRect(
-                pad, height * 0.14f, width - pad, height * 0.60f,
-                height * 0.08f, height * 0.08f, card,
-            )
-        }
-        val textX = if (config.cover) pad + art + width * 0.05f else pad * 1.6f
-        val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() }
-        text.textSize = height * 0.13f
-        canvas.drawText("Judul Lagu", textX, height * 0.36f, text)
-        text.textSize = height * 0.09f
-        text.color = 0xB3FFFFFF.toInt()
-        canvas.drawText("Nama Artis", textX, height * 0.50f, text)
+        text.textSize = h * 0.08f
+        text.textAlign = Paint.Align.CENTER
+        canvas.drawText("⏮", w * 0.92f, h * 0.22f, text)
+        canvas.drawText("▶", w * 0.92f, h * 0.53f, text)
+        canvas.drawText("⏭", w * 0.92f, h * 0.82f, text)
 
-        // the controls: a capsule behind them when the look asks for one
-        val accent = Paint(Paint.ANTI_ALIAS_FLAG)
-        accent.color = applyLightness(0xFF7CD4FF.toInt(), config.lightness - 50)
-        val cy = height * 0.78f
-        if (config.capsule) {
-            val capsule = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x1FFFFFFF }
-            canvas.drawRoundRect(
-                width * 0.55f, cy - height * 0.14f, width - pad, cy + height * 0.14f,
-                height * 0.14f, height * 0.14f, capsule,
-            )
-        }
-        canvas.drawCircle(width * 0.88f, cy, height * 0.075f, accent)
-        accent.alpha = 170
-        canvas.drawCircle(width * 0.73f, cy, height * 0.065f, accent)
-        canvas.drawCircle(width * 0.62f, cy, height * 0.065f, accent)
+        fill.color = applyLightness(0xFF7CD4FF.toInt(), config.lightness - 50)
+        canvas.drawRoundRect(w * 0.05f, h * 0.82f, w * 0.66f, h * 0.835f, h * 0.01f, h * 0.01f, fill)
+        text.textAlign = Paint.Align.LEFT
+        text.textSize = h * 0.055f
+        canvas.drawText("00:00", w * 0.05f, h * 0.90f, text)
+        canvas.drawText("03:46", w * 0.58f, h * 0.90f, text)
     }
 
     // the cover's middle pixel, good enough for a preview's accent

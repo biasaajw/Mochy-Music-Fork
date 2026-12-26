@@ -52,6 +52,7 @@ class MochyWidgetManager @Inject constructor(
     private var npBackdrop: Bitmap? = null
     private var npThumb: Bitmap? = null
     private var npAccent: Int = Color.WHITE
+    private var npLight = false
 
     // F7: the widget's look — styles, presets and the advanced knobs, read from settings
     private var look: WidgetLookConfig = WidgetLookConfig.DEFAULT
@@ -175,6 +176,9 @@ class MochyWidgetManager @Inject constructor(
             classicDrawn.clear()
         }
 
+        // F7: every widget follows the look, so it is prepared before any of them is drawn
+        prepareNowPlayingArtwork(artworkUri, albumArt)
+
         if (widgetIds.isNotEmpty()) {
             val level = if (duration > 0) ((currentPosition.toDouble() / duration.toDouble()) * 10000).toInt() else 0
             widgetIds.forEach { widgetId ->
@@ -215,9 +219,6 @@ class MochyWidgetManager @Inject constructor(
             }
         }
 
-        if (np2x2Ids.isNotEmpty() || np4x2Ids.isNotEmpty()) {
-            prepareNowPlayingArtwork(artworkUri, albumArt)
-        }
         val lyricChanged = advanceLyric(currentLyric, nextLyric)
         val progressSecondNow = currentPosition / 1000L
         val progressDue = progressSecondNow != progressSecond
@@ -284,12 +285,11 @@ class MochyWidgetManager @Inject constructor(
     ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_np_2x2)
         views.setTextViewText(R.id.widget_np_track, "$title · $artist")
-        views.setTextColor(R.id.widget_np_track, npAccent)
         bindLyric(views, fresh = true, fourByTwo = false)
+        bindLook(views, fourByTwo = false)
         val nextVisibility = if (compact) View.GONE else View.VISIBLE
         views.setViewVisibility(R.id.widget_np_next_a, nextVisibility)
         views.setViewVisibility(R.id.widget_np_next_b, nextVisibility)
-        bindBackdrop(views)
         views.setImageViewResource(R.id.widget_np_play, if (isPlaying) R.drawable.ic_np_pause else R.drawable.ic_np_play)
 
         val receiver = NowPlaying2x2WidgetReceiver::class.java
@@ -322,6 +322,17 @@ class MochyWidgetManager @Inject constructor(
             }
         )
 
+        bindSurface(views)
+        bindCapsule(views, R.id.widget_np_controls)
+        bindCard(views, R.id.widget_np_title)
+        bindCoverVisibility(views, R.id.widget_np_art)
+        views.setTextColor(R.id.widget_np_title, ink(0xFF))
+        val iconFilter = if (npLight) ink(0xFF) else Color.TRANSPARENT
+        listOf(
+            R.id.widget_np_like, R.id.widget_np_prev, R.id.widget_np_play,
+            R.id.widget_np_next, R.id.widget_np_repeat,
+        ).forEach { views.setInt(it, "setColorFilter", iconFilter) }
+
         val receiver = NowPlaying4x1WidgetReceiver::class.java
         views.setOnClickPendingIntent(R.id.widget_np_art, NowPlayingWidgetIntents.openApp(context))
         views.setOnClickPendingIntent(R.id.widget_np_title, NowPlayingWidgetIntents.openApp(context))
@@ -345,10 +356,10 @@ class MochyWidgetManager @Inject constructor(
     ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_np_4x2)
         views.setTextViewText(R.id.widget_np_track, "$title · $artist")
-        views.setTextColor(R.id.widget_np_track, npAccent)
         bindLyric(views, fresh = true, fourByTwo = true, staticLyric = staticLyric)
-        bindBackdrop(views)
+        bindLook(views, fourByTwo = true)
         if (look.cover) {
+            views.setViewVisibility(R.id.widget_np_art, View.VISIBLE)
             npThumb?.let { views.setImageViewBitmap(R.id.widget_np_art, it) }
                 ?: views.setImageViewResource(R.id.widget_np_art, R.drawable.widget_np_art_placeholder)
         } else {
@@ -367,6 +378,42 @@ class MochyWidgetManager @Inject constructor(
         views.setOnClickPendingIntent(R.id.widget_np_next, NowPlayingWidgetIntents.broadcast(context, receiver, MusicWidgetReceiver.ACTION_NEXT, 2))
         views.setOnClickPendingIntent(R.id.widget_np_like, NowPlayingWidgetIntents.broadcast(context, receiver, MusicWidgetReceiver.ACTION_LIKE, 3))
         return views
+    }
+
+    // F7: text and icon colour for the current backdrop
+    private fun ink(alpha: Int): Int =
+        if (npLight) Color.argb(alpha, 0x10, 0x12, 0x18) else Color.argb(alpha, 255, 255, 255)
+
+    // F7: backdrop plus the dark scrim, which only the frosted cover needs
+    private fun bindSurface(views: RemoteViews) {
+        bindBackdrop(views)
+        views.setInt(
+            R.id.widget_np_content,
+            "setBackgroundResource",
+            if (look.style == WidgetLookStyle.GLASS) R.drawable.widget_np_overlay else 0,
+        )
+    }
+
+    private fun bindCapsule(views: RemoteViews, viewId: Int) {
+        val res = when {
+            !look.capsule -> 0
+            npLight -> R.drawable.widget_np_capsule_light
+            else -> R.drawable.widget_np_capsule
+        }
+        views.setInt(viewId, "setBackgroundResource", res)
+    }
+
+    private fun bindCard(views: RemoteViews, viewId: Int) {
+        val res = when {
+            !look.card -> 0
+            npLight -> R.drawable.widget_np_card_light
+            else -> R.drawable.widget_np_card
+        }
+        views.setInt(viewId, "setBackgroundResource", res)
+    }
+
+    private fun bindCoverVisibility(views: RemoteViews, viewId: Int) {
+        views.setViewVisibility(viewId, if (look.cover) View.VISIBLE else View.GONE)
     }
 
     private fun bindBackdrop(views: RemoteViews) {
@@ -414,25 +461,39 @@ class MochyWidgetManager @Inject constructor(
         if (fourByTwo) lyricChild4x2 = target else lyricChild2x2 = target
     }
 
-    // the frosted backdrop, thumbnail and accent colour, made once for each new cover
+    // the frosted backdrop, thumbnail and accent colour, made again for a new cover or a changed look
     private suspend fun prepareNowPlayingArtwork(artworkUri: String?, albumArt: Bitmap?) {
-        if (artworkUri == npArtworkUri && (albumArt == null || npBackdrop != null)) return
-        // F7: the look is read with each new song, so setting changes land on the next cover
-        look = WidgetLookStore.look(context)
+        // F7: the look is checked on every update, so a changed setting does not wait for the next song
+        val nextLook = WidgetLookStore.look(context)
+        val sameSong = artworkUri == npArtworkUri
+        if (sameSong && nextLook == look && (albumArt == null || npBackdrop != null)) return
+        // never rebuild the same song without its art, that would drop the cover
+        if (sameSong && albumArt == null && npThumb != null) return
+        look = nextLook
         npArtworkUri = artworkUri
         npAccent = albumArt?.let { accentOf(it) } ?: Color.WHITE
         npAccent = applyLightness(npAccent, look.lightness - 50)
+        npLight = false
         npBackdrop = when (look.style) {
-            // F7 Warna: a flat colour — the cover's accent or the preset's gradient mid — instead of the frosted cover
-            WidgetLookStyle.COLOR -> gradientBackdrop(colorBackground(look, if (look.useCoverColor) npAccent else null))
+            // F7 Warna: the cover's accent, or the preset's gradient
+            WidgetLookStyle.COLOR -> if (look.useCoverColor && albumArt != null) {
+                gradientBackdrop(npAccent, npAccent)
+            } else {
+                val preset = presetColors(look.preset)
+                gradientBackdrop(
+                    applyLightness(preset.top.toInt(), look.lightness - 50),
+                    applyLightness(preset.bottom.toInt(), look.lightness - 50),
+                )
+            }
             // F7 Polos: a flat colour — Hitam or the theme's own (Otomatis)
-            WidgetLookStyle.PLAIN -> gradientBackdrop(plainBackground(look.plainBlack, isNightTheme()))
+            WidgetLookStyle.PLAIN -> plainBackground(look.plainBlack, isNightTheme()).let { gradientBackdrop(it, it) }
             // F7 Kaca: the cover behind frosted, Bening keeping more of it than Buram
             WidgetLookStyle.GLASS -> albumArt?.let { frostedBackdrop(it) }
         }
         npThumb = albumArt?.let { thumbnailOf(it) }
         // a new cover means every widget needs a full drawing again, bitmaps included
         npDrawn.clear()
+        classicDrawn.clear()
     }
 
     // a small blurred copy the widget scales up, a few kb to send instead of a few hundred
@@ -444,17 +505,63 @@ class MochyWidgetManager @Inject constructor(
         if (small !== source) small.recycle()
         var into = IntArray(width * height)
         repeat(2) {
-            blurPass(from, into, width, height, horizontal = true, radius = glassBlurRadius(look.glassClear))
-            blurPass(into, from, width, height, horizontal = false, radius = glassBlurRadius(look.glassClear))
+            blurPass(from, into, width, height, horizontal = true, radius = if (look.glassClear) 2 else BackdropBlur)
+            blurPass(into, from, width, height, horizontal = false, radius = if (look.glassClear) 2 else BackdropBlur)
         }
         return Bitmap.createBitmap(from, width, height, Bitmap.Config.ARGB_8888)
     }
 
-    // F7: a flat colour backdrop for the Polos and Warna styles, made at the backdrop size the widget scales up
-    private fun gradientBackdrop(color: Int): Bitmap {
+    // F7: a flat or gradient backdrop for the Polos and Warna styles. it also notes whether the result
+    // is light, so texts and icons can turn dark on it
+    private fun gradientBackdrop(top: Int, bottom: Int): Bitmap {
+        npLight = (brightness(top) + brightness(bottom)) / 2f > 0.55f
         val bitmap = Bitmap.createBitmap(BackdropPx, BackdropPx, Bitmap.Config.ARGB_8888)
-        bitmap.eraseColor(color)
+        val paint = Paint().apply {
+            shader = android.graphics.LinearGradient(
+                0f, 0f, 0f, BackdropPx.toFloat(), top, bottom, Shader.TileMode.CLAMP,
+            )
+        }
+        Canvas(bitmap).drawRect(0f, 0f, BackdropPx.toFloat(), BackdropPx.toFloat(), paint)
         return bitmap
+    }
+
+    private fun brightness(color: Int): Float =
+        (0.299f * Color.red(color) + 0.587f * Color.green(color) + 0.114f * Color.blue(color)) / 255f
+
+    // F7: everything about the look that lives in the views rather than in the backdrop. every value is
+    // written both ways, a launcher may reapply onto views that still carry the previous look
+    private fun bindLook(views: RemoteViews, fourByTwo: Boolean) {
+        val light = npLight
+
+        bindSurface(views)
+        bindCapsule(views, R.id.widget_np_controls)
+        bindCard(views, R.id.widget_np_lyric_flipper)
+        val pad = if (look.card) (8 * context.resources.displayMetrics.density).toInt() else 0
+        views.setViewPadding(R.id.widget_np_lyric_flipper, pad, 0, pad, 0)
+
+        views.setTextColor(R.id.widget_np_track, if (light) ink(0xE6) else npAccent)
+        views.setTextColor(R.id.widget_np_lyric_a, ink(0xFF))
+        views.setTextColor(R.id.widget_np_lyric_b, ink(0xFF))
+        views.setTextColor(R.id.widget_np_next_a, ink(0x99))
+        views.setTextColor(R.id.widget_np_next_b, ink(0x99))
+
+        // a transparent filter leaves the white icons as they are
+        val iconFilter = if (light) ink(0xFF) else Color.TRANSPARENT
+        listOf(R.id.widget_np_prev, R.id.widget_np_play, R.id.widget_np_next).forEach {
+            views.setInt(it, "setColorFilter", iconFilter)
+        }
+
+        if (fourByTwo) {
+            views.setInt(R.id.widget_np_like, "setColorFilter", iconFilter)
+            views.setTextColor(R.id.widget_np_elapsed, ink(0xE6))
+            views.setTextColor(R.id.widget_np_duration, ink(0xBF))
+            // tinting a progress bar from a widget needs android 12
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                val tint = android.content.res.ColorStateList.valueOf(ink(0xFF))
+                views.setColorStateList(R.id.widget_np_progress, "setProgressTintList", tint)
+                views.setColorStateList(R.id.widget_np_progress, "setProgressBackgroundTintList", tint)
+            }
+        }
     }
 
     // F7: whether the system is in night mode, for the Polos "Otomatis" background
@@ -463,7 +570,6 @@ class MochyWidgetManager @Inject constructor(
             android.content.res.Configuration.UI_MODE_NIGHT_YES
 
     private fun blurPass(from: IntArray, into: IntArray, width: Int, height: Int, horizontal: Boolean, radius: Int) {
-        val radius = BackdropBlur
         val taps = radius * 2 + 1
         for (y in 0 until height) {
             for (x in 0 until width) {
@@ -568,6 +674,13 @@ class MochyWidgetManager @Inject constructor(
             views.setInt(R.id.widget_progress_fill, "setImageLevel", 0)
         }
 
+        bindSurface(views)
+        bindCapsule(views, R.id.widget_np_controls)
+        bindCard(views, R.id.widget_np_card_area)
+        bindCoverVisibility(views, R.id.widget_album_art)
+        views.setTextColor(R.id.widget_song_title, ink(0xFF))
+        views.setTextColor(R.id.widget_artist_name, ink(0xB3))
+
         views.setOnClickPendingIntent(R.id.widget_album_art, getOpenAppIntent())
         views.setOnClickPendingIntent(R.id.widget_play_pause_container, getPlayPauseIntent())
         views.setOnClickPendingIntent(R.id.widget_like_button, getLikeIntent())
@@ -655,6 +768,8 @@ class MochyWidgetManager @Inject constructor(
         val playPauseIcon = if (isPlaying) R.drawable.ic_widget_pause_low else R.drawable.ic_widget_play_low
         views.setImageViewResource(R.id.widget_compact_play_pause, playPauseIcon)
 
+        bindBackdrop(views)
+
         views.setOnClickPendingIntent(R.id.widget_compact_album_art, getOpenAppIntent())
         views.setOnClickPendingIntent(R.id.widget_compact_play_container, getPlayPauseIntent())
 
@@ -686,6 +801,13 @@ class MochyWidgetManager @Inject constructor(
         val likeIcon = if (isLiked) R.drawable.ic_widget_heart_nav else R.drawable.ic_widget_heart_outline_nav
         views.setImageViewResource(R.id.widget_wide_like_button, likeIcon)
 
+        bindSurface(views)
+        bindCapsule(views, R.id.widget_np_controls)
+        bindCard(views, R.id.widget_np_card_area)
+        bindCoverVisibility(views, R.id.widget_wide_album_art)
+        views.setTextColor(R.id.widget_wide_song_title, ink(0xFF))
+        views.setTextColor(R.id.widget_wide_artist_name, ink(0xB3))
+
         views.setOnClickPendingIntent(R.id.widget_wide_album_art, getOpenAppIntent())
         views.setOnClickPendingIntent(R.id.widget_wide_play_container, getPlayPauseIntent())
         views.setOnClickPendingIntent(R.id.widget_wide_like_button, getLikeIntent())
@@ -709,6 +831,8 @@ class MochyWidgetManager @Inject constructor(
 
         val playPauseIcon = if (isPlaying) R.drawable.ic_widget_pause_secondary else R.drawable.ic_widget_play_secondary
         views.setImageViewResource(R.id.widget_turntable_play_pause, playPauseIcon)
+
+        bindBackdrop(views)
 
         views.setOnClickPendingIntent(R.id.widget_turntable_album_art, getOpenAppIntent())
         views.setOnClickPendingIntent(R.id.widget_turntable_play_container, getTurntablePlayPauseIntent())

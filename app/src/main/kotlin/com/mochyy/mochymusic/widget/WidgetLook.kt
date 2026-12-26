@@ -31,7 +31,7 @@ enum class WidgetLookPreset {
 
 /** the whole look, as the settings screen writes it and the widget manager reads it */
 data class WidgetLookConfig(
-    val style: WidgetLookStyle = WidgetLookStyle.PLAIN,
+    val style: WidgetLookStyle = WidgetLookStyle.GLASS,
     val preset: WidgetLookPreset = WidgetLookPreset.MALAM,
     /** Warna: Sampul (true) or Gradasi (false) */
     val useCoverColor: Boolean = true,
@@ -42,9 +42,9 @@ data class WidgetLookConfig(
     /** Atur lanjut: how much light the look carries, where 50 is untouched */
     val lightness: Int = 50,
     /** Atur lanjut: the capsule around the controls */
-    val capsule: Boolean = true,
+    val capsule: Boolean = false,
     /** Atur lanjut: the card behind the texts */
-    val card: Boolean = true,
+    val card: Boolean = false,
     /** Atur lanjut: show the cover art */
     val cover: Boolean = true,
 ) {
@@ -68,14 +68,14 @@ val WidgetCoverKey = booleanPreferencesKey("widgetLookCover")
 object WidgetLookStore {
     /** the look from a snapshot the caller already holds, defaults when a knob was never written */
     fun lookSync(prefs: Preferences): WidgetLookConfig = WidgetLookConfig(
-        style = prefs[WidgetStyleKey]?.toEnum() ?: WidgetLookStyle.PLAIN,
+        style = prefs[WidgetStyleKey]?.toEnum() ?: WidgetLookStyle.GLASS,
         preset = prefs[WidgetPresetKey]?.toEnum() ?: WidgetLookPreset.MALAM,
         useCoverColor = prefs[WidgetUseCoverColorKey] ?: true,
         glassClear = prefs[WidgetGlassClearKey] ?: false,
         plainBlack = prefs[WidgetPlainBlackKey] ?: true,
         lightness = prefs[WidgetLightnessKey] ?: 50,
-        capsule = prefs[WidgetCapsuleKey] ?: true,
-        card = prefs[WidgetCardKey] ?: true,
+        capsule = prefs[WidgetCapsuleKey] ?: false,
+        card = prefs[WidgetCardKey] ?: false,
         cover = prefs[WidgetCoverKey] ?: true,
     )
 

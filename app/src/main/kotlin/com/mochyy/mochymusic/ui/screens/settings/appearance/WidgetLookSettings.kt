@@ -58,13 +58,13 @@ fun WidgetLookSection() {
 
         // preview langsung: the whole look as one picture, redrawn on every knob
         Text(stringResource(R.string.w_preview), style = MaterialTheme.typography.labelMedium)
-        val bitmap = remember(config) { WidgetLookRenderer().preview(512, 160, config) }
+        val bitmap = remember(config) { WidgetLookRenderer().preview(512, 290, config) }
         Image(
             bitmap = bitmap.asImageBitmap(),
             contentDescription = null,
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(512f / 160f),
+                .aspectRatio(512f / 290f),
         )
 
         // gaya
@@ -118,7 +118,7 @@ fun WidgetLookSection() {
                             WidgetLookPreset.SENJA -> R.string.w_preset_senja
                         }
                     ),
-                ) { update(config.copy(preset = preset)) }
+                ) { update(config.copy(preset = preset, style = WidgetLookStyle.COLOR, useCoverColor = false)) }
             }
         }
 

@@ -69,9 +69,9 @@ class WidgetLookTest {
     @Test
     fun `defaults are stable`() {
         val defaults = WidgetLookConfig.DEFAULT
-        assertEquals(WidgetLookStyle.PLAIN, defaults.style)
+        assertEquals(WidgetLookStyle.GLASS, defaults.style)
         assertEquals(WidgetLookPreset.MALAM, defaults.preset)
-        assertTrue(defaults.capsule && defaults.card && defaults.cover)
+        assertTrue(!defaults.capsule && !defaults.card && defaults.cover)
         assertEquals(50, defaults.lightness)
         // and the lightness maths agrees with the default, so the default draws untouched
         assertEquals(0xFF404040.toInt(), applyLightness(0xFF404040.toInt(), defaults.lightness - 50))
