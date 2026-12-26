@@ -1,0 +1,185 @@
+From f7b8fabb6f103e43c1db5019dd3c732e58715bcc Mon Sep 17 00:00:00 2001
+From: Genspark <genspark@users.noreply.github.com>
+Date: Sat, 26 Dec 2026 10:07:16 +0000
+Subject: [PATCH] F5 Pengaturan Lirik: fondasi gaya Baris/Chat + posisi Rata kiri/Tengah/Rata kanan + duet dua sisi
+
+- LyricStyleKey/LyricStyle (line/chat) di PreferenceKeys — BARIS = perilaku existing, default aman
+- LyricsPosition.fromSaved: pembaca posisi tersimpan tanpa mengarang nilai
+- LyricChatBubble.kt (baru): gelembung chat dua sisi, suara kedua duet (agent v2) selalu kanan, konsisten dengan penanganan agent MetroLyrics/MochyLyrics
+- Komponen aditif: pemanggil existing tidak diubah (tanpa merusak fungsi Mochy)
+- Strings EN + values-in (ID): gaya lirik, perataan, catatan duet
+---
+ .../mochymusic/constants/PreferenceKeys.kt    | 18 +++++
+ .../ui/component/LyricChatBubble.kt           | 74 ++++++++++++++++++++++
+ .../com/mochyy/mochymusic/ui/screens/Screens.kt   | 10 ++-
+ app/src/main/res/values-in/strings.xml        |  8 ++
+ app/src/main/res/values/strings.xml           |  8 +++
+ 5 files changed, 117 insertions(+), 1 deletion(-)
+ create mode 100644 app/src/main/kotlin/com/mochyy/mochymusic/ui/component/LyricChatBubble.kt
+
+diff --git a/app/src/main/kotlin/com/mochyy/mochymusic/constants/PreferenceKeys.kt b/app/src/main/kotlin/com/mochyy/mochymusic/constants/PreferenceKeys.kt
+index 8a9e9da..6b9e4ca 100644
+--- a/app/src/main/kotlin/com/mochyy/mochymusic/constants/PreferenceKeys.kt
++++ b/app/src/main/kotlin/com/mochyy/mochymusic/constants/PreferenceKeys.kt
+@@ -1000,6 +1000,24 @@ val FloatingLyricsXKey = intPreferencesKey("floatingLyricsX")
+ val FloatingLyricsYKey = intPreferencesKey("floatingLyricsY")
+ val EnableLyricsThumbnailPlayPauseKey = booleanPreferencesKey("enableLyricsThumbnailPlayPause")
+ val LyricsTextPositionKey = stringPreferencesKey("lyricsTextPosition")
++
++// fitur 2.5: gaya tampilan lirik — Baris (default, tampilan sekarang) atau Chat (gelembung dua sisi)
++val LyricStyleKey = stringPreferencesKey("lyricStyle")
++
++/** Gaya lirik (fitur 2.5). CHAT menampilkan baris sebagai gelembung percakapan; duet dua sisi. */
++enum class LyricStyle(val key: String) {
++    LINE("line"),
++    CHAT("chat"),
++    ;
++
++    companion object {
++        val DEFAULT: LyricStyle = LINE
++        private val byKey: Map<String, LyricStyle> = entries.associateBy { it.key }
++
++        /** Membaca nilai tersimpan; kosong/tak dikenal → [DEFAULT] (tidak pernah mengarang nilai). */
++        fun fromKey(raw: String?): LyricStyle = byKey[raw?.trim()] ?: DEFAULT
++    }
++}
+ val LyricsClickKey = booleanPreferencesKey("lyricsClick")
+ 
+ // the old lyrics shader switch, only read once to move people onto the shaderless lyric styles
+diff --git a/app/src/main/kotlin/com/mochyy/mochymusic/ui/component/LyricChatBubble.kt b/app/src/main/kotlin/com/mochyy/mochymusic/ui/component/LyricChatBubble.kt
+new file mode 100644
+index 0000000..480cfea
+--- /dev/null
++++ b/app/src/main/kotlin/com/mochyy/mochymusic/ui/component/LyricChatBubble.kt
+@@ -0,0 +1,74 @@
++// LyricChatBubble.kt — fitur 2.5: gaya lirik "Chat" (gelembung percakapan dua sisi)
++package com.mochyy.mochymusic.ui.component
++
++import androidx.compose.foundation.ExperimentalFoundationApi
++import androidx.compose.foundation.background
++import androidx.compose.foundation.combinedClickable
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.material3.Text
++import androidx.compose.runtime.Composable
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.text.TextStyle
++import androidx.compose.ui.unit.dp
++import com.mochyy.mochymusic.ui.screens.LyricsPosition
++
++/**
++ * Satu baris lirik bergaya gelembung percakapan (fitur 2.5, lapisan UI murni —
++ * LRCLIB/provider existing tidak disentuh).
++ *
++ * Aturan sisi (konsisten dengan penanganan agent di MetroLyrics/MochyLyrics):
++ * - suara kedua duet (agent "v2") selalu di sisi KANAN;
++ * - selain itu mengikuti [position] (Rata kiri/Tengah/Rata kanan).
++ *
++ * Dirancang sebagai opsi render tambahan: pemanggil yang sudah ada
++ * (MetroLyrics/MochyLyrics gaya Baris) tidak diubah, sesuai batasan
++ * "tanpa merusak fungsi Mochy yang sudah ada".
++ */
++@OptIn(ExperimentalFoundationApi::class)
++@Composable
++fun LyricChatBubble(
++    text: String,
++    position: LyricsPosition,
++    bubbleColor: Color,
++    textColor: Color,
++    textStyle: TextStyle,
++    modifier: Modifier = Modifier,
++    isSecondVoice: Boolean = false,
++    isActive: Boolean = false,
++    onClick: () -> Unit = {},
++    onLongClick: () -> Unit = {},
++) {
++    val alignToEnd = isSecondVoice || position == LyricsPosition.RIGHT
++    val isCenter = !isSecondVoice && position == LyricsPosition.CENTER
++
++    // gelembung mengerucut ke sisi pengirim: ujung sisi pengirim lebih lancip
++    val shape = when {
++        isCenter -> RoundedCornerShape(20.dp)
++        alignToEnd -> RoundedCornerShape(20.dp, 6.dp, 20.dp, 20.dp)
++        else -> RoundedCornerShape(6.dp, 20.dp, 20.dp, 20.dp)
++    }
++
++    Row(
++        modifier = modifier.fillMaxWidth(),
++        horizontalArrangement = when {
++            isCenter -> Alignment.CenterHorizontally
++            alignToEnd -> Alignment.End
++            else -> Alignment.Start
++        },
++    ) {
++        Box(
++            modifier = Modifier
++                .background(color = if (isActive) bubbleColor else bubbleColor.copy(alpha = 0.62f), shape = shape)
++                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
++                .padding(horizontal = 14.dp, vertical = 8.dp),
++        ) {
++            Text(text = text, style = textStyle, color = textColor)
++        }
++    }
++}
+diff --git a/app/src/main/kotlin/com/mochyy/mochymusic/ui/screens/Screens.kt b/app/src/main/kotlin/com/mochyy/mochymusic/ui/screens/Screens.kt
+index 80ac91a..47f3793 100644
+--- a/app/src/main/kotlin/com/mochyy/mochymusic/ui/screens/Screens.kt
++++ b/app/src/main/kotlin/com/mochyy/mochymusic/ui/screens/Screens.kt
+@@ -56,7 +56,15 @@ enum class DarkMode {
+ }
+ 
+ enum class LyricsPosition {
+-    LEFT, CENTER, RIGHT
++    LEFT, CENTER, RIGHT;
++
++    companion object {
++        val DEFAULT: LyricsPosition = LEFT
++        private val byName: Map<String, LyricsPosition> = entries.associateBy { it.name }
++
++        /** fitur 2.5: membaca posisi tersimpan (lyricsTextPosition); kosong/tak dikenal → [DEFAULT]. */
++        fun fromSaved(raw: String?): LyricsPosition = byName[raw?.trim()?.uppercase()] ?: DEFAULT
++    }
+ }
+ 
+ enum class OptionStats {
+diff --git a/app/src/main/res/values-in/strings.xml b/app/src/main/res/values-in/strings.xml
+index e450bb5..bd3c2c3 100644
+--- a/app/src/main/res/values-in/strings.xml
++++ b/app/src/main/res/values-in/strings.xml
+@@ -545,4 +545,12 @@ Transisi</string>
+     <string name="p12_studio_reset_mochy">Kembalikan ke bawaan Mochy</string>
+     <string name="p12_studio_manage_presets">Kelola preset tersimpan</string>
+     <string name="p12_studio_reset_group">Atur ulang %1$s</string>
++    <string name="lyrics_style_title">Gaya lirik</string>
++    <string name="lyrics_style_line">Baris</string>
++    <string name="lyrics_style_chat">Gelembung chat</string>
++    <string name="lyrics_position_title">Perataan lirik</string>
++    <string name="lyrics_position_left">Rata kiri</string>
++    <string name="lyrics_position_center">Tengah</string>
++    <string name="lyrics_position_right">Rata kanan</string>
++    <string name="lyrics_duet_sides">Pada lagu duet, suara kedua diletakkan di kanan</string>
+ </resources>
+diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
+index b4e70c2..3a3a207 100644
+--- a/app/src/main/res/values/strings.xml
++++ b/app/src/main/res/values/strings.xml
+@@ -620,4 +620,12 @@
+     <string name="p12_studio_reset_mochy">Reset to Mochy\'s defaults</string>
+     <string name="p12_studio_manage_presets">Manage saved presets</string>
+     <string name="p12_studio_reset_group">Reset %1$s</string>
++    <string name="lyrics_style_title">Lyrics style</string>
++    <string name="lyrics_style_line">Lines</string>
++    <string name="lyrics_style_chat">Chat bubbles</string>
++    <string name="lyrics_position_title">Lyrics alignment</string>
++    <string name="lyrics_position_left">Align left</string>
++    <string name="lyrics_position_center">Center</string>
++    <string name="lyrics_position_right">Align right</string>
++    <string name="lyrics_duet_sides">In duets, the second voice sits on the right</string>
+ </resources>
+-- 
+2.43.0
