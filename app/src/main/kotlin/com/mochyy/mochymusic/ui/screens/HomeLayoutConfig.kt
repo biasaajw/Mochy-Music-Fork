@@ -25,6 +25,8 @@ enum class HomeCategorySlot(
     MusicVideos("music_videos", R.string.music_videos_for_you, R.drawable.slow_motion_video),
     AllTimeHits("all_time_hits", R.string.all_time_hits, R.drawable.ic_np_star_filled),
     DiscoverFeed("feed", R.string.home_section_discover_feed, R.drawable.discover_tune),
+    TrendingId("trending_id", R.string.home_trending_indonesia, R.drawable.trending_up),
+    TrendingGlobal("trending_global", R.string.home_trending_global, R.drawable.trending_up),
     ;
 
     companion object {
@@ -68,6 +70,8 @@ fun HomeSection.toSlot(): HomeCategorySlot = when (this) {
     HomeSection.RecommendedForYou -> HomeCategorySlot.Recommendations
     is HomeSection.Category -> HomeCategorySlot.Recommendations
     is HomeSection.HomePageSection -> HomeCategorySlot.DiscoverFeed
+    HomeSection.TrendingId -> HomeCategorySlot.TrendingId
+    HomeSection.TrendingGlobal -> HomeCategorySlot.TrendingGlobal
 }
 
 /**
