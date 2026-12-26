@@ -53,6 +53,9 @@ class MochyWidgetManager @Inject constructor(
     private var npThumb: Bitmap? = null
     private var npAccent: Int = Color.WHITE
 
+    // F7: the widget's look — styles, presets and the advanced knobs, read from settings
+    private var look: WidgetLookConfig = WidgetLookConfig.DEFAULT
+
     // widgets that already hold a full drawing of this song, so a tick only sends them text and nothing flashes
     private val npDrawn = HashSet<Int>()
     // the classic widgets drawn for this song, and whether each got the full layout with a progress bar
@@ -345,8 +348,13 @@ class MochyWidgetManager @Inject constructor(
         views.setTextColor(R.id.widget_np_track, npAccent)
         bindLyric(views, fresh = true, fourByTwo = true, staticLyric = staticLyric)
         bindBackdrop(views)
-        npThumb?.let { views.setImageViewBitmap(R.id.widget_np_art, it) }
-            ?: views.setImageViewResource(R.id.widget_np_art, R.drawable.widget_np_art_placeholder)
+        if (look.cover) {
+            npThumb?.let { views.setImageViewBitmap(R.id.widget_np_art, it) }
+                ?: views.setImageViewResource(R.id.widget_np_art, R.drawable.widget_np_art_placeholder)
+        } else {
+            // F7 "Atur lanjut: Sampul" off — the art goes away entirely
+            views.setViewVisibility(R.id.widget_np_art, View.GONE)
+        }
         views.setImageViewResource(R.id.widget_np_play, if (isPlaying) R.drawable.ic_np_pause else R.drawable.ic_np_play)
         views.setImageViewResource(R.id.widget_np_like, if (isLiked) R.drawable.ic_np_star_filled else R.drawable.ic_np_star)
         bindProgress(views, duration, currentPosition)
@@ -407,12 +415,22 @@ class MochyWidgetManager @Inject constructor(
     }
 
     // the frosted backdrop, thumbnail and accent colour, made once for each new cover
-    private fun prepareNowPlayingArtwork(artworkUri: String?, albumArt: Bitmap?) {
+    private suspend fun prepareNowPlayingArtwork(artworkUri: String?, albumArt: Bitmap?) {
         if (artworkUri == npArtworkUri && (albumArt == null || npBackdrop != null)) return
+        // F7: the look is read with each new song, so setting changes land on the next cover
+        look = WidgetLookStore.look(context)
         npArtworkUri = artworkUri
-        npBackdrop = albumArt?.let { frostedBackdrop(it) }
-        npThumb = albumArt?.let { thumbnailOf(it) }
         npAccent = albumArt?.let { accentOf(it) } ?: Color.WHITE
+        npAccent = applyLightness(npAccent, look.lightness - 50)
+        npBackdrop = when (look.style) {
+            // F7 Warna: a flat colour — the cover's accent or the preset's gradient mid — instead of the frosted cover
+            WidgetLookStyle.COLOR -> gradientBackdrop(colorBackground(look, if (look.useCoverColor) npAccent else null))
+            // F7 Polos: a flat colour — Hitam or the theme's own (Otomatis)
+            WidgetLookStyle.PLAIN -> gradientBackdrop(plainBackground(look.plainBlack, isNightTheme()))
+            // F7 Kaca: the cover behind frosted, Bening keeping more of it than Buram
+            WidgetLookStyle.GLASS -> albumArt?.let { frostedBackdrop(it) }
+        }
+        npThumb = albumArt?.let { thumbnailOf(it) }
         // a new cover means every widget needs a full drawing again, bitmaps included
         npDrawn.clear()
     }
@@ -426,13 +444,25 @@ class MochyWidgetManager @Inject constructor(
         if (small !== source) small.recycle()
         var into = IntArray(width * height)
         repeat(2) {
-            blurPass(from, into, width, height, horizontal = true)
-            blurPass(into, from, width, height, horizontal = false)
+            blurPass(from, into, width, height, horizontal = true, radius = glassBlurRadius(look.glassClear))
+            blurPass(into, from, width, height, horizontal = false, radius = glassBlurRadius(look.glassClear))
         }
         return Bitmap.createBitmap(from, width, height, Bitmap.Config.ARGB_8888)
     }
 
-    private fun blurPass(from: IntArray, into: IntArray, width: Int, height: Int, horizontal: Boolean) {
+    // F7: a flat colour backdrop for the Polos and Warna styles, made at the backdrop size the widget scales up
+    private fun gradientBackdrop(color: Int): Bitmap {
+        val bitmap = Bitmap.createBitmap(BackdropPx, BackdropPx, Bitmap.Config.ARGB_8888)
+        bitmap.eraseColor(color)
+        return bitmap
+    }
+
+    // F7: whether the system is in night mode, for the Polos "Otomatis" background
+    private fun isNightTheme(): Boolean =
+        (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
+
+    private fun blurPass(from: IntArray, into: IntArray, width: Int, height: Int, horizontal: Boolean, radius: Int) {
         val radius = BackdropBlur
         val taps = radius * 2 + 1
         for (y in 0 until height) {

@@ -366,6 +366,8 @@ fun AppearanceStudioScreen(navController: NavController) {
 
         SettingsSection(null, controlItems(state, dirty, activeName))
         ReadabilityStudioSection()
+        // F7: the widget's look — live preview, styles, presets, advanced knobs
+        WidgetLookSection()
         SettingsSection("Looks", AppearancePresets.looks.map { presetItem(it, state) })
         SettingsSection("Performance", AppearancePresets.performance.map { presetItem(it, state) })
 
