@@ -1,10 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Now playing 4x1: a slim pill, round artwork on the left, "title - artist" over a row of five controls -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_np_pill"
+    android:clipToOutline="true">
+
+    <ImageView
+        android:id="@+id/widget_np_backdrop"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop" />
+
+<LinearLayout
+    android:id="@+id/widget_np_content"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:paddingStart="6dp"
@@ -38,6 +51,7 @@
             android:textSize="13sp" />
 
         <LinearLayout
+            android:id="@+id/widget_np_controls"
             android:layout_width="match_parent"
             android:layout_height="32dp"
             android:layout_marginTop="2dp"
@@ -101,3 +115,4 @@
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>
+</FrameLayout>
