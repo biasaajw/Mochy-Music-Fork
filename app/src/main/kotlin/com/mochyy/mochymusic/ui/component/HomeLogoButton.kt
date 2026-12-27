@@ -1,14 +1,13 @@
 // HomeLogoButton.kt
-
 package com.mochyy.mochymusic.ui.component
 
 import android.widget.Toast
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -27,14 +26,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathMeasure
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.constants.SYSTEM_DEFAULT
 import com.mochyy.mochymusic.i18n.AppLanguage
@@ -43,15 +46,17 @@ import com.mochyy.mochymusic.i18n.resolveUiLocale
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
+import kotlin.math.min
 
-private val GoogleDots = listOf(
+private val MorphColors = listOf(
     Color(0xFF4285F4), // blue
     Color(0xFFEA4335), // red
     Color(0xFFFBBC05), // yellow
     Color(0xFF34A853), // green
 )
 
-private fun isIndonesian(locale: Locale): Boolean = locale.language == "id" || locale.language == "in"
+private fun isIndonesian(locale: Locale): Boolean =
+    locale.language == "id" || locale.language == "in"
 
 private fun languageCodeName(tag: String): Pair<String, String> {
     val locale = Locale.forLanguageTag(tag)
@@ -70,8 +75,11 @@ private fun languageCodeName(tag: String): Pair<String, String> {
 }
 
 /**
- * The Mochy mark in the Home top bar. A tap plays a short Google-style dot animation that gathers into the mark,
- * then switches the app language between Indonesia and English. The full language picker in Settings is untouched.
+ * Mochy mark in the Home top bar.
+ *
+ * The colored dots morph into four colored sections of the Mochy outline.
+ * The native vector mark then resolves to its normal tint. Tapping still
+ * switches the app language between Indonesian and English.
  */
 @Composable
 fun HomeLogoButton(
@@ -88,28 +96,34 @@ fun HomeLogoButton(
             resolveUiLocale(selection, AppLanguage.systemLocale(context))
         }.getOrElse { Locale.getDefault() }
     }
-    val (code, name) = languageCodeName(resolved.toLanguageTag())
+    val (code, _) = languageCodeName(resolved.toLanguageTag())
     val scope = rememberCoroutineScope()
 
-    var taps by remember { mutableIntStateOf(0) }
-    val gather = remember { Animatable(0f) }
-    val scale = remember { Animatable(1f) }
+    var animationKey by remember { mutableIntStateOf(0) }
+    val morphProgress = remember { Animatable(1f) }
+    val morphAlpha = remember { Animatable(0f) }
+    val logoScale = remember { Animatable(1f) }
 
-    // plays by itself every few seconds, and again on every tap; the dots are only drawn during the short flight
+    // Repeat the short morph periodically. No continuous animation runs while idle.
     LaunchedEffect(Unit) {
         while (true) {
             delay(5_200)
-            taps += 1
+            animationKey += 1
         }
     }
 
-    LaunchedEffect(taps) {
-        if (taps > 0) {
-            gather.snapTo(0f)
-            gather.animateTo(1f, tween(620))
-            scale.snapTo(1f)
-            scale.animateTo(1.14f, tween(140))
-            scale.animateTo(1f, tween(220))
+    LaunchedEffect(animationKey) {
+        if (animationKey > 0) {
+            morphProgress.snapTo(0f)
+            morphAlpha.snapTo(1f)
+            logoScale.snapTo(0.96f)
+            morphProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 760, easing = FastOutSlowInEasing),
+            )
+            logoScale.animateTo(1.08f, tween(120))
+            logoScale.animateTo(1f, tween(180))
+            morphAlpha.animateTo(0f, tween(260))
         }
     }
 
@@ -118,17 +132,25 @@ fun HomeLogoButton(
             .size(48.dp)
             .clip(RoundedCornerShape(14.dp))
             .clickable(enabled = activity != null) {
-                taps += 1
-                val current = runCatching { AppLanguage.selection(context) }.getOrDefault(selection)
-                val currentLocale = runCatching { resolveUiLocale(current, AppLanguage.systemLocale(context)) }
-                    .getOrElse { Locale.getDefault() }
+                animationKey += 1
+                val current = runCatching { AppLanguage.selection(context) }
+                    .getOrDefault(selection)
+                val currentLocale = runCatching {
+                    resolveUiLocale(current, AppLanguage.systemLocale(context))
+                }.getOrElse { Locale.getDefault() }
                 val next = if (isIndonesian(currentLocale)) "en" else "id"
                 val (nextCode, nextName) = languageCodeName(next)
                 Toast.makeText(context, "$nextCode → $nextName", Toast.LENGTH_SHORT).show()
                 if (activity != null) {
                     scope.launch {
                         runCatching { AppLanguage.select(activity, next) }
-                            .onFailure { Toast.makeText(context, context.getString(R.string.app_language_update_failed), Toast.LENGTH_SHORT).show() }
+                            .onFailure {
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.app_language_update_failed),
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                            }
                     }
                 }
             },
@@ -141,30 +163,70 @@ fun HomeLogoButton(
             modifier = Modifier
                 .size(31.dp, 34.dp)
                 .graphicsLayer {
-                    val s = scale.value
-                    scaleX = s
-                    scaleY = s
+                    alpha = (1f - morphAlpha.value * 0.78f).coerceIn(0.22f, 1f)
+                    scaleX = logoScale.value
+                    scaleY = logoScale.value
                 },
         )
-        // the coloured dots gathering into the mark: only drawn while the tap animation runs, so idle costs nothing
-        if (taps > 0 && gather.value < 1f) {
-            val t = gather.value
-            Canvas(Modifier.matchParentSize()) {
-                val cx = size.width / 2f
-                val cy = size.height / 2f
-                val spread = size.minDimension * 0.62f
-                val r = size.minDimension * 0.085f * (1f - t * 0.4f)
-                GoogleDots.forEachIndexed { index, color ->
-                    val angle = (index * 90f + 20f) * (Math.PI / 180f).toFloat()
-                    val startX = cx + kotlin.math.cos(angle) * spread
-                    val startY = cy + kotlin.math.sin(angle) * spread
-                    val x = startX + (cx - startX) * t
-                    val y = startY + (cy - startY) * t
-                    drawCircle(color = color.copy(alpha = (1f - t * 0.85f).coerceIn(0f, 1f)), radius = r, center = Offset(x, y), style = Fill)
+
+        if (morphAlpha.value > 0.001f) {
+            Canvas(Modifier.size(31.dp, 34.dp)) {
+                // Coordinates match ic_mochy_mark.xml after its -58/-48 group translation.
+                val outline = Path().apply {
+                    moveTo(105.5f, 48.3493f)
+                    cubicTo(122.167f, 57.972f, 122.167f, 82.028f, 105.5f, 91.651f)
+                    lineTo(50f, 123.694f)
+                    cubicTo(33.3333f, 133.316f, 12.5f, 121.288f, 12.5f, 102.043f)
+                    lineTo(12.5f, 37.9569f)
+                    cubicTo(12.5f, 18.7119f, 33.3333f, 6.6838f, 50f, 16.3063f)
+                    close()
+                }
+                val measure = PathMeasure().apply { setPath(outline, false) }
+                val scale = min(size.width / 128f, size.height / 139f)
+                val left = (size.width - 128f * scale) / 2f
+                val top = (size.height - 139f * scale) / 2f
+                val revealedLength = measure.length * morphProgress.value
+
+                withTransform({
+                    translate(left, top)
+                    scale(scale, scale, pivot = Offset.Zero)
+                }) {
+                    // The four dots start apart, then the four colored outline sections are revealed.
+                    val dotRadius = 5.3f * (1f - morphProgress.value).coerceIn(0f, 1f)
+                    val dotCenters = listOf(
+                        Offset(19f, 19f),
+                        Offset(109f, 19f),
+                        Offset(109f, 119f),
+                        Offset(19f, 119f),
+                    )
+                    dotCenters.forEachIndexed { index, center ->
+                        drawCircle(
+                            color = MorphColors[index].copy(alpha = morphAlpha.value),
+                            radius = dotRadius,
+                            center = center,
+                        )
+                    }
+
+                    MorphColors.forEachIndexed { index, color ->
+                        val start = measure.length * index / MorphColors.size
+                        val end = min(
+                            measure.length * (index + 1) / MorphColors.size,
+                            revealedLength,
+                        )
+                        if (end > start) {
+                            val section = Path()
+                            measure.getSegment(start, end, section, startWithMoveTo = true)
+                            drawPath(
+                                path = section,
+                                color = color.copy(alpha = morphAlpha.value),
+                                style = Stroke(width = 19f, cap = StrokeCap.Round),
+                            )
+                        }
+                    }
                 }
             }
         }
-        // the active language code, small in the corner, so the current language is always visible
+
         Text(
             text = code,
             color = tint.copy(alpha = 0.9f),

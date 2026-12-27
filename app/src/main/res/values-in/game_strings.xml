@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- F3 game tebak lagu -->
+    <string name="game_title">Game Tebak Lagu</string>
+    <string name="game_guess">Tebak lagunya</string>
+    <string name="game_round">Ronde %1$d/%2$d</string>
+    <string name="game_score">Poin: %1$d</string>
+    <string name="game_streak">x%1$d beruntun! (%2$d benar)</string>
+    <string name="game_correct">Benar!</string>
+    <string name="game_wrong">Salah</string>
+    <string name="game_result_points">%1$d poin</string>
+    <string name="game_result_correct">%1$d dari %2$d benar</string>
+    <string name="game_new_record">Rekor baru!</string>
+    <string name="game_best">Rekor: %1$d poin</string>
+    <string name="game_share">Bagikan poster</string>
+    <string name="game_again">Main lagi</string>
+    <string name="game_error">Terjadi kesalahan. Coba lagi nanti.</string>
+    <string name="game_retry">Coba lagi</string>
+    <string name="game_share_failed">Poster gagal dibagikan</string>
+</resources>
