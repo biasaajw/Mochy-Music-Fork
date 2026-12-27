@@ -1,0 +1,2670 @@
+diff --git a/app/src/main/kotlin/com/mochyy/mochymusic/constants/PreferenceKeys.kt b/app/src/main/kotlin/com/mochyy/mochymusic/constants/PreferenceKeys.kt
+index 8a9e9da..a0a2531 100644
+--- a/app/src/main/kotlin/com/mochyy/mochymusic/constants/PreferenceKeys.kt
++++ b/app/src/main/kotlin/com/mochyy/mochymusic/constants/PreferenceKeys.kt
+@@ -944,6 +944,14 @@ val DiscLabelContentKey = stringPreferencesKey("discLabelContent")
+ 
+ val SeekBarStyleKey = stringPreferencesKey("seekBarStyle")
+ 
++// F6: chorus ("reff") parts for the expressive wave seek bar, as "start-end" milliseconds joined
++// by commas for the current song (written by the lyrics pipeline, read by the player's slider)
++val ReffMarkersKey = stringPreferencesKey("reffMarkers")
++
++// F6: whether the default seek bar follows the song's colours (the cover palette) or stays
++// with the theme's own colours — the "Warna lagu/Sampul" toggle in the bar style's other settings
++val PlayerBottomBarArtworkColorKey = booleanPreferencesKey("playerBottomBarArtworkColor")
++
+ val ButtonStyleKey = stringPreferencesKey("buttonStyle")
+ 
+ val PlayerCoverStyleKey = stringPreferencesKey("playerCoverStyle")
+diff --git a/app/src/main/kotlin/com/mochyy/mochymusic/ui/component/ExpressiveWave.kt b/app/src/main/kotlin/com/mochyy/mochymusic/ui/component/ExpressiveWave.kt
+new file mode 100644
+index 0000000..ba209e9
+--- /dev/null
++++ b/app/src/main/kotlin/com/mochyy/mochymusic/ui/component/ExpressiveWave.kt
+@@ -0,0 +1,69 @@
++// ExpressiveWave.kt
++// F6 — "Ekspresif wave": the maths behind the filled, two-layer wave seek bar,
++// kept as pure functions so they can be unit tested without android graphics.
++
++package com.mochyy.mochymusic.ui.component
++
++import kotlin.math.PI
++import kotlin.math.sin
++
++/** one full loop of the animation; every layer runs a whole number of cycles inside it */
++internal const val WaveLoopMillis = 3720L
++
++/** tallest point of each layer above the track, in dp: back, middle, front */
++internal val WavePeaksDp = floatArrayOf(9.5f, 8f, 6.5f)
++
++/** the underside swings less than the top, so the bar still reads as one line */
++internal const val WaveBottomShare = 0.75f
++
++// height of one edge of one layer at xDp, 0 to 1. layer 0 is the back, 2 the front. both edges of
++// a layer share wavelength and speed, so they flow together; only their phase differs.
++internal fun expressiveWaveHeight(xDp: Float, loop: Float, layer: Int, bottom: Boolean): Float {
++    val twoPi = (2.0 * PI).toFloat()
++    val shift = if (bottom) 2.6f else 0f
++    val main = when (layer) {
++        0 -> sin(twoPi * (xDp / 96f - 3f * loop) + 4f + shift)
++        1 -> sin(twoPi * (xDp / 80f - 3f * loop) + 2.1f + shift)
++        else -> sin(twoPi * (xDp / 64f - 4f * loop) + shift)
++    }
++    val swell = sin(twoPi * (xDp / 160f - 2f * loop) + layer * 1.7f + shift)
++    return (0.55f + 0.30f * main + 0.15f * swell).coerceIn(0f, 1f)
++}
++
++// 0 at both ends of the played part, easing up to 1
++internal fun expressiveWaveTaper(xDp: Float, endDp: Float): Float {
++    val t = (minOf(xDp, endDp - xDp) / WaveTaperDp).coerceIn(0f, 1f)
++    return t * t * (3f - 2f * t)
++}
++
++/** length used for a chorus that is stored with its start only */
++internal const val DefaultReffMillis = 20_000L
++
++// chorus ("reff") parts stored as "start-end" or "start" in milliseconds, comma separated;
++// junk and empty parts are skipped, not fatal
++internal fun parseReffSegments(raw: String?): List<LongRange> =
++    raw?.split(',')?.mapNotNull { token ->
++        val parts = token.split('-').map { it.trim().toLongOrNull() }
++        val start = parts[0] ?: return@mapNotNull null
++        val end = when (parts.size) {
++            1 -> start + DefaultReffMillis
++            2 -> parts[1] ?: return@mapNotNull null
++            else -> return@mapNotNull null
++        }
++        if (end > start) start..end else null
++    } ?: emptyList()
++
++// where a position sits on the bar, 0 to 1; an unknown duration pins it to the start
++internal fun reffRatio(markerMs: Long, durationMs: Long): Float =
++    if (durationMs <= 0L) 0f else (markerMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
++
++/** soft edge of the pause/play sweep, in dp */
++internal const val WaveSweepEdgeDp = 48f
++
++// how much of the wave is left at xDp while it stops or starts, one point after another from the
++// left. sweep runs 0 (paused) to 1 (playing); playing says which way it is heading.
++internal fun expressiveWaveSweep(xDp: Float, lengthDp: Float, sweep: Float, playing: Boolean): Float {
++    val travel = lengthDp + WaveSweepEdgeDp
++    val distance = if (playing) sweep * travel - xDp else xDp - (1f - sweep) * travel + WaveSweepEdgeDp
++    return (distance / WaveSweepEdgeDp).coerceIn(0f, 1f)
++}
+diff --git a/app/src/main/kotlin/com/mochyy/mochymusic/ui/component/SeekBarStyles.kt b/app/src/main/kotlin/com/mochyy/mochymusic/ui/component/SeekBarStyles.kt
+index 868fa8f..b66bd0e 100644
+--- a/app/src/main/kotlin/com/mochyy/mochymusic/ui/component/SeekBarStyles.kt
++++ b/app/src/main/kotlin/com/mochyy/mochymusic/ui/component/SeekBarStyles.kt
+@@ -34,6 +34,7 @@ enum class SeekBarStyle(val displayName: String, @StringRes val labelRes: Int) {
+     M3_EXPRESSIVE("Material 3 Expressive 1", R.string.pc_seek_m3_expressive_1),
+     M3_EXPRESSIVE_LINE("Material 3 Expressive slider 2", R.string.pc_seek_m3_expressive_2),
+     PLAIN("plain", R.string.pc_seek_plain),
++    EXPRESSIVE_WAVE("Expressive wave", R.string.pc_seek_expressive_wave),
+ }
+ 
+ private const val WaveSpeedMillis = 1400
+@@ -64,6 +65,8 @@ fun SeekBarTrack(
+     active: Boolean = false,
+     /** The track is still loading: a light sweeps along the bar instead of the wave moving. */
+     loading: Boolean = false,
++    /** chorus ("reff") markers as ranges of 0..1 shares of the bar, drawn by the expressive wave */
++    reffRatios: List<ClosedFloatingPointRange<Float>> = emptyList(),
+ ) {
+     SeekBarTrack(
+         style = style,
+@@ -74,6 +77,7 @@ fun SeekBarTrack(
+         animateWave = animateWave,
+         active = active,
+         loading = loading,
++        reffRatios = reffRatios,
+     )
+ }
+ 
+@@ -91,8 +95,20 @@ fun SeekBarTrack(
+     clockRunning: Boolean = true,
+     // how far the bar has opened under the finger, 0 to 1; without it the bar springs open on its own while active
+     expandProvider: (() -> Float)? = null,
++    // chorus ("reff") markers as ranges of 0..1 shares of the bar, drawn by the expressive wave
++    reffRatios: List<ClosedFloatingPointRange<Float>> = emptyList(),
+ ) {
+-    val wavy = style == SeekBarStyle.M3_EXPRESSIVE || style == SeekBarStyle.M3_EXPRESSIVE_LINE
++    val wavy = style == SeekBarStyle.M3_EXPRESSIVE || style == SeekBarStyle.M3_EXPRESSIVE_LINE ||
++        style == SeekBarStyle.EXPRESSIVE_WAVE
++    // F6: 1 while playing, 0 once paused; the expressive wave turns this into a left to right sweep
++    val playSweep = animateFloatAsState(
++        targetValue = if (animateWave) 1f else 0f,
++        animationSpec = androidx.compose.animation.core.tween(
++            durationMillis = 900,
++            easing = androidx.compose.animation.core.LinearEasing,
++        ),
++        label = "expressiveWaveSweep",
++    )
+     val ownExpand = animateFloatAsState(
+         targetValue = if (active) 1f else 0f,
+         animationSpec = SeekBarExpandSpring,
+@@ -135,6 +151,7 @@ fun SeekBarTrack(
+         SeekBarStyle.DEFAULT -> 16.dp
+         SeekBarStyle.M3_EXPRESSIVE, SeekBarStyle.M3_EXPRESSIVE_LINE -> 20.dp
+         SeekBarStyle.PLAIN -> 16.dp
++        SeekBarStyle.EXPRESSIVE_WAVE -> 28.dp
+     }
+ 
+     Canvas(
+@@ -174,6 +191,18 @@ fun SeekBarTrack(
+                 inactiveColor = inactiveColor,
+                 thumb = ThumbShape.LINE,
+             )
++            SeekBarStyle.EXPRESSIVE_WAVE -> drawExpressiveWaveTrack(
++                path = wavePath,
++                fraction = f,
++                open = open,
++                clockMillis = clockMs.longValue,
++                settle = 1f - loadingAlpha.coerceIn(0f, 1f),
++                sweep = playSweep.value,
++                playing = animateWave,
++                activeColor = activeColor,
++                inactiveColor = inactiveColor,
++                reffRatios = reffRatios,
++            )
+         }
+         if (loadingAlpha > 0.005f) {
+             val t = (clockMs.longValue % LoadingSweepMillis) / LoadingSweepMillis.toFloat()
+@@ -267,6 +296,116 @@ private fun DrawScope.drawPlainTrack(fraction: Float, open: Float, activeColor:
+     drawCircle(color = activeColor, radius = thumbRadius, center = Offset(x, y))
+ }
+ 
++// F6 "ekspresif wave": three filled layers in shades of the cover colour, rippling on both sides
++// of the track and flowing toward the thumb. a chorus is a slightly lighter stretch of the same width, flat until the
++// thumb passes it and waving after. pause and play
++// settle and wake the waves from left to right.
++private fun DrawScope.drawExpressiveWaveTrack(
++    path: Path,
++    fraction: Float,
++    open: Float,
++    clockMillis: Long,
++    settle: Float,
++    sweep: Float,
++    playing: Boolean,
++    activeColor: Color,
++    inactiveColor: Color,
++    reffRatios: List<ClosedFloatingPointRange<Float>>,
++) {
++    val y = size.height / 2f
++    val dp = 1.dp.toPx()
++    val track = 5f * dp
++    val x = size.width * fraction.coerceIn(0f, 1f)
++    val scale = (settle * (1f - open)).coerceIn(0f, 1f)
++    val loop = (clockMillis % WaveLoopMillis) / WaveLoopMillis.toFloat()
++
++    fun shade(target: Color, amount: Float) =
++        androidx.compose.ui.graphics.lerp(activeColor, target, amount)
++    val layers = arrayOf(
++        shade(Color.Black, 0.35f).copy(alpha = 0.60f),
++        shade(Color.White, 0.35f).copy(alpha = 0.60f),
++        activeColor,
++    )
++    val reffLayers = Array(layers.size) { i ->
++        androidx.compose.ui.graphics.lerp(layers[i], Color.White, 0.3f).copy(alpha = layers[i].alpha)
++    }
++
++    // one closed blob between from and to: along the top edge, then back along the bottom edge
++    fun buildWave(layer: Int, from: Float, to: Float) {
++        fun edge(px: Float, bottom: Boolean): Float {
++            val rise = expressiveWaveHeight(px / dp, loop, layer, bottom) *
++                expressiveWaveTaper((px - from) / dp, (to - from) / dp) *
++                WavePeaksDp[layer] * dp * scale *
++                expressiveWaveSweep(px / dp, x / dp, sweep, playing)
++            val half = track / 2f
++            return if (bottom) y + half + rise * WaveBottomShare else y - half - rise
++        }
++        path.reset()
++        path.moveTo(from, edge(from, false))
++        var px = from
++        while (px < to) {
++            path.lineTo(px, edge(px, false))
++            px += 2f * dp
++        }
++        path.lineTo(to, edge(to, false))
++        px = to
++        while (px > from) {
++            path.lineTo(px, edge(px, true))
++            px -= 2f * dp
++        }
++        path.lineTo(from, edge(from, true))
++        path.close()
++    }
++
++    fun flatLine(color: Color, from: Float, to: Float, width: Float) {
++        if (to - from <= width) return
++        drawLine(
++            color = color,
++            start = Offset(from + width / 2f, y),
++            end = Offset(to - width / 2f, y),
++            strokeWidth = width,
++            cap = StrokeCap.Round,
++        )
++    }
++
++    flatLine(inactiveColor, 0f, size.width, track)
++
++    // chorus still ahead: same width as the bar, only a little lighter
++    reffRatios.forEach { r ->
++        flatLine(
++            Color.White.copy(alpha = 0.22f),
++            maxOf(size.width * r.start, x),
++            size.width * r.endInclusive,
++            track,
++        )
++    }
++
++    if (x > track) {
++        // rounded start; the waves below cover the rest of it
++        flatLine(activeColor, 0f, x, track)
++        for (layer in 0..2) {
++            buildWave(layer, track / 2f, x)
++            drawPath(path = path, color = layers[layer])
++            // the same wave again in the whiter shade, clipped to each chorus already passed
++            reffRatios.forEach { r ->
++                val canvas = drawContext.canvas
++                canvas.save()
++                canvas.clipRect(size.width * r.start, 0f, size.width * r.endInclusive, size.height)
++                drawPath(path = path, color = reffLayers[layer])
++                canvas.restore()
++            }
++        }
++    }
++
++    // thumb: soft glow, cover colour, thin white ring; a touch larger while held
++    val radius = (6.25f + 0.75f * open) * dp
++    val center = Offset(x, y)
++    drawCircle(color = activeColor.copy(alpha = 0.10f), radius = radius + (3f + 4f * open) * dp, center = center)
++    drawCircle(color = activeColor.copy(alpha = 0.18f), radius = radius + (1.5f + 2f * open) * dp, center = center)
++    drawCircle(color = activeColor, radius = radius, center = center)
++    drawCircle(color = Color.White, radius = radius - 0.5f * dp, center = center, style = Stroke(width = dp))
++}
++
+ // material 3's expressive slider, the played part ripples, the rest stays flat and the thumb sits on the boundary between them
+ private fun DrawScope.drawWavyTrack(
+     path: Path,
+diff --git a/app/src/main/kotlin/com/mochyy/mochymusic/ui/player/PlayerProgressSlider.kt b/app/src/main/kotlin/com/mochyy/mochymusic/ui/player/PlayerProgressSlider.kt
+index bfea5d0..ebb3866 100644
+--- a/app/src/main/kotlin/com/mochyy/mochymusic/ui/player/PlayerProgressSlider.kt
++++ b/app/src/main/kotlin/com/mochyy/mochymusic/ui/player/PlayerProgressSlider.kt
+@@ -154,12 +154,31 @@ fun PlayerProgressSlider(
+         com.mochyy.mochymusic.constants.SeekBarStyleKey,
+         com.mochyy.mochymusic.ui.component.SeekBarStyle.DEFAULT,
+     )
++    // F6: chorus ("reff") markers for the expressive wave, written by the lyrics pipeline
++    val (reffMarkersRaw) = com.mochyy.mochymusic.utils.rememberPreference(
++        com.mochyy.mochymusic.constants.ReffMarkersKey,
++        "",
++    )
++    val reffRatios by remember(reffMarkersRaw) {
++        derivedStateOf {
++            com.mochyy.mochymusic.ui.component.parseReffSegments(reffMarkersRaw)
++                .map { com.mochyy.mochymusic.ui.component.reffRatio(it.first, progress.value.duration)..com.mochyy.mochymusic.ui.component.reffRatio(it.last, progress.value.duration) }
++        }
++    }
+ 
+     // the material 3 bars follow the artwork palette while the plain and default bars stay white so they keep working over any cover
+     val artworkColor = com.mochyy.mochymusic.LocalArtworkColor.current
+     val isM3Bar = seekBarStyle == com.mochyy.mochymusic.ui.component.SeekBarStyle.M3_EXPRESSIVE ||
+-        seekBarStyle == com.mochyy.mochymusic.ui.component.SeekBarStyle.M3_EXPRESSIVE_LINE
+-    val barActiveColor = if (isM3Bar) {
++        seekBarStyle == com.mochyy.mochymusic.ui.component.SeekBarStyle.M3_EXPRESSIVE_LINE ||
++        seekBarStyle == com.mochyy.mochymusic.ui.component.SeekBarStyle.EXPRESSIVE_WAVE
++    // F6: lets the default seek bar take the cover colour; other styles ignore the setting
++    val (barFollowsSong) = com.mochyy.mochymusic.utils.rememberPreference(
++        com.mochyy.mochymusic.constants.PlayerBottomBarArtworkColorKey,
++        false,
++    )
++    val barActiveColor = if (
++        isM3Bar || (barFollowsSong && seekBarStyle == com.mochyy.mochymusic.ui.component.SeekBarStyle.DEFAULT)
++    ) {
+         com.mochyy.mochymusic.ui.theme.ArtworkPalette.from(artworkColor).accent
+     } else {
+         Color.White
+@@ -242,6 +261,7 @@ fun PlayerProgressSlider(
+                     loading = showBuffering,
+                     clockRunning = active,
+                     expandProvider = { expand.value },
++                    reffRatios = reffRatios,
+                 )
+             },
+             modifier = Modifier
+diff --git a/app/src/main/kotlin/com/mochyy/mochymusic/ui/player/studio/StudioSheets.kt b/app/src/main/kotlin/com/mochyy/mochymusic/ui/player/studio/StudioSheets.kt
+index 8e5e09d..e83ce84 100644
+--- a/app/src/main/kotlin/com/mochyy/mochymusic/ui/player/studio/StudioSheets.kt
++++ b/app/src/main/kotlin/com/mochyy/mochymusic/ui/player/studio/StudioSheets.kt
+@@ -152,6 +152,27 @@ fun StudioSheets(
+                         }
+                     }
+                 }
++                // F6: cover colour for the default seek bar, shown only while that bar is selected
++                val (selectedSeekBar) = com.mochyy.mochymusic.utils.rememberEnumPreference(
++                    com.mochyy.mochymusic.constants.SeekBarStyleKey,
++                    com.mochyy.mochymusic.ui.component.SeekBarStyle.DEFAULT,
++                )
++                if (selectedSeekBar == com.mochyy.mochymusic.ui.component.SeekBarStyle.DEFAULT) {
++                    val (barArtworkColor, onBarArtworkColor) = rememberPreference(
++                        com.mochyy.mochymusic.constants.PlayerBottomBarArtworkColorKey,
++                        false,
++                    )
++                    OptionRow(
++                        selected = barArtworkColor,
++                        onClick = { onBarArtworkColor(!barArtworkColor) },
++                        caption = stringResource(R.string.pc_bar_color_song_desc),
++                    ) {
++                        TwoLines(
++                            stringResource(R.string.pc_bar_color_song),
++                            stringResource(R.string.pc_bar_color_song_desc),
++                        )
++                    }
++                }
+             }
+ 
+             StudioSheet.END_TIME -> {
+diff --git a/app/src/main/res/values-in/player_core_strings.xml b/app/src/main/res/values-in/player_core_strings.xml
+index 61efcba..c817ab7 100644
+--- a/app/src/main/res/values-in/player_core_strings.xml
++++ b/app/src/main/res/values-in/player_core_strings.xml
+@@ -8,6 +8,10 @@
+     <string name="pc_button_legacy">Android lama</string>
+     <string name="pc_seek_m3_expressive_1">Material 3 Expressive 1</string>
+     <string name="pc_seek_m3_expressive_2">Slider Material 3 Expressive 2</string>
++    <string name="pc_seek_expressive_wave">Gelombang ekspresif</string>
++    <string name="pc_seek_expressive_wave_desc">Gelombang harmonik mengalir, dengan penanda reff</string>
++    <string name="pc_bar_color_song">Warna sampul pada seekbar</string>
++    <string name="pc_bar_color_song_desc">Bagian yang sudah diputar memakai warna sampul lagu. Jika mati, warnanya putih</string>
+     <string name="pc_seek_plain">Sederhana</string>
+     <string name="pc_creating">Membuat…</string>
+     <string name="pc_create_playlist">Buat playlist</string>
+diff --git a/app/src/main/res/values/player_core_strings.xml b/app/src/main/res/values/player_core_strings.xml
+index 41c98b2..b64ac9a 100644
+--- a/app/src/main/res/values/player_core_strings.xml
++++ b/app/src/main/res/values/player_core_strings.xml
+@@ -9,6 +9,10 @@
+     <string name="pc_seek_m3_expressive_1">Material 3 Expressive 1</string>
+     <string name="pc_seek_m3_expressive_2">Material 3 Expressive slider 2</string>
+     <string name="pc_seek_plain">Plain</string>
++    <string name="pc_seek_expressive_wave">Expressive wave</string>
++    <string name="pc_seek_expressive_wave_desc">Fluid harmonic wave, with chorus markers</string>
++    <string name="pc_bar_color_song">Cover color on seek bar</string>
++    <string name="pc_bar_color_song_desc">The played part uses the song\'s cover color. When off, it is white</string>
+     <string name="pc_creating">Creating…</string>
+     <string name="pc_create_playlist">Create playlist</string>
+     <string name="pc_playlist_created">Successfully created the playlist</string>
+diff --git a/app/src/test/kotlin/com/mochyy/mochymusic/ui/component/ExpressiveWaveTest.kt b/app/src/test/kotlin/com/mochyy/mochymusic/ui/component/ExpressiveWaveTest.kt
+new file mode 100644
+index 0000000..467a6af
+--- /dev/null
++++ b/app/src/test/kotlin/com/mochyy/mochymusic/ui/component/ExpressiveWaveTest.kt
+@@ -0,0 +1,74 @@
++// ExpressiveWaveTest.kt
++// F6 — unit tests for the expressive wave maths and the chorus marker parsing.
++
++package com.mochyy.mochymusic.ui.component
++
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertTrue
++import org.junit.Test
++import kotlin.math.abs
++
++class ExpressiveWaveTest {
++
++    @Test
++    fun `wave height stays between zero and one`() {
++        for (x in 0..400) {
++            for (step in 0..20) {
++                for (layer in 0..2) {
++                    val h = expressiveWaveHeight(x.toFloat(), step / 20f, layer, step % 2 == 0)
++                    assertTrue("height $h at x=$x", h in 0f..1f)
++                }
++            }
++        }
++    }
++
++    @Test
++    fun `wave is seamless across clock loops`() {
++        for (x in 0..400 step 7) {
++            for (layer in 0..2) {
++                val start = expressiveWaveHeight(x.toFloat(), 0f, layer, true)
++                val end = expressiveWaveHeight(x.toFloat(), 1f, layer, true)
++                assertTrue("seam at x=$x", abs(start - end) < 1e-3f)
++            }
++        }
++    }
++
++    @Test
++    fun `pause settles and play wakes from left to right`() {
++        assertTrue(expressiveWaveSweep(20f, 300f, 0.5f, false) < expressiveWaveSweep(280f, 300f, 0.5f, false))
++        assertTrue(expressiveWaveSweep(20f, 300f, 0.5f, true) > expressiveWaveSweep(280f, 300f, 0.5f, true))
++        assertEquals(0f, expressiveWaveSweep(300f, 300f, 0f, false), 1e-6f)
++        assertEquals(1f, expressiveWaveSweep(300f, 300f, 1f, true), 1e-6f)
++    }
++
++    @Test
++    fun `wave sinks into the track at both ends`() {
++        assertEquals(0f, expressiveWaveTaper(0f, 200f), 1e-6f)
++        assertEquals(0f, expressiveWaveTaper(200f, 200f), 1e-6f)
++        assertEquals(1f, expressiveWaveTaper(100f, 200f), 1e-6f)
++    }
++
++    @Test
++    fun `chorus parsing keeps valid parts and drops the junk`() {
++        assertEquals(emptyList<LongRange>(), parseReffSegments(null))
++        assertEquals(emptyList<LongRange>(), parseReffSegments(" , ,,"))
++        assertEquals(listOf(1_000L..9_000L), parseReffSegments("1000-9000"))
++        assertEquals(listOf(45_000L..65_000L), parseReffSegments("abc, 45000, -5000, 9-1"))
++    }
++
++    @Test
++    fun `marker ratio lands where it should on the bar`() {
++        assertEquals(0.5f, reffRatio(60_000, 120_000), 1e-6f)
++        assertEquals(0f, reffRatio(60_000, 0), 1e-6f)
++        assertEquals(0f, reffRatio(60_000, -1), 1e-6f)
++        assertEquals(1f, reffRatio(999_999, 120_000), 1e-6f)
++        assertEquals(0f, reffRatio(-1, 120_000), 1e-6f)
++    }
++
++    @Test
++    fun `expressive wave style is registered with a label`() {
++        val style = SeekBarStyle.EXPRESSIVE_WAVE
++        assertEquals("Expressive wave", style.displayName)
++        assertTrue(style.labelRes != 0)
++    }
++}
+diff --git a/app/src/main/kotlin/com/mochyy/mochymusic/ui/screens/settings/appearance/WidgetLookSettings.kt b/app/src/main/kotlin/com/mochyy/mochymusic/ui/screens/settings/appearance/WidgetLookSettings.kt
+new file mode 100644
+index 0000000..54a6cb4
+--- /dev/null
++++ b/app/src/main/kotlin/com/mochyy/mochymusic/ui/screens/settings/appearance/WidgetLookSettings.kt
+@@ -0,0 +1,150 @@
++// WidgetLookSettings.kt
++// F7 — the "Widget" section in Pengaturan → Penyesuaian: live preview, the three styles with
++// their sub-options, the ready presets and the advanced knobs.
++
++package com.mochyy.mochymusic.ui.screens.settings.appearance
++
++import androidx.compose.foundation.Image
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.aspectRatio
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.horizontalScroll
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.material3.FilterChip
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Slider
++import androidx.compose.material3.Switch
++import androidx.compose.material3.Text
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.collectAsState
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.rememberCoroutineScope
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.graphics.asImageBitmap
++import androidx.compose.ui.platform.LocalContext
++import androidx.compose.ui.res.stringResource
++import androidx.compose.ui.unit.dp
++import com.mochyy.mochymusic.R
++import com.mochyy.mochymusic.utils.dataStore
++import com.mochyy.mochymusic.widget.WidgetLookConfig
++import com.mochyy.mochymusic.widget.WidgetLookPreset
++import com.mochyy.mochymusic.widget.WidgetLookRenderer
++import com.mochyy.mochymusic.widget.WidgetLookStore
++import com.mochyy.mochymusic.widget.WidgetLookStyle
++import kotlinx.coroutines.launch
++
++@Composable
++fun WidgetLookSection() {
++    val context = LocalContext.current
++    val scope = rememberCoroutineScope()
++    val prefs by context.dataStore.data.collectAsState(initial = null)
++    // null until the store's first read lands; the defaults draw the same look it would save
++    val config = remember(prefs) { prefs?.let { WidgetLookStore.lookSync(it) } ?: WidgetLookConfig.DEFAULT }
++    val update: (WidgetLookConfig) -> Unit = { next ->
++        scope.launch { WidgetLookStore.save(context, next) }
++    }
++
++    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
++        Text(
++            text = stringResource(R.string.w_section_title),
++            style = MaterialTheme.typography.titleMedium,
++            modifier = Modifier.padding(top = 8.dp),
++        )
++
++        // preview langsung: the whole look as one picture, redrawn on every knob
++        Text(stringResource(R.string.w_preview), style = MaterialTheme.typography.labelMedium)
++        val bitmap = remember(config) { WidgetLookRenderer().preview(512, 290, config) }
++        Image(
++            bitmap = bitmap.asImageBitmap(),
++            contentDescription = null,
++            modifier = Modifier
++                .fillMaxWidth()
++                .aspectRatio(512f / 290f),
++        )
++
++        // gaya
++        Text(stringResource(R.string.w_style), style = MaterialTheme.typography.labelMedium)
++        Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
++            WidgetLookStyle.entries.forEach { style ->
++                FilterChip(
++                    selected = config.style == style,
++                    onClick = { update(config.copy(style = style)) },
++                    label = {
++                        Text(
++                            stringResource(
++                                when (style) {
++                                    WidgetLookStyle.PLAIN -> R.string.w_style_plain
++                                    WidgetLookStyle.GLASS -> R.string.w_style_glass
++                                    WidgetLookStyle.COLOR -> R.string.w_style_color
++                                }
++                            )
++                        )
++                    },
++                )
++            }
++        }
++        when (config.style) {
++            WidgetLookStyle.PLAIN -> Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
++                LookChip(config.plainBlack, stringResource(R.string.w_plain_black)) { update(config.copy(plainBlack = true)) }
++                LookChip(!config.plainBlack, stringResource(R.string.w_plain_auto)) { update(config.copy(plainBlack = false)) }
++            }
++            WidgetLookStyle.GLASS -> Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
++                LookChip(!config.glassClear, stringResource(R.string.w_glass_blur)) { update(config.copy(glassClear = false)) }
++                LookChip(config.glassClear, stringResource(R.string.w_glass_clear)) { update(config.copy(glassClear = true)) }
++            }
++            WidgetLookStyle.COLOR -> Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
++                LookChip(config.useCoverColor, stringResource(R.string.w_color_cover)) { update(config.copy(useCoverColor = true)) }
++                LookChip(!config.useCoverColor, stringResource(R.string.w_color_gradient)) { update(config.copy(useCoverColor = false)) }
++            }
++        }
++
++        // preset siap pakai
++        Text(stringResource(R.string.w_presets), style = MaterialTheme.typography.labelMedium)
++        Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
++            WidgetLookPreset.entries.forEach { preset ->
++                LookChip(
++                    config.preset == preset,
++                    stringResource(
++                        when (preset) {
++                            WidgetLookPreset.MALAM -> R.string.w_preset_malam
++                            WidgetLookPreset.SIANG -> R.string.w_preset_siang
++                            WidgetLookPreset.EMBUN -> R.string.w_preset_embun
++                            WidgetLookPreset.KRISTAL -> R.string.w_preset_kristal
++                            WidgetLookPreset.SENJA -> R.string.w_preset_senja
++                        }
++                    ),
++                ) { update(config.copy(preset = preset, style = WidgetLookStyle.COLOR, useCoverColor = false)) }
++            }
++        }
++
++        // atur lanjut
++        Text(stringResource(R.string.w_advanced), style = MaterialTheme.typography.labelMedium)
++        Text(stringResource(R.string.w_lightness), style = MaterialTheme.typography.bodySmall)
++        Slider(
++            value = config.lightness.toFloat(),
++            onValueChange = { update(config.copy(lightness = it.toInt())) },
++            valueRange = 0f..100f,
++        )
++        LookSwitch(stringResource(R.string.w_capsule), config.capsule) { update(config.copy(capsule = it)) }
++        LookSwitch(stringResource(R.string.w_card), config.card) { update(config.copy(card = it)) }
++        LookSwitch(stringResource(R.string.w_cover), config.cover) { update(config.copy(cover = it)) }
++    }
++}
++
++@Composable
++private fun LookChip(selected: Boolean, label: String, onClick: () -> Unit) {
++    FilterChip(selected = selected, onClick = onClick, label = { Text(label) })
++}
++
++@Composable
++private fun LookSwitch(title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
++    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
++        Text(title, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
++        Switch(checked = checked, onCheckedChange = onChange)
++    }
++}
+diff --git a/app/src/main/kotlin/com/mochyy/mochymusic/widget/MetrolistWidgetManager.kt b/app/src/main/kotlin/com/mochyy/mochymusic/widget/MetrolistWidgetManager.kt
+index e3c5caf..98a67b6 100644
+--- a/app/src/main/kotlin/com/mochyy/mochymusic/widget/MetrolistWidgetManager.kt
++++ b/app/src/main/kotlin/com/mochyy/mochymusic/widget/MetrolistWidgetManager.kt
+@@ -52,6 +52,10 @@ class MochyWidgetManager @Inject constructor(
+     private var npBackdrop: Bitmap? = null
+     private var npThumb: Bitmap? = null
+     private var npAccent: Int = Color.WHITE
++    private var npLight = false
++
++    // F7: the widget's look — styles, presets and the advanced knobs, read from settings
++    private var look: WidgetLookConfig = WidgetLookConfig.DEFAULT
+ 
+     // widgets that already hold a full drawing of this song, so a tick only sends them text and nothing flashes
+     private val npDrawn = HashSet<Int>()
+@@ -172,6 +176,9 @@ class MochyWidgetManager @Inject constructor(
+             classicDrawn.clear()
+         }
+ 
++        // F7: every widget follows the look, so it is prepared before any of them is drawn
++        prepareNowPlayingArtwork(artworkUri, albumArt)
++
+         if (widgetIds.isNotEmpty()) {
+             val level = if (duration > 0) ((currentPosition.toDouble() / duration.toDouble()) * 10000).toInt() else 0
+             widgetIds.forEach { widgetId ->
+@@ -212,9 +219,6 @@ class MochyWidgetManager @Inject constructor(
+             }
+         }
+ 
+-        if (np2x2Ids.isNotEmpty() || np4x2Ids.isNotEmpty()) {
+-            prepareNowPlayingArtwork(artworkUri, albumArt)
+-        }
+         val lyricChanged = advanceLyric(currentLyric, nextLyric)
+         val progressSecondNow = currentPosition / 1000L
+         val progressDue = progressSecondNow != progressSecond
+@@ -281,12 +285,11 @@ class MochyWidgetManager @Inject constructor(
+     ): RemoteViews {
+         val views = RemoteViews(context.packageName, R.layout.widget_np_2x2)
+         views.setTextViewText(R.id.widget_np_track, "$title · $artist")
+-        views.setTextColor(R.id.widget_np_track, npAccent)
+         bindLyric(views, fresh = true, fourByTwo = false)
++        bindLook(views, fourByTwo = false)
+         val nextVisibility = if (compact) View.GONE else View.VISIBLE
+         views.setViewVisibility(R.id.widget_np_next_a, nextVisibility)
+         views.setViewVisibility(R.id.widget_np_next_b, nextVisibility)
+-        bindBackdrop(views)
+         views.setImageViewResource(R.id.widget_np_play, if (isPlaying) R.drawable.ic_np_pause else R.drawable.ic_np_play)
+ 
+         val receiver = NowPlaying2x2WidgetReceiver::class.java
+@@ -319,6 +322,17 @@ class MochyWidgetManager @Inject constructor(
+             }
+         )
+ 
++        bindSurface(views)
++        bindCapsule(views, R.id.widget_np_controls)
++        bindCard(views, R.id.widget_np_title)
++        bindCoverVisibility(views, R.id.widget_np_art)
++        views.setTextColor(R.id.widget_np_title, ink(0xFF))
++        val iconFilter = if (npLight) ink(0xFF) else Color.TRANSPARENT
++        listOf(
++            R.id.widget_np_like, R.id.widget_np_prev, R.id.widget_np_play,
++            R.id.widget_np_next, R.id.widget_np_repeat,
++        ).forEach { views.setInt(it, "setColorFilter", iconFilter) }
++
+         val receiver = NowPlaying4x1WidgetReceiver::class.java
+         views.setOnClickPendingIntent(R.id.widget_np_art, NowPlayingWidgetIntents.openApp(context))
+         views.setOnClickPendingIntent(R.id.widget_np_title, NowPlayingWidgetIntents.openApp(context))
+@@ -342,11 +356,16 @@ class MochyWidgetManager @Inject constructor(
+     ): RemoteViews {
+         val views = RemoteViews(context.packageName, R.layout.widget_np_4x2)
+         views.setTextViewText(R.id.widget_np_track, "$title · $artist")
+-        views.setTextColor(R.id.widget_np_track, npAccent)
+         bindLyric(views, fresh = true, fourByTwo = true, staticLyric = staticLyric)
+-        bindBackdrop(views)
+-        npThumb?.let { views.setImageViewBitmap(R.id.widget_np_art, it) }
+-            ?: views.setImageViewResource(R.id.widget_np_art, R.drawable.widget_np_art_placeholder)
++        bindLook(views, fourByTwo = true)
++        if (look.cover) {
++            views.setViewVisibility(R.id.widget_np_art, View.VISIBLE)
++            npThumb?.let { views.setImageViewBitmap(R.id.widget_np_art, it) }
++                ?: views.setImageViewResource(R.id.widget_np_art, R.drawable.widget_np_art_placeholder)
++        } else {
++            // F7 "Atur lanjut: Sampul" off — the art goes away entirely
++            views.setViewVisibility(R.id.widget_np_art, View.GONE)
++        }
+         views.setImageViewResource(R.id.widget_np_play, if (isPlaying) R.drawable.ic_np_pause else R.drawable.ic_np_play)
+         views.setImageViewResource(R.id.widget_np_like, if (isLiked) R.drawable.ic_np_star_filled else R.drawable.ic_np_star)
+         bindProgress(views, duration, currentPosition)
+@@ -361,6 +380,42 @@ class MochyWidgetManager @Inject constructor(
+         return views
+     }
+ 
++    // F7: text and icon colour for the current backdrop
++    private fun ink(alpha: Int): Int =
++        if (npLight) Color.argb(alpha, 0x10, 0x12, 0x18) else Color.argb(alpha, 255, 255, 255)
++
++    // F7: backdrop plus the dark scrim, which only the frosted cover needs
++    private fun bindSurface(views: RemoteViews) {
++        bindBackdrop(views)
++        views.setInt(
++            R.id.widget_np_content,
++            "setBackgroundResource",
++            if (look.style == WidgetLookStyle.GLASS) R.drawable.widget_np_overlay else 0,
++        )
++    }
++
++    private fun bindCapsule(views: RemoteViews, viewId: Int) {
++        val res = when {
++            !look.capsule -> 0
++            npLight -> R.drawable.widget_np_capsule_light
++            else -> R.drawable.widget_np_capsule
++        }
++        views.setInt(viewId, "setBackgroundResource", res)
++    }
++
++    private fun bindCard(views: RemoteViews, viewId: Int) {
++        val res = when {
++            !look.card -> 0
++            npLight -> R.drawable.widget_np_card_light
++            else -> R.drawable.widget_np_card
++        }
++        views.setInt(viewId, "setBackgroundResource", res)
++    }
++
++    private fun bindCoverVisibility(views: RemoteViews, viewId: Int) {
++        views.setViewVisibility(viewId, if (look.cover) View.VISIBLE else View.GONE)
++    }
++
+     private fun bindBackdrop(views: RemoteViews) {
+         npBackdrop?.let { views.setImageViewBitmap(R.id.widget_np_backdrop, it) }
+             ?: views.setImageViewResource(R.id.widget_np_backdrop, R.drawable.widget_np_art_placeholder)
+@@ -406,15 +461,39 @@ class MochyWidgetManager @Inject constructor(
+         if (fourByTwo) lyricChild4x2 = target else lyricChild2x2 = target
+     }
+ 
+-    // the frosted backdrop, thumbnail and accent colour, made once for each new cover
+-    private fun prepareNowPlayingArtwork(artworkUri: String?, albumArt: Bitmap?) {
+-        if (artworkUri == npArtworkUri && (albumArt == null || npBackdrop != null)) return
++    // the frosted backdrop, thumbnail and accent colour, made again for a new cover or a changed look
++    private suspend fun prepareNowPlayingArtwork(artworkUri: String?, albumArt: Bitmap?) {
++        // F7: the look is checked on every update, so a changed setting does not wait for the next song
++        val nextLook = WidgetLookStore.look(context)
++        val sameSong = artworkUri == npArtworkUri
++        if (sameSong && nextLook == look && (albumArt == null || npBackdrop != null)) return
++        // never rebuild the same song without its art, that would drop the cover
++        if (sameSong && albumArt == null && npThumb != null) return
++        look = nextLook
+         npArtworkUri = artworkUri
+-        npBackdrop = albumArt?.let { frostedBackdrop(it) }
+-        npThumb = albumArt?.let { thumbnailOf(it) }
+         npAccent = albumArt?.let { accentOf(it) } ?: Color.WHITE
++        npAccent = applyLightness(npAccent, look.lightness - 50)
++        npLight = false
++        npBackdrop = when (look.style) {
++            // F7 Warna: the cover's accent, or the preset's gradient
++            WidgetLookStyle.COLOR -> if (look.useCoverColor && albumArt != null) {
++                gradientBackdrop(npAccent, npAccent)
++            } else {
++                val preset = presetColors(look.preset)
++                gradientBackdrop(
++                    applyLightness(preset.top.toInt(), look.lightness - 50),
++                    applyLightness(preset.bottom.toInt(), look.lightness - 50),
++                )
++            }
++            // F7 Polos: a flat colour — Hitam or the theme's own (Otomatis)
++            WidgetLookStyle.PLAIN -> plainBackground(look.plainBlack, isNightTheme()).let { gradientBackdrop(it, it) }
++            // F7 Kaca: the cover behind frosted, Bening keeping more of it than Buram
++            WidgetLookStyle.GLASS -> albumArt?.let { frostedBackdrop(it) }
++        }
++        npThumb = albumArt?.let { thumbnailOf(it) }
+         // a new cover means every widget needs a full drawing again, bitmaps included
+         npDrawn.clear()
++        classicDrawn.clear()
+     }
+ 
+     // a small blurred copy the widget scales up, a few kb to send instead of a few hundred
+@@ -426,14 +505,71 @@ class MochyWidgetManager @Inject constructor(
+         if (small !== source) small.recycle()
+         var into = IntArray(width * height)
+         repeat(2) {
+-            blurPass(from, into, width, height, horizontal = true)
+-            blurPass(into, from, width, height, horizontal = false)
++            blurPass(from, into, width, height, horizontal = true, radius = if (look.glassClear) 2 else BackdropBlur)
++            blurPass(into, from, width, height, horizontal = false, radius = if (look.glassClear) 2 else BackdropBlur)
+         }
+         return Bitmap.createBitmap(from, width, height, Bitmap.Config.ARGB_8888)
+     }
+ 
+-    private fun blurPass(from: IntArray, into: IntArray, width: Int, height: Int, horizontal: Boolean) {
+-        val radius = BackdropBlur
++    // F7: a flat or gradient backdrop for the Polos and Warna styles. it also notes whether the result
++    // is light, so texts and icons can turn dark on it
++    private fun gradientBackdrop(top: Int, bottom: Int): Bitmap {
++        npLight = (brightness(top) + brightness(bottom)) / 2f > 0.55f
++        val bitmap = Bitmap.createBitmap(BackdropPx, BackdropPx, Bitmap.Config.ARGB_8888)
++        val paint = Paint().apply {
++            shader = android.graphics.LinearGradient(
++                0f, 0f, 0f, BackdropPx.toFloat(), top, bottom, Shader.TileMode.CLAMP,
++            )
++        }
++        Canvas(bitmap).drawRect(0f, 0f, BackdropPx.toFloat(), BackdropPx.toFloat(), paint)
++        return bitmap
++    }
++
++    private fun brightness(color: Int): Float =
++        (0.299f * Color.red(color) + 0.587f * Color.green(color) + 0.114f * Color.blue(color)) / 255f
++
++    // F7: everything about the look that lives in the views rather than in the backdrop. every value is
++    // written both ways, a launcher may reapply onto views that still carry the previous look
++    private fun bindLook(views: RemoteViews, fourByTwo: Boolean) {
++        val light = npLight
++
++        bindSurface(views)
++        bindCapsule(views, R.id.widget_np_controls)
++        bindCard(views, R.id.widget_np_lyric_flipper)
++        val pad = if (look.card) (8 * context.resources.displayMetrics.density).toInt() else 0
++        views.setViewPadding(R.id.widget_np_lyric_flipper, pad, 0, pad, 0)
++
++        views.setTextColor(R.id.widget_np_track, if (light) ink(0xE6) else npAccent)
++        views.setTextColor(R.id.widget_np_lyric_a, ink(0xFF))
++        views.setTextColor(R.id.widget_np_lyric_b, ink(0xFF))
++        views.setTextColor(R.id.widget_np_next_a, ink(0x99))
++        views.setTextColor(R.id.widget_np_next_b, ink(0x99))
++
++        // a transparent filter leaves the white icons as they are
++        val iconFilter = if (light) ink(0xFF) else Color.TRANSPARENT
++        listOf(R.id.widget_np_prev, R.id.widget_np_play, R.id.widget_np_next).forEach {
++            views.setInt(it, "setColorFilter", iconFilter)
++        }
++
++        if (fourByTwo) {
++            views.setInt(R.id.widget_np_like, "setColorFilter", iconFilter)
++            views.setTextColor(R.id.widget_np_elapsed, ink(0xE6))
++            views.setTextColor(R.id.widget_np_duration, ink(0xBF))
++            // tinting a progress bar from a widget needs android 12
++            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
++                val tint = android.content.res.ColorStateList.valueOf(ink(0xFF))
++                views.setColorStateList(R.id.widget_np_progress, "setProgressTintList", tint)
++                views.setColorStateList(R.id.widget_np_progress, "setProgressBackgroundTintList", tint)
++            }
++        }
++    }
++
++    // F7: whether the system is in night mode, for the Polos "Otomatis" background
++    private fun isNightTheme(): Boolean =
++        (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
++            android.content.res.Configuration.UI_MODE_NIGHT_YES
++
++    private fun blurPass(from: IntArray, into: IntArray, width: Int, height: Int, horizontal: Boolean, radius: Int) {
+         val taps = radius * 2 + 1
+         for (y in 0 until height) {
+             for (x in 0 until width) {
+@@ -538,6 +674,13 @@ class MochyWidgetManager @Inject constructor(
+             views.setInt(R.id.widget_progress_fill, "setImageLevel", 0)
+         }
+ 
++        bindSurface(views)
++        bindCapsule(views, R.id.widget_np_controls)
++        bindCard(views, R.id.widget_np_card_area)
++        bindCoverVisibility(views, R.id.widget_album_art)
++        views.setTextColor(R.id.widget_song_title, ink(0xFF))
++        views.setTextColor(R.id.widget_artist_name, ink(0xB3))
++
+         views.setOnClickPendingIntent(R.id.widget_album_art, getOpenAppIntent())
+         views.setOnClickPendingIntent(R.id.widget_play_pause_container, getPlayPauseIntent())
+         views.setOnClickPendingIntent(R.id.widget_like_button, getLikeIntent())
+@@ -625,6 +768,8 @@ class MochyWidgetManager @Inject constructor(
+         val playPauseIcon = if (isPlaying) R.drawable.ic_widget_pause_low else R.drawable.ic_widget_play_low
+         views.setImageViewResource(R.id.widget_compact_play_pause, playPauseIcon)
+ 
++        bindBackdrop(views)
++
+         views.setOnClickPendingIntent(R.id.widget_compact_album_art, getOpenAppIntent())
+         views.setOnClickPendingIntent(R.id.widget_compact_play_container, getPlayPauseIntent())
+ 
+@@ -656,6 +801,13 @@ class MochyWidgetManager @Inject constructor(
+         val likeIcon = if (isLiked) R.drawable.ic_widget_heart_nav else R.drawable.ic_widget_heart_outline_nav
+         views.setImageViewResource(R.id.widget_wide_like_button, likeIcon)
+ 
++        bindSurface(views)
++        bindCapsule(views, R.id.widget_np_controls)
++        bindCard(views, R.id.widget_np_card_area)
++        bindCoverVisibility(views, R.id.widget_wide_album_art)
++        views.setTextColor(R.id.widget_wide_song_title, ink(0xFF))
++        views.setTextColor(R.id.widget_wide_artist_name, ink(0xB3))
++
+         views.setOnClickPendingIntent(R.id.widget_wide_album_art, getOpenAppIntent())
+         views.setOnClickPendingIntent(R.id.widget_wide_play_container, getPlayPauseIntent())
+         views.setOnClickPendingIntent(R.id.widget_wide_like_button, getLikeIntent())
+@@ -680,6 +832,8 @@ class MochyWidgetManager @Inject constructor(
+         val playPauseIcon = if (isPlaying) R.drawable.ic_widget_pause_secondary else R.drawable.ic_widget_play_secondary
+         views.setImageViewResource(R.id.widget_turntable_play_pause, playPauseIcon)
+ 
++        bindBackdrop(views)
++
+         views.setOnClickPendingIntent(R.id.widget_turntable_album_art, getOpenAppIntent())
+         views.setOnClickPendingIntent(R.id.widget_turntable_play_container, getTurntablePlayPauseIntent())
+         views.setOnClickPendingIntent(R.id.widget_turntable_prev_button, getTurntablePreviousIntent())
+diff --git a/app/src/main/kotlin/com/mochyy/mochymusic/widget/WidgetLook.kt b/app/src/main/kotlin/com/mochyy/mochymusic/widget/WidgetLook.kt
+new file mode 100644
+index 0000000..ab3e3a8
+--- /dev/null
++++ b/app/src/main/kotlin/com/mochyy/mochymusic/widget/WidgetLook.kt
+@@ -0,0 +1,148 @@
++// WidgetLook.kt
++// F7 — the widget's look: styles (Polos/Kaca/Warna), ready presets (Malam, Siang, Embun,
++// Kristal, Senja) and the advanced knobs (Warna & cahaya, Kapsul, Kartu, Sampul).
++// The colour maths lives here as pure functions so unit tests can check it without android graphics.
++
++package com.mochyy.mochymusic.widget
++
++import android.content.Context
++import androidx.datastore.preferences.core.Preferences
++import androidx.datastore.preferences.core.booleanPreferencesKey
++import androidx.datastore.preferences.core.edit
++import androidx.datastore.preferences.core.intPreferencesKey
++import androidx.datastore.preferences.core.stringPreferencesKey
++import com.mochyy.mochymusic.utils.dataStore
++import kotlinx.coroutines.flow.first
++
++/** how the widget's background is made */
++enum class WidgetLookStyle {
++    /** Polos: a flat colour — Hitam or the theme's own (Otomatis) */
++    PLAIN,
++    /** Kaca: the cover behind frosted (Buram) or nearly clear (Bening) */
++    GLASS,
++    /** Warna: the cover's colour (Sampul) or a fixed gradient (Gradasi) */
++    COLOR,
++}
++
++/** the ready-made looks */
++enum class WidgetLookPreset {
++    MALAM, SIANG, EMBUN, KRISTAL, SENJA,
++}
++
++/** the whole look, as the settings screen writes it and the widget manager reads it */
++data class WidgetLookConfig(
++    val style: WidgetLookStyle = WidgetLookStyle.GLASS,
++    val preset: WidgetLookPreset = WidgetLookPreset.MALAM,
++    /** Warna: Sampul (true) or Gradasi (false) */
++    val useCoverColor: Boolean = true,
++    /** Kaca: Bening (true) or Buram (false) */
++    val glassClear: Boolean = false,
++    /** Polos: Hitam (true) or Otomatis, the theme's own (false) */
++    val plainBlack: Boolean = true,
++    /** Atur lanjut: how much light the look carries, where 50 is untouched */
++    val lightness: Int = 50,
++    /** Atur lanjut: the capsule around the controls */
++    val capsule: Boolean = false,
++    /** Atur lanjut: the card behind the texts */
++    val card: Boolean = false,
++    /** Atur lanjut: show the cover art */
++    val cover: Boolean = true,
++) {
++    companion object {
++        val DEFAULT = WidgetLookConfig()
++    }
++}
++
++// one key per knob, so the settings screen can change one without touching the others
++val WidgetStyleKey = stringPreferencesKey("widgetLookStyle")
++val WidgetPresetKey = stringPreferencesKey("widgetLookPreset")
++val WidgetUseCoverColorKey = booleanPreferencesKey("widgetLookUseCoverColor")
++val WidgetGlassClearKey = booleanPreferencesKey("widgetLookGlassClear")
++val WidgetPlainBlackKey = booleanPreferencesKey("widgetLookPlainBlack")
++val WidgetLightnessKey = intPreferencesKey("widgetLookLightness")
++val WidgetCapsuleKey = booleanPreferencesKey("widgetLookCapsule")
++val WidgetCardKey = booleanPreferencesKey("widgetLookCard")
++val WidgetCoverKey = booleanPreferencesKey("widgetLookCover")
++
++// reads and writes the look in DataStore, shared by the settings screen and the widget manager
++object WidgetLookStore {
++    /** the look from a snapshot the caller already holds, defaults when a knob was never written */
++    fun lookSync(prefs: Preferences): WidgetLookConfig = WidgetLookConfig(
++        style = prefs[WidgetStyleKey]?.toEnum() ?: WidgetLookStyle.GLASS,
++        preset = prefs[WidgetPresetKey]?.toEnum() ?: WidgetLookPreset.MALAM,
++        useCoverColor = prefs[WidgetUseCoverColorKey] ?: true,
++        glassClear = prefs[WidgetGlassClearKey] ?: false,
++        plainBlack = prefs[WidgetPlainBlackKey] ?: true,
++        lightness = prefs[WidgetLightnessKey] ?: 50,
++        capsule = prefs[WidgetCapsuleKey] ?: false,
++        card = prefs[WidgetCardKey] ?: false,
++        cover = prefs[WidgetCoverKey] ?: true,
++    )
++
++    suspend fun look(context: Context): WidgetLookConfig =
++        lookSync(context.dataStore.data.first())
++
++    suspend fun save(context: Context, config: WidgetLookConfig) {
++        context.dataStore.edit { prefs ->
++            prefs[WidgetStyleKey] = config.style.name
++            prefs[WidgetPresetKey] = config.preset.name
++            prefs[WidgetUseCoverColorKey] = config.useCoverColor
++            prefs[WidgetGlassClearKey] = config.glassClear
++            prefs[WidgetPlainBlackKey] = config.plainBlack
++            prefs[WidgetLightnessKey] = config.lightness
++            prefs[WidgetCapsuleKey] = config.capsule
++            prefs[WidgetCardKey] = config.card
++            prefs[WidgetCoverKey] = config.cover
++        }
++    }
++
++    private inline fun <reified T : Enum<T>> String.toEnum(): T? =
++        enumValues<T>().firstOrNull { it.name == this }
++}
++
++/** each preset's own gradient, dark at the bottom and a shade lighter at the top */
++data class PresetColors(val bottom: Long, val top: Long, val isNight: Boolean)
++
++internal fun presetColors(preset: WidgetLookPreset): PresetColors = when (preset) {
++    WidgetLookPreset.MALAM -> PresetColors(0xFF0A0A1A, 0xFF1A1A2E, isNight = true)
++    WidgetLookPreset.SIANG -> PresetColors(0xFFE8E6E0, 0xFFF7F5EF, isNight = false)
++    WidgetLookPreset.EMBUN -> PresetColors(0xFF16241E, 0xFF2A4438, isNight = true)
++    WidgetLookPreset.KRISTAL -> PresetColors(0xFF101826, 0xFF2A3C54, isNight = true)
++    WidgetLookPreset.SENJA -> PresetColors(0xFF2A1420, 0xFF54263A, isNight = true)
++}
++
++/** shifts a colour's brightness by [lightness] (-100..100, 0 untouched), keeping its hue — "Warna & cahaya" */
++internal fun applyLightness(color: Int, lightness: Int): Int {
++    if (lightness == 0) return color
++    val shift = lightness.coerceIn(-100, 100) * 255 / 100
++    val a = color ushr 24
++    fun channel(v: Int) = (v + shift).coerceIn(0, 255)
++    val r = channel(color shr 16 and 0xFF)
++    val g = channel(color shr 8 and 0xFF)
++    val b = channel(color and 0xFF)
++    return (a shl 24) or (r shl 16) or (g shl 8) or b
++}
++
++/** the widget's flat background colour for the PLAIN style — Hitam, or the theme's own surface */
++internal fun plainBackground(plainBlack: Boolean, isNightTheme: Boolean): Int {
++    return if (plainBlack) 0xFF060606.toInt() else if (isNightTheme) 0xFF141414.toInt() else 0xFFF2F2F2.toInt()
++}
++
++/**
++ * the widget's background colour for the COLOR style — the cover's accent is used as it comes
++ * (the caller has already applied the look's lightness to it), the preset's gradient mid-point
++ * gets the lightness applied here since it has no caller of its own
++ */
++internal fun colorBackground(config: WidgetLookConfig, coverAccent: Int?): Int {
++    if (config.useCoverColor && coverAccent != null) return coverAccent
++    val colors = presetColors(config.preset)
++    // a plain mix of the gradient's two ends, so a single colour can stand in for it
++    val a = colors.bottom and 0xFFFFFFFF
++    val b = colors.top and 0xFFFFFFFF
++    val mix = { shift: Int -> (((a shr shift and 0xFF) + (b shr shift and 0xFF)) / 2).toInt() }
++    val mixed = (0xFF shl 24) or (mix(16) shl 16) or (mix(8) shl 8) or mix(0)
++    return applyLightness(mixed, config.lightness - 50)
++}
++
++/** how far the frosted backdrop blurs for the GLASS style — Bening keeps much more of the cover */
++internal fun glassBlurRadius(glassClear: Boolean): Int = if (glassClear) 2 else 8
+diff --git a/app/src/main/kotlin/com/mochyy/mochymusic/widget/WidgetLookRenderer.kt b/app/src/main/kotlin/com/mochyy/mochymusic/widget/WidgetLookRenderer.kt
+new file mode 100644
+index 0000000..dff60f5
+--- /dev/null
++++ b/app/src/main/kotlin/com/mochyy/mochymusic/widget/WidgetLookRenderer.kt
+@@ -0,0 +1,127 @@
++// WidgetLookRenderer.kt
++// F7 — draws the widget look for the settings' live preview. The widget manager applies the
++// same maths (WidgetLook.kt) when it builds the real RemoteViews background.
++
++package com.mochyy.mochymusic.widget
++
++import android.graphics.Bitmap
++import android.graphics.Canvas
++import android.graphics.LinearGradient
++import android.graphics.Paint
++import android.graphics.RectF
++import android.graphics.Shader
++
++class WidgetLookRenderer {
++
++    /** the look as one picture — the settings screen redraws this every time a knob moves */
++    fun preview(width: Int, height: Int, config: WidgetLookConfig, cover: Bitmap? = null): Bitmap {
++        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
++        val canvas = Canvas(bitmap)
++        drawBackground(canvas, width, height, config, cover)
++        drawContent(canvas, width, height, config, cover)
++        return bitmap
++    }
++
++    private fun drawBackground(canvas: Canvas, width: Int, height: Int, config: WidgetLookConfig, cover: Bitmap?) {
++        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
++        val rect = RectF(0f, 0f, width.toFloat(), height.toFloat())
++        val corner = height * 0.14f
++        val preset = presetColors(config.preset)
++        when (config.style) {
++            WidgetLookStyle.PLAIN -> {
++                // preview assumes night, matching the app's default theme
++                paint.color = plainBackground(config.plainBlack, isNightTheme = true)
++                canvas.drawRoundRect(rect, corner, corner, paint)
++            }
++            WidgetLookStyle.GLASS -> {
++                if (cover != null) {
++                    // shrink hard and scale back up: a cheap frosted glass that reads like the widget's
++                    val factor = glassBlurRadius(config.glassClear) * 4
++                    val small = Bitmap.createScaledBitmap(
++                        cover,
++                        (width / factor).coerceAtLeast(1),
++                        (height / factor).coerceAtLeast(1),
++                        true,
++                    )
++                    canvas.drawBitmap(small, null, rect, Paint(Paint.FILTER_BITMAP_FLAG))
++                    paint.color = if (config.glassClear) 0x22000000 else 0x66000000
++                    canvas.drawRoundRect(rect, corner, corner, paint)
++                } else {
++                    paint.shader = LinearGradient(
++                        0f, 0f, 0f, height.toFloat(),
++                        applyLightness(preset.top.toInt(), config.lightness - 50),
++                        applyLightness(preset.bottom.toInt(), config.lightness - 50),
++                        Shader.TileMode.CLAMP,
++                    )
++                    canvas.drawRoundRect(rect, corner, corner, paint)
++                }
++            }
++            WidgetLookStyle.COLOR -> {
++                val accent = if (config.useCoverColor) cover?.let { accentOfPreview(it) } else null
++                if (accent != null) {
++                    paint.color = applyLightness(accent, config.lightness - 50)
++                } else {
++                    paint.shader = LinearGradient(
++                        0f, 0f, 0f, height.toFloat(),
++                        applyLightness(preset.top.toInt(), config.lightness - 50),
++                        applyLightness(preset.bottom.toInt(), config.lightness - 50),
++                        Shader.TileMode.CLAMP,
++                    )
++                }
++                canvas.drawRoundRect(rect, corner, corner, paint)
++            }
++        }
++    }
++
++    // laid out like the home screen widget: texts and lyric left, cover and controls right, progress below
++    private fun drawContent(canvas: Canvas, width: Int, height: Int, config: WidgetLookConfig, cover: Bitmap?) {
++        val w = width.toFloat()
++        val h = height.toFloat()
++        val fill = Paint(Paint.ANTI_ALIAS_FLAG)
++
++        if (config.card) {
++            fill.color = 0x1FFFFFFF
++            canvas.drawRoundRect(w * 0.03f, h * 0.45f, w * 0.66f, h * 0.68f, h * 0.05f, h * 0.05f, fill)
++        }
++        if (config.capsule) {
++            fill.color = 0x1FFFFFFF
++            canvas.drawRoundRect(w * 0.87f, h * 0.10f, w * 0.97f, h * 0.90f, w * 0.05f, w * 0.05f, fill)
++        }
++
++        val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() }
++        text.textSize = h * 0.065f
++        canvas.drawText("Judul Lagu  ·  Nama Artis", w * 0.05f, h * 0.12f, text)
++        canvas.drawText("☆", w * 0.71f, h * 0.12f, text)
++        text.textSize = h * 0.075f
++        canvas.drawText("♪", w * 0.05f, h * 0.53f, text)
++        canvas.drawText("Baris lirik yang sedang diputar", w * 0.05f, h * 0.63f, text)
++
++        if (config.cover) {
++            val art = h * 0.30f
++            val artRect = RectF(w * 0.69f, h * 0.35f, w * 0.69f + art, h * 0.35f + art)
++            if (cover != null) {
++                canvas.drawBitmap(cover, null, artRect, Paint(Paint.FILTER_BITMAP_FLAG))
++            } else {
++                fill.color = 0x33FFFFFF
++                canvas.drawRoundRect(artRect, art * 0.12f, art * 0.12f, fill)
++            }
++        }
++
++        text.textSize = h * 0.08f
++        text.textAlign = Paint.Align.CENTER
++        canvas.drawText("⏮", w * 0.92f, h * 0.22f, text)
++        canvas.drawText("▶", w * 0.92f, h * 0.53f, text)
++        canvas.drawText("⏭", w * 0.92f, h * 0.82f, text)
++
++        fill.color = applyLightness(0xFF7CD4FF.toInt(), config.lightness - 50)
++        canvas.drawRoundRect(w * 0.05f, h * 0.82f, w * 0.66f, h * 0.835f, h * 0.01f, h * 0.01f, fill)
++        text.textAlign = Paint.Align.LEFT
++        text.textSize = h * 0.055f
++        canvas.drawText("00:00", w * 0.05f, h * 0.90f, text)
++        canvas.drawText("03:46", w * 0.58f, h * 0.90f, text)
++    }
++
++    // the cover's middle pixel, good enough for a preview's accent
++    private fun accentOfPreview(cover: Bitmap): Int =
++        cover.getPixel(cover.width / 2, cover.height / 2) or 0xFF000000.toInt()
++}
+diff --git a/app/src/main/res/drawable/widget_np_capsule.xml b/app/src/main/res/drawable/widget_np_capsule.xml
+new file mode 100644
+index 0000000..4623d77
+--- /dev/null
++++ b/app/src/main/res/drawable/widget_np_capsule.xml
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
++    <solid android:color="#1FFFFFFF" />
++    <corners android:radius="20dp" />
++</shape>
+diff --git a/app/src/main/res/drawable/widget_np_capsule_light.xml b/app/src/main/res/drawable/widget_np_capsule_light.xml
+new file mode 100644
+index 0000000..e39ce33
+--- /dev/null
++++ b/app/src/main/res/drawable/widget_np_capsule_light.xml
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
++    <solid android:color="#14000000" />
++    <corners android:radius="20dp" />
++</shape>
+diff --git a/app/src/main/res/drawable/widget_np_card.xml b/app/src/main/res/drawable/widget_np_card.xml
+new file mode 100644
+index 0000000..8fa01da
+--- /dev/null
++++ b/app/src/main/res/drawable/widget_np_card.xml
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
++    <solid android:color="#1FFFFFFF" />
++    <corners android:radius="14dp" />
++</shape>
+diff --git a/app/src/main/res/drawable/widget_np_card_light.xml b/app/src/main/res/drawable/widget_np_card_light.xml
+new file mode 100644
+index 0000000..8e892fc
+--- /dev/null
++++ b/app/src/main/res/drawable/widget_np_card_light.xml
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
++    <solid android:color="#14000000" />
++    <corners android:radius="14dp" />
++</shape>
+diff --git a/app/src/main/res/layout/widget_compact_square.xml b/app/src/main/res/layout/widget_compact_square.xml
+index 3f4c6e9..5e02867 100644
+--- a/app/src/main/res/layout/widget_compact_square.xml
++++ b/app/src/main/res/layout/widget_compact_square.xml
+@@ -5,9 +5,22 @@
+     android:layout_width="match_parent"
+     android:layout_height="match_parent"
+     android:background="@drawable/widget_background"
+-    android:padding="12dp"
++    android:clipToOutline="true"
+     android:theme="@style/Theme.Widget.mochy">
+ 
++    <ImageView
++        android:id="@+id/widget_np_backdrop"
++        android:layout_width="match_parent"
++        android:layout_height="match_parent"
++        android:importantForAccessibility="no"
++        android:scaleType="centerCrop" />
++
++<FrameLayout
++    android:id="@+id/widget_np_content"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent"
++    android:padding="12dp">
++
+     <!-- Album Art Container -->
+     <FrameLayout
+         android:layout_width="match_parent"
+@@ -42,3 +55,4 @@
+     </FrameLayout>
+ 
+ </FrameLayout>
++</FrameLayout>
+diff --git a/app/src/main/res/layout/widget_compact_wide.xml b/app/src/main/res/layout/widget_compact_wide.xml
+index 8639d80..2430254 100644
+--- a/app/src/main/res/layout/widget_compact_wide.xml
++++ b/app/src/main/res/layout/widget_compact_wide.xml
+@@ -1,17 +1,30 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <!-- Compact 4x1 Widget - Single row with album art, song info, like and play buttons -->
+-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
++<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+     android:id="@android:id/background"
+     android:layout_width="match_parent"
+     android:layout_height="match_parent"
+-    android:orientation="horizontal"
+     android:background="@drawable/widget_background"
++    android:clipToOutline="true"
++    android:theme="@style/Theme.Widget.mochy">
++
++    <ImageView
++        android:id="@+id/widget_np_backdrop"
++        android:layout_width="match_parent"
++        android:layout_height="match_parent"
++        android:importantForAccessibility="no"
++        android:scaleType="centerCrop" />
++
++<LinearLayout
++    android:id="@+id/widget_np_content"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent"
++    android:orientation="horizontal"
+     android:paddingStart="12dp"
+     android:paddingEnd="12dp"
+     android:paddingTop="8dp"
+     android:paddingBottom="8dp"
+-    android:gravity="center_vertical"
+-    android:theme="@style/Theme.Widget.mochy">
++    android:gravity="center_vertical">
+ 
+     <!-- Album Art - Square -->
+     <ImageView
+@@ -24,6 +37,7 @@
+ 
+     <!-- Song Info -->
+     <LinearLayout
++        android:id="@+id/widget_np_card_area"
+         android:layout_width="0dp"
+         android:layout_height="wrap_content"
+         android:layout_weight="1"
+@@ -55,38 +69,47 @@
+             android:layout_marginTop="2dp" />
+     </LinearLayout>
+ 
+-    <!-- Like Button -->
+-    <FrameLayout
+-        android:layout_width="40dp"
+-        android:layout_height="40dp"
+-        android:layout_marginEnd="8dp"
+-        android:background="@drawable/widget_like_button_bg">
++    <LinearLayout
++        android:id="@+id/widget_np_controls"
++        android:layout_width="wrap_content"
++        android:layout_height="wrap_content"
++        android:gravity="center_vertical"
++        android:orientation="horizontal">
+ 
+-        <ImageButton
+-            android:id="@+id/widget_wide_like_button"
+-            android:layout_width="match_parent"
+-            android:layout_height="match_parent"
+-            android:padding="10dp"
+-            android:scaleType="fitCenter"
+-            android:background="@android:color/transparent"
+-            android:src="@drawable/ic_widget_heart_outline_nav"
+-            android:contentDescription="@string/like" />
+-    </FrameLayout>
++        <!-- Like Button -->
++        <FrameLayout
++            android:layout_width="40dp"
++            android:layout_height="40dp"
++            android:layout_marginEnd="8dp"
++            android:background="@drawable/widget_like_button_bg">
++
++            <ImageButton
++                android:id="@+id/widget_wide_like_button"
++                android:layout_width="match_parent"
++                android:layout_height="match_parent"
++                android:padding="10dp"
++                android:scaleType="fitCenter"
++                android:background="@android:color/transparent"
++                android:src="@drawable/ic_widget_heart_outline_nav"
++                android:contentDescription="@string/like" />
++        </FrameLayout>
+ 
+-    <!-- Play Button -->
+-    <FrameLayout
+-        android:id="@+id/widget_wide_play_container"
+-        android:layout_width="44dp"
+-        android:layout_height="44dp"
+-        android:background="@drawable/widget_play_button_circular">
++        <!-- Play Button -->
++        <FrameLayout
++            android:id="@+id/widget_wide_play_container"
++            android:layout_width="44dp"
++            android:layout_height="44dp"
++            android:background="@drawable/widget_play_button_circular">
+ 
+-        <ImageView
+-            android:id="@+id/widget_wide_play_pause"
+-            android:layout_width="22dp"
+-            android:layout_height="22dp"
+-            android:layout_gravity="center"
+-            android:src="@drawable/ic_widget_play_low"
+-            android:contentDescription="@string/play_pause" />
+-    </FrameLayout>
++            <ImageView
++                android:id="@+id/widget_wide_play_pause"
++                android:layout_width="22dp"
++                android:layout_height="22dp"
++                android:layout_gravity="center"
++                android:src="@drawable/ic_widget_play_low"
++                android:contentDescription="@string/play_pause" />
++        </FrameLayout>
++    </LinearLayout>
+ 
+ </LinearLayout>
++</FrameLayout>
+diff --git a/app/src/main/res/layout/widget_music_player.xml b/app/src/main/res/layout/widget_music_player.xml
+index 04e49f0..4411cc8 100644
+--- a/app/src/main/res/layout/widget_music_player.xml
++++ b/app/src/main/res/layout/widget_music_player.xml
+@@ -1,14 +1,27 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
++<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+     android:id="@android:id/background"
+     android:layout_width="match_parent"
+-    android:layout_height="wrap_content"
+-    android:orientation="horizontal"
++    android:layout_height="match_parent"
+     android:background="@drawable/widget_background"
+-    android:padding="16dp"
+-    android:gravity="center_vertical"
++    android:clipToOutline="true"
+     android:theme="@style/Theme.Widget.mochy">
+ 
++    <ImageView
++        android:id="@+id/widget_np_backdrop"
++        android:layout_width="match_parent"
++        android:layout_height="match_parent"
++        android:importantForAccessibility="no"
++        android:scaleType="centerCrop" />
++
++<LinearLayout
++    android:id="@+id/widget_np_content"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent"
++    android:orientation="horizontal"
++    android:padding="16dp"
++    android:gravity="center_vertical">
++
+     <!-- Album Art Section (Left) -->
+     <ImageView
+         android:id="@+id/widget_album_art"
+@@ -28,6 +41,7 @@
+ 
+         <!-- Top Row: Song Info -->
+         <LinearLayout
++            android:id="@+id/widget_np_card_area"
+             android:layout_width="match_parent"
+             android:layout_height="wrap_content"
+             android:orientation="vertical"
+@@ -58,6 +72,7 @@
+ 
+         <!-- Middle Row: Interactive Elements -->
+         <LinearLayout
++            android:id="@+id/widget_np_controls"
+             android:layout_width="match_parent"
+             android:layout_height="wrap_content"
+             android:orientation="horizontal"
+@@ -124,3 +139,4 @@
+     </LinearLayout>
+ 
+ </LinearLayout>
++</FrameLayout>
+diff --git a/app/src/main/res/layout/widget_np_2x2.xml b/app/src/main/res/layout/widget_np_2x2.xml
+index 3a4b3fc..8ea173d 100644
+--- a/app/src/main/res/layout/widget_np_2x2.xml
++++ b/app/src/main/res/layout/widget_np_2x2.xml
+@@ -18,6 +18,7 @@
+     <LinearLayout
+         android:layout_width="match_parent"
+         android:layout_height="match_parent"
++        android:id="@+id/widget_np_content"
+         android:background="@drawable/widget_np_overlay"
+         android:gravity="bottom"
+         android:orientation="vertical"
+@@ -99,6 +100,7 @@
+         </ViewFlipper>
+ 
+         <LinearLayout
++            android:id="@+id/widget_np_controls"
+             android:layout_width="match_parent"
+             android:layout_height="38dp"
+             android:gravity="center_vertical"
+diff --git a/app/src/main/res/layout/widget_np_4x1.xml b/app/src/main/res/layout/widget_np_4x1.xml
+index 987f2bf..8a57c4f 100644
+--- a/app/src/main/res/layout/widget_np_4x1.xml
++++ b/app/src/main/res/layout/widget_np_4x1.xml
+@@ -1,10 +1,23 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <!-- Now playing 4x1: a slim pill, round artwork on the left, "title - artist" over a row of five controls -->
+-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
++<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+     android:id="@android:id/background"
+     android:layout_width="match_parent"
+     android:layout_height="match_parent"
+     android:background="@drawable/widget_np_pill"
++    android:clipToOutline="true">
++
++    <ImageView
++        android:id="@+id/widget_np_backdrop"
++        android:layout_width="match_parent"
++        android:layout_height="match_parent"
++        android:importantForAccessibility="no"
++        android:scaleType="centerCrop" />
++
++<LinearLayout
++    android:id="@+id/widget_np_content"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent"
+     android:gravity="center_vertical"
+     android:orientation="horizontal"
+     android:paddingStart="6dp"
+@@ -38,6 +51,7 @@
+             android:textSize="13sp" />
+ 
+         <LinearLayout
++            android:id="@+id/widget_np_controls"
+             android:layout_width="match_parent"
+             android:layout_height="32dp"
+             android:layout_marginTop="2dp"
+@@ -101,3 +115,4 @@
+         </LinearLayout>
+     </LinearLayout>
+ </LinearLayout>
++</FrameLayout>
+diff --git a/app/src/main/res/layout/widget_np_4x2.xml b/app/src/main/res/layout/widget_np_4x2.xml
+index 000cc03..009cd25 100644
+--- a/app/src/main/res/layout/widget_np_4x2.xml
++++ b/app/src/main/res/layout/widget_np_4x2.xml
+@@ -18,6 +18,7 @@
+     <LinearLayout
+         android:layout_width="match_parent"
+         android:layout_height="match_parent"
++        android:id="@+id/widget_np_content"
+         android:background="@drawable/widget_np_overlay"
+         android:gravity="center_vertical"
+         android:orientation="horizontal"
+@@ -163,6 +164,7 @@
+             android:src="@drawable/widget_np_art_placeholder" />
+ 
+         <LinearLayout
++            android:id="@+id/widget_np_controls"
+             android:layout_width="40dp"
+             android:layout_height="match_parent"
+             android:layout_marginStart="4dp"
+diff --git a/app/src/main/res/layout/widget_turntable.xml b/app/src/main/res/layout/widget_turntable.xml
+index e12309f..b06a8db 100644
+--- a/app/src/main/res/layout/widget_turntable.xml
++++ b/app/src/main/res/layout/widget_turntable.xml
+@@ -4,9 +4,23 @@
+     android:id="@android:id/background"
+     android:layout_width="match_parent"
+     android:layout_height="match_parent"
+-    android:padding="4dp"
++    android:background="@drawable/widget_np_gradient"
++    android:clipToOutline="true"
+     android:theme="@style/Theme.Widget.mochy">
+ 
++    <ImageView
++        android:id="@+id/widget_np_backdrop"
++        android:layout_width="match_parent"
++        android:layout_height="match_parent"
++        android:importantForAccessibility="no"
++        android:scaleType="centerCrop" />
++
++<FrameLayout
++    android:id="@+id/widget_np_content"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent"
++    android:padding="4dp">
++
+     <!-- Album Art - circular bitmap set programmatically -->
+     <ImageView
+         android:id="@+id/widget_turntable_album_art"
+@@ -72,3 +86,4 @@
+     </FrameLayout>
+ 
+ </FrameLayout>
++</FrameLayout>
+diff --git a/app/src/test/kotlin/com/mochyy/mochymusic/widget/WidgetLookTest.kt b/app/src/test/kotlin/com/mochyy/mochymusic/widget/WidgetLookTest.kt
+new file mode 100644
+index 0000000..27703bd
+--- /dev/null
++++ b/app/src/test/kotlin/com/mochyy/mochymusic/widget/WidgetLookTest.kt
+@@ -0,0 +1,79 @@
++// WidgetLookTest.kt
++// F7 — unit tests for the widget look maths. Also fixes the lightness test that shipped with
++// F6: 0 is the untouched value, not 50.
++
++package com.mochyy.mochymusic.widget
++
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertTrue
++import org.junit.Test
++
++class WidgetLookTest {
++
++    @Test
++    fun `plain background is black when asked and follows the theme otherwise`() {
++        assertEquals(0xFF060606.toInt(), plainBackground(plainBlack = true, isNightTheme = true))
++        assertEquals(0xFF141414.toInt(), plainBackground(plainBlack = false, isNightTheme = true))
++        assertEquals(0xFFF2F2F2.toInt(), plainBackground(plainBlack = false, isNightTheme = false))
++    }
++
++    @Test
++    fun `color style prefers the cover accent untouched`() {
++        val config = WidgetLookConfig(style = WidgetLookStyle.COLOR, useCoverColor = true, lightness = 50)
++        assertEquals(0xFF205080.toInt(), colorBackground(config, 0xFF205080.toInt()))
++    }
++
++    @Test
++    fun `color style falls back to the preset's gradient mid point`() {
++        val config = WidgetLookConfig(
++            style = WidgetLookStyle.COLOR,
++            useCoverColor = true,
++            preset = WidgetLookPreset.MALAM,
++            lightness = 50,
++        )
++        val background = colorBackground(config, null)
++        // malam spans 0A0A1A..1A1A2E, so the mix sits between them on every channel
++        assertTrue(((background shr 16) and 0xFF) in 0x0A..0x1A)
++        assertTrue(((background shr 8) and 0xFF) in 0x0A..0x1A)
++        assertTrue((background and 0xFF) in 0x1A..0x2E)
++        // gradasi (no cover colour at all) uses the preset the same way
++        assertEquals(background, colorBackground(config.copy(useCoverColor = false), 0xFF205080.toInt()))
++    }
++
++    @Test
++    fun `lightness shifts brightness while keeping the colour's order`() {
++        val color = 0xFF804020.toInt()
++        // 0 is untouched, + brightens, - darkens, both clamped at the ends
++        assertEquals(color, applyLightness(color, 0))
++        assertTrue(((applyLightness(color, 10) shr 16) and 0xFF) > ((color shr 16) and 0xFF))
++        assertTrue(((applyLightness(color, -10) shr 16) and 0xFF) < ((color shr 16) and 0xFF))
++        assertEquals(0xFF, (applyLightness(0xFF101010.toInt(), 100) shr 16) and 0xFF)
++        assertEquals(0, (applyLightness(0xFF101010.toInt(), -100) shr 16) and 0xFF)
++        // the look's own scale keeps 50 as the untouched middle
++        assertEquals(color, applyLightness(color, 50 - 50))
++    }
++
++    @Test
++    fun `presets keep their day and night characters`() {
++        // only Siang is a light look; the rest are night looks
++        assertTrue(presetColors(WidgetLookPreset.SIANG).top and 0xFF > 0xE0)
++        listOf(WidgetLookPreset.MALAM, WidgetLookPreset.EMBUN, WidgetLookPreset.KRISTAL, WidgetLookPreset.SENJA)
++            .forEach { preset -> assertTrue("$preset should be dark", presetColors(preset).bottom and 0xFF < 0x40) }
++    }
++
++    @Test
++    fun `glass blur is lighter when clear is picked`() {
++        assertTrue(glassBlurRadius(glassClear = true) < glassBlurRadius(glassClear = false))
++    }
++
++    @Test
++    fun `defaults are stable`() {
++        val defaults = WidgetLookConfig.DEFAULT
++        assertEquals(WidgetLookStyle.GLASS, defaults.style)
++        assertEquals(WidgetLookPreset.MALAM, defaults.preset)
++        assertTrue(!defaults.capsule && !defaults.card && defaults.cover)
++        assertEquals(50, defaults.lightness)
++        // and the lightness maths agrees with the default, so the default draws untouched
++        assertEquals(0xFF404040.toInt(), applyLightness(0xFF404040.toInt(), defaults.lightness - 50))
++    }
++}
+diff --git a/app/src/main/kotlin/com/mochyy/mochymusic/ui/screens/gesture/GestureScreen.kt b/app/src/main/kotlin/com/mochyy/mochymusic/ui/screens/gesture/GestureScreen.kt
+index 8181783..ca01efa 100644
+--- a/app/src/main/kotlin/com/mochyy/mochymusic/ui/screens/gesture/GestureScreen.kt
++++ b/app/src/main/kotlin/com/mochyy/mochymusic/ui/screens/gesture/GestureScreen.kt
+@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.em
+ import androidx.compose.ui.unit.sp
+ import androidx.navigation.NavController
+ import com.mochyy.mochymusic.LocalPlayerAwareWindowInsets
++import com.mochyy.mochymusic.ui.screens.settings.appearance.WidgetLookSection
+ import com.mochyy.mochymusic.LocalPlayerConnection
+ import com.mochyy.mochymusic.R
+ import com.mochyy.mochymusic.constants.HomeStyle
+@@ -296,7 +297,11 @@ fun CustomisationScreen(navController: NavController) {
+ private fun CustomiseSectionContent(section: CustomiseSection, fontSectionState: FontSectionState, studio: StudioState, studioValues: Map<String, String>, navController: NavController, bleedPager: Boolean = true) {
+     val pagerBleed = if (bleedPager) Modifier.bleedHorizontally(CustomisePageMargin) else Modifier
+     when (section) {
+-        CustomiseSection.LOOKS -> StudioLooksSection(studio, studioValues) { navController.navigate(WallpaperEditorRoute) }
++        CustomiseSection.LOOKS -> Column {
++            StudioLooksSection(studio, studioValues) { navController.navigate(WallpaperEditorRoute) }
++            // F7: the widget's look — live preview, styles, presets, advanced knobs
++            WidgetLookSection()
++        }
+         CustomiseSection.ICONS -> IconsSection()
+         CustomiseSection.FONT -> Column {
+             FontSection(fontSectionState)
+diff --git a/app/src/main/kotlin/com/mochyy/mochymusic/ui/screens/NavigationBuilder.kt b/app/src/main/kotlin/com/mochyy/mochymusic/ui/screens/NavigationBuilder.kt
+index 895b8a2..cad77b2 100644
+--- a/app/src/main/kotlin/com/mochyy/mochymusic/ui/screens/NavigationBuilder.kt
++++ b/app/src/main/kotlin/com/mochyy/mochymusic/ui/screens/NavigationBuilder.kt
+@@ -481,6 +481,10 @@ fun NavGraphBuilder.navigationBuilder(
+         com.mochyy.mochymusic.ui.screens.recap.StatsScreen(navController = navController)
+     }
+ 
++    composable("game_tebak_lagu") {
++        com.mochyy.mochymusic.ui.screens.game.GameScreen(navController = navController)
++    }
++
+     composable("cipher_settings") {
+         com.mochyy.mochymusic.ui.screens.settings.CipherSettingsScreen(navController = navController)
+     }
+diff --git a/app/src/main/kotlin/com/mochyy/mochymusic/ui/screens/game/GameEngine.kt b/app/src/main/kotlin/com/mochyy/mochymusic/ui/screens/game/GameEngine.kt
+new file mode 100644
+index 0000000..a07dd65
+--- /dev/null
++++ b/app/src/main/kotlin/com/mochyy/mochymusic/ui/screens/game/GameEngine.kt
+@@ -0,0 +1,80 @@
++// GameEngine.kt
++// F3 — the guess-the-song game's rules as pure functions: 10 rounds, speed points
++// (1s=+100, 2s=+50, 3s=+30), streak multipliers (x2/x3, reset on a miss), and a
++// daily seed so the daily
++// challenge stays the same all day on a device (songs come from that user's own library).
++
++package com.mochyy.mochymusic.ui.screens.game
++
++import androidx.datastore.preferences.core.intPreferencesKey
++import kotlin.random.Random
++
++const val ROUNDS_PER_GAME = 10
++
++/** the song as the game sees it: a title to guess and a cover to reveal */
++data class GameSong(val id: String, val title: String, val thumbnailUrl: String?)
++
++/** one round: the correct song and the four options it hides among */
++data class GameQuestion(val correct: GameSong, val options: List<GameSong>)
++
++/** the saved best score, across games */
++val GameBestScoreKey = intPreferencesKey("gameBestScore")
++
++/** base points by answer speed: within 1s = 100, 2s = 50, 3s = 30, slower still earns 10 */
++fun basePoints(elapsedMs: Long): Int = when {
++    elapsedMs <= 1_000L -> 100
++    elapsedMs <= 2_000L -> 50
++    elapsedMs <= 3_000L -> 30
++    else -> 10
++}
++
++/** the streak multiplier: two right in a row = x2, three or more = x3, a miss resets it */
++fun streakMultiplier(streak: Int): Int = when {
++    streak >= 3 -> 3
++    streak >= 2 -> 2
++    else -> 1
++}
++
++/** a round's points: speed times the streak's multiplier */
++fun roundPoints(elapsedMs: Long, streak: Int): Int = basePoints(elapsedMs) * streakMultiplier(streak)
++
++/** the daily challenge's seed from the date, so the same day and library build the same game */
++fun dailySeed(year: Int, month: Int, dayOfMonth: Int): Int = (year * 100 + month) * 100 + dayOfMonth
++
++/**
++ * builds the rounds: [count] questions, each the correct song plus 3 distractors whose
++ * titles differ from the answer's. Fewer than 4 songs means no game — the caller shows
++ * the retry state instead of inventing songs.
++ */
++fun buildQuestions(songs: List<GameSong>, count: Int = ROUNDS_PER_GAME, seed: Int): List<GameQuestion> {
++    if (songs.size < 4) return emptyList()
++    val random = Random(seed)
++    // sorted first, so one seed gives one game however the library happens to be ordered
++    val shuffled = songs.sortedBy { it.id }.shuffled(random)
++    return shuffled.take(count).map { correct ->
++        val distractors = shuffled
++            .filter { it.id != correct.id && it.title != correct.title }
++            .shuffled(random)
++            .take(3)
++        GameQuestion(correct = correct, options = (distractors + correct).shuffled(random))
++    }
++}
++
++/** the running tally across rounds */
++data class GameProgress(
++    val roundsPlayed: Int = 0,
++    val correctCount: Int = 0,
++    val totalPoints: Int = 0,
++    val streak: Int = 0,
++) {
++    fun answer(elapsedMs: Long, isCorrect: Boolean): GameProgress = if (isCorrect) {
++        GameProgress(
++            roundsPlayed = roundsPlayed + 1,
++            correctCount = correctCount + 1,
++            totalPoints = totalPoints + roundPoints(elapsedMs, streak),
++            streak = streak + 1,
++        )
++    } else {
++        copy(roundsPlayed = roundsPlayed + 1, streak = 0)
++    }
++}
+diff --git a/app/src/main/kotlin/com/mochyy/mochymusic/ui/screens/game/GameResultPoster.kt b/app/src/main/kotlin/com/mochyy/mochymusic/ui/screens/game/GameResultPoster.kt
+new file mode 100644
+index 0000000..ef4bb47
+--- /dev/null
++++ b/app/src/main/kotlin/com/mochyy/mochymusic/ui/screens/game/GameResultPoster.kt
+@@ -0,0 +1,91 @@
++// GameResultPoster.kt
++// F3 — the result as one shareable picture: total points, how many rounds were right,
++// the "Rekor baru!" badge when it applies, saved to the gallery and handed to the chooser.
++
++package com.mochyy.mochymusic.ui.screens.game
++
++import android.content.ContentValues
++import android.content.Context
++import android.content.Intent
++import android.graphics.Bitmap
++import android.graphics.Canvas
++import android.graphics.LinearGradient
++import android.graphics.Paint
++import android.graphics.RectF
++import android.graphics.Shader
++import android.os.Build
++import android.provider.MediaStore
++
++object GameResultPoster {
++
++    /** the poster as one picture, 1080x1350 — tall like the share cards social apps like */
++    fun generate(progress: GameProgress, rounds: Int, newRecord: Boolean, best: Int): Bitmap {
++        val width = 1080
++        val height = 1350
++        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
++        val canvas = Canvas(bitmap)
++
++        val background = Paint(Paint.ANTI_ALIAS_FLAG).apply {
++            shader = LinearGradient(
++                0f, 0f, 0f, height.toFloat(),
++                0xFF101826.toInt(), 0xFF060A12.toInt(),
++                Shader.TileMode.CLAMP,
++            )
++        }
++        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), background)
++
++        val white = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() }
++        val dim = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xB3FFFFFF.toInt() }
++        val accent = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF7CD4FF.toInt() }
++
++        white.textSize = 52f
++        white.textAlign = Paint.Align.CENTER
++        canvas.drawText("Mochy — Game Tebak Lagu", width / 2f, 140f, white)
++
++        accent.textSize = 260f
++        canvas.drawText(progress.totalPoints.toString(), width / 2f, height * 0.42f, accent)
++
++        dim.textSize = 52f
++        canvas.drawText("${progress.correctCount} dari $rounds benar", width / 2f, height * 0.54f, dim)
++
++        if (newRecord) {
++            val badge = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF2E7D32.toInt() }
++            val badgeRect = RectF(width * 0.28f, height * 0.60f, width * 0.72f, height * 0.66f)
++            canvas.drawRoundRect(badgeRect, 40f, 40f, badge)
++            white.textSize = 44f
++            canvas.drawText("Rekor baru!", width / 2f, height * 0.645f, white)
++        }
++
++        dim.textSize = 40f
++        canvas.drawText("Skor tertinggi: ${maxOf(best, progress.totalPoints)}", width / 2f, height - 120f, dim)
++        return bitmap
++    }
++
++    /** saves the poster to the gallery and opens the share sheet; false when it could not */
++    fun saveAndShare(context: Context, bitmap: Bitmap): Boolean {
++        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
++        return try {
++            val values = ContentValues().apply {
++                put(MediaStore.Images.Media.DISPLAY_NAME, "mochy-tebak-lagu-${System.currentTimeMillis()}.png")
++                put(MediaStore.Images.Media.MIME_TYPE, "image/png")
++                put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Mochy")
++            }
++            val uri = context.contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
++                ?: return false
++            context.contentResolver.openOutputStream(uri)?.use { out ->
++                bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
++            }
++            val share = Intent(Intent.ACTION_SEND).apply {
++                type = "image/png"
++                putExtra(Intent.EXTRA_STREAM, uri)
++                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
++            }
++            context.startActivity(Intent.createChooser(share, null).apply {
++                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
++            })
++            true
++        } catch (e: Exception) {
++            false
++        }
++    }
++}
+diff --git a/app/src/main/kotlin/com/mochyy/mochymusic/ui/screens/game/GameScreen.kt b/app/src/main/kotlin/com/mochyy/mochymusic/ui/screens/game/GameScreen.kt
+new file mode 100644
+index 0000000..228a4e8
+--- /dev/null
++++ b/app/src/main/kotlin/com/mochyy/mochymusic/ui/screens/game/GameScreen.kt
+@@ -0,0 +1,359 @@
++// GameScreen.kt
++// F3 — the guess-the-song game, opened from the Mochy page beside the module store.
++// Plays a song through the app's own player, four options per round, green/red feedback
++// with the cover and title revealed, a result screen with the "Rekor baru!" badge and a
++// shareable poster, and a retry state when the challenge fails to load.
++
++package com.mochyy.mochymusic.ui.screens.game
++
++import android.widget.Toast
++import androidx.activity.compose.BackHandler
++import androidx.compose.foundation.background
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.Spacer
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.foundation.verticalScroll
++import androidx.compose.material3.Button
++import androidx.compose.material3.ButtonDefaults
++import androidx.compose.material3.CircularProgressIndicator
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.OutlinedButton
++import androidx.compose.material3.Text
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.DisposableEffect
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.collectAsState
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableIntStateOf
++import androidx.compose.runtime.mutableLongStateOf
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.rememberCoroutineScope
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.layout.ContentScale
++import androidx.compose.ui.platform.LocalContext
++import androidx.compose.ui.res.stringResource
++import androidx.compose.ui.text.style.TextAlign
++import androidx.compose.ui.text.style.TextOverflow
++import androidx.compose.ui.unit.dp
++import androidx.navigation.NavController
++import coil3.compose.AsyncImage
++import com.mochyy.mochymusic.LocalDatabase
++import com.mochyy.mochymusic.LocalPlayerConnection
++import com.mochyy.mochymusic.R
++import com.mochyy.mochymusic.db.entities.Song
++import com.mochyy.mochymusic.extensions.toMediaItem
++import com.mochyy.mochymusic.models.toMediaMetadata
++import androidx.media3.common.MediaItem
++import com.mochyy.mochymusic.utils.dataStore
++import androidx.datastore.preferences.core.edit
++import java.time.LocalDate
++import kotlinx.coroutines.delay
++import kotlinx.coroutines.flow.first
++import kotlinx.coroutines.launch
++
++private enum class GamePhase { LOADING, ERROR, PLAYING, RESULT }
++
++/** what was playing before the game took over the player */
++private data class SavedQueue(
++    val items: List<MediaItem>,
++    val index: Int,
++    val positionMs: Long,
++    val playWhenReady: Boolean,
++)
++
++private val CorrectGreen = Color(0xFF2E7D32)
++private val WrongRed = Color(0xFFC62828)
++
++@Composable
++fun GameScreen(navController: NavController) {
++    val context = LocalContext.current
++    val database = LocalDatabase.current
++    val playerConnection = LocalPlayerConnection.current
++    val scope = rememberCoroutineScope()
++
++    var phase by remember { mutableStateOf(GamePhase.LOADING) }
++    var questions by remember { mutableStateOf(emptyList<GameQuestion>()) }
++    var dbSongs by remember { mutableStateOf(emptyList<Song>()) }
++    var index by remember { mutableIntStateOf(0) }
++    var progress by remember { mutableStateOf(GameProgress()) }
++    // null while the round runs, then whether the answer was right, for the feedback reveal
++    var revealed by remember { mutableStateOf<Boolean?>(null) }
++    var questionStartMs by remember { mutableLongStateOf(0L) }
++    var newRecord by remember { mutableStateOf(false) }
++    // the id of the option the player tapped, so a wrong pick can turn red
++    var picked by remember { mutableStateOf<String?>(null) }
++    var savedQueue by remember { mutableStateOf<SavedQueue?>(null) }
++
++    val prefs by context.dataStore.data.collectAsState(initial = null)
++    val best = prefs?.get(GameBestScoreKey) ?: 0
++
++    fun playRound(question: GameQuestion) {
++        val song = dbSongs.firstOrNull { it.song.id == question.correct.id } ?: return
++        val player = playerConnection?.player ?: return
++        if (savedQueue == null) {
++            savedQueue = SavedQueue(
++                items = List(player.mediaItemCount) { player.getMediaItemAt(it) },
++                index = player.currentMediaItemIndex,
++                positionMs = player.currentPosition,
++                playWhenReady = player.playWhenReady,
++            )
++        }
++        // same audio, but the mini player and the notification must not give the answer away
++        val masked = song.toMediaMetadata().copy(
++            title = "???",
++            artists = emptyList(),
++            thumbnailUrl = null,
++            album = null,
++        )
++        player.setMediaItem(masked.toMediaItem())
++        player.prepare()
++        player.playWhenReady = true
++    }
++
++    // hands the player back exactly as the game found it
++    fun restoreQueue() {
++        val saved = savedQueue ?: return
++        val player = playerConnection?.player ?: return
++        if (saved.items.isEmpty()) {
++            player.clearMediaItems()
++        } else {
++            player.setMediaItems(saved.items, saved.index, saved.positionMs)
++            player.prepare()
++            player.playWhenReady = saved.playWhenReady
++        }
++        savedQueue = null
++    }
++
++    DisposableEffect(Unit) {
++        onDispose { restoreQueue() }
++    }
++
++    fun startGame(seed: Int) {
++        phase = GamePhase.LOADING
++        scope.launch {
++            try {
++                val songs = database.allSongs().first()
++                dbSongs = songs
++                val gameSongs = songs.map { GameSong(it.song.id, it.song.title, it.song.thumbnailUrl) }
++                val built = buildQuestions(gameSongs, seed = seed)
++                if (built.isEmpty()) {
++                    phase = GamePhase.ERROR
++                } else {
++                    questions = built
++                    index = 0
++                    progress = GameProgress()
++                    newRecord = false
++                    revealed = null
++                    picked = null
++                    phase = GamePhase.PLAYING
++                    questionStartMs = System.currentTimeMillis()
++                    playRound(built[0])
++                }
++            } catch (e: Exception) {
++                phase = GamePhase.ERROR
++            }
++        }
++    }
++
++    fun answer(option: GameSong) {
++        if (revealed != null || phase != GamePhase.PLAYING) return
++        val elapsed = System.currentTimeMillis() - questionStartMs
++        val correct = option.id == questions[index].correct.id
++        picked = option.id
++        revealed = correct
++        progress = progress.answer(elapsed, correct)
++    }
++
++    // the reveal holds a moment, then moves on — or ends the game after the last round
++    LaunchedEffect(revealed) {
++        if (revealed == null) return@LaunchedEffect
++        delay(1800)
++        if (index + 1 >= questions.size) {
++            newRecord = progress.totalPoints > best && progress.totalPoints > 0
++            if (newRecord) {
++                scope.launch {
++                    context.dataStore.edit { it[GameBestScoreKey] = progress.totalPoints }
++                }
++            }
++            phase = GamePhase.RESULT
++            restoreQueue()
++        } else {
++            index += 1
++            questionStartMs = System.currentTimeMillis()
++            playRound(questions[index])
++        }
++        revealed = null
++        picked = null
++    }
++
++    // the daily challenge loads first; "Main lagi" shuffles a fresh game
++    LaunchedEffect(Unit) {
++        val today = LocalDate.now()
++        startGame(dailySeed(today.year, today.monthValue, today.dayOfMonth))
++    }
++
++    BackHandler { navController.navigateUp() }
++
++    Column(
++        modifier = Modifier
++            .fillMaxSize()
++            .background(MaterialTheme.colorScheme.background)
++            .verticalScroll(rememberScrollState())
++            .padding(24.dp),
++        horizontalAlignment = Alignment.CenterHorizontally,
++        verticalArrangement = Arrangement.Center,
++    ) {
++        when (phase) {
++            GamePhase.LOADING -> CircularProgressIndicator()
++
++            GamePhase.ERROR -> {
++                Text(
++                    text = stringResource(R.string.game_error),
++                    style = MaterialTheme.typography.titleMedium,
++                    textAlign = TextAlign.Center,
++                )
++                Spacer(Modifier.height(16.dp))
++                Button(onClick = {
++                    val today = LocalDate.now()
++                    startGame(dailySeed(today.year, today.monthValue, today.dayOfMonth))
++                }) { Text(stringResource(R.string.game_retry)) }
++            }
++
++            GamePhase.PLAYING -> {
++                if (questions.isEmpty()) return@Column
++                val question = questions[index]
++                Row(
++                    modifier = Modifier.fillMaxWidth(),
++                    horizontalArrangement = Arrangement.SpaceBetween,
++                ) {
++                    Text(
++                        text = stringResource(R.string.game_round, index + 1, questions.size),
++                        style = MaterialTheme.typography.labelLarge,
++                    )
++                    Text(
++                        text = stringResource(R.string.game_score, progress.totalPoints),
++                        style = MaterialTheme.typography.labelLarge,
++                    )
++                }
++                if (progress.streak >= 2) {
++                    Text(
++                        text = stringResource(R.string.game_streak, streakMultiplier(progress.streak), progress.streak),
++                        style = MaterialTheme.typography.labelMedium,
++                        color = MaterialTheme.colorScheme.primary,
++                    )
++                }
++                Spacer(Modifier.height(24.dp))
++                Text(
++                    text = stringResource(R.string.game_guess),
++                    style = MaterialTheme.typography.headlineSmall,
++                    textAlign = TextAlign.Center,
++                )
++                Spacer(Modifier.height(20.dp))
++
++                if (revealed != null) {
++                    // the reveal: the answer's cover and title, right or wrong
++                    AsyncImage(
++                        model = question.correct.thumbnailUrl,
++                        contentDescription = null,
++                        contentScale = ContentScale.Crop,
++                        modifier = Modifier
++                            .size(140.dp)
++                            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(20.dp)),
++                    )
++                    Spacer(Modifier.height(10.dp))
++                    Text(
++                        text = question.correct.title,
++                        style = MaterialTheme.typography.titleMedium,
++                        maxLines = 1,
++                        overflow = TextOverflow.Ellipsis,
++                    )
++                    Spacer(Modifier.height(8.dp))
++                    Text(
++                        text = stringResource(if (revealed == true) R.string.game_correct else R.string.game_wrong),
++                        color = if (revealed == true) CorrectGreen else WrongRed,
++                        style = MaterialTheme.typography.titleLarge,
++                    )
++                    Spacer(Modifier.height(20.dp))
++                }
++
++                question.options.forEach { option ->
++                    val container = when {
++                        revealed != null && option.id == question.correct.id -> CorrectGreen
++                        revealed != null && option.id == picked -> WrongRed
++                        else -> MaterialTheme.colorScheme.surfaceVariant
++                    }
++                    val content = if (container == CorrectGreen || container == WrongRed) {
++                        Color.White
++                    } else {
++                        MaterialTheme.colorScheme.onSurfaceVariant
++                    }
++                    Button(
++                        onClick = { answer(option) },
++                        enabled = revealed == null,
++                        // the buttons are disabled during the reveal, so those colours need setting too
++                        colors = ButtonDefaults.buttonColors(
++                            containerColor = container,
++                            contentColor = content,
++                            disabledContainerColor = container,
++                            disabledContentColor = content,
++                        ),
++                        modifier = Modifier
++                            .fillMaxWidth()
++                            .padding(vertical = 6.dp),
++                    ) {
++                        Text(option.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
++                    }
++                }
++            }
++
++            GamePhase.RESULT -> {
++                if (newRecord) {
++                    Text(
++                        text = stringResource(R.string.game_new_record),
++                        color = MaterialTheme.colorScheme.primary,
++                        style = MaterialTheme.typography.titleLarge,
++                    )
++                    Spacer(Modifier.height(8.dp))
++                }
++                Text(
++                    text = stringResource(R.string.game_result_points, progress.totalPoints),
++                    style = MaterialTheme.typography.displaySmall,
++                )
++                Spacer(Modifier.height(8.dp))
++                Text(
++                    text = stringResource(R.string.game_result_correct, progress.correctCount, questions.size),
++                    style = MaterialTheme.typography.titleMedium,
++                )
++                Spacer(Modifier.height(4.dp))
++                Text(
++                    text = stringResource(R.string.game_best, best),
++                    style = MaterialTheme.typography.labelMedium,
++                )
++                Spacer(Modifier.height(24.dp))
++                Button(onClick = {
++                    val poster = GameResultPoster.generate(progress, questions.size, newRecord, best)
++                    if (!GameResultPoster.saveAndShare(context, poster)) {
++                        Toast.makeText(context, context.getString(R.string.game_share_failed), Toast.LENGTH_SHORT).show()
++                    }
++                }) { Text(stringResource(R.string.game_share)) }
++                Spacer(Modifier.height(8.dp))
++                OutlinedButton(onClick = {
++                    startGame((0..Int.MAX_VALUE).random())
++                }) { Text(stringResource(R.string.game_again)) }
++            }
++        }
++    }
++}
+diff --git a/app/src/main/kotlin/com/mochyy/mochymusic/ui/screens/settings/ProfileScreen.kt b/app/src/main/kotlin/com/mochyy/mochymusic/ui/screens/settings/ProfileScreen.kt
+index 978bff6..5082ac7 100644
+--- a/app/src/main/kotlin/com/mochyy/mochymusic/ui/screens/settings/ProfileScreen.kt
++++ b/app/src/main/kotlin/com/mochyy/mochymusic/ui/screens/settings/ProfileScreen.kt
+@@ -912,6 +912,13 @@ fun ProfileScreen(navController: NavController) {
+                                 )
+                             },
+                         )
++                        Spacer(Modifier.height(12.dp))
++                        // F3: the guess-the-song game, right beside the module store on the Mochy page
++                        MascotBannerCard(
++                            mascotRes = R.drawable.stats,
++                            title = stringResource(R.string.game_title),
++                            onClick = { navController.navigate("game_tebak_lagu") },
++                        )
+ 
+                         Spacer(Modifier.height(26.dp))
+                         SectionHeading(stringResource(R.string.profile_section_mochy_stuff))
+diff --git a/app/src/main/res/values-in/game_strings.xml b/app/src/main/res/values-in/game_strings.xml
+new file mode 100644
+index 0000000..e219405
+--- /dev/null
++++ b/app/src/main/res/values-in/game_strings.xml
+@@ -0,0 +1,20 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <!-- F3 game tebak lagu -->
++    <string name="game_title">Game Tebak Lagu</string>
++    <string name="game_guess">Tebak lagunya</string>
++    <string name="game_round">Ronde %1$d/%2$d</string>
++    <string name="game_score">Poin: %1$d</string>
++    <string name="game_streak">x%1$d beruntun! (%2$d benar)</string>
++    <string name="game_correct">Benar!</string>
++    <string name="game_wrong">Salah</string>
++    <string name="game_result_points">%1$d poin</string>
++    <string name="game_result_correct">%1$d dari %2$d benar</string>
++    <string name="game_new_record">Rekor baru!</string>
++    <string name="game_best">Rekor: %1$d poin</string>
++    <string name="game_share">Bagikan poster</string>
++    <string name="game_again">Main lagi</string>
++    <string name="game_error">Terjadi kesalahan. Coba lagi nanti.</string>
++    <string name="game_retry">Coba lagi</string>
++    <string name="game_share_failed">Poster gagal dibagikan</string>
++</resources>
+diff --git a/app/src/main/res/values/game_strings.xml b/app/src/main/res/values/game_strings.xml
+new file mode 100644
+index 0000000..e219405
+--- /dev/null
++++ b/app/src/main/res/values/game_strings.xml
+@@ -0,0 +1,20 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <!-- F3 game tebak lagu -->
++    <string name="game_title">Game Tebak Lagu</string>
++    <string name="game_guess">Tebak lagunya</string>
++    <string name="game_round">Ronde %1$d/%2$d</string>
++    <string name="game_score">Poin: %1$d</string>
++    <string name="game_streak">x%1$d beruntun! (%2$d benar)</string>
++    <string name="game_correct">Benar!</string>
++    <string name="game_wrong">Salah</string>
++    <string name="game_result_points">%1$d poin</string>
++    <string name="game_result_correct">%1$d dari %2$d benar</string>
++    <string name="game_new_record">Rekor baru!</string>
++    <string name="game_best">Rekor: %1$d poin</string>
++    <string name="game_share">Bagikan poster</string>
++    <string name="game_again">Main lagi</string>
++    <string name="game_error">Terjadi kesalahan. Coba lagi nanti.</string>
++    <string name="game_retry">Coba lagi</string>
++    <string name="game_share_failed">Poster gagal dibagikan</string>
++</resources>
+diff --git a/app/src/test/kotlin/com/mochyy/mochymusic/ui/screens/game/GameEngineTest.kt b/app/src/test/kotlin/com/mochyy/mochymusic/ui/screens/game/GameEngineTest.kt
+new file mode 100644
+index 0000000..928f234
+--- /dev/null
++++ b/app/src/test/kotlin/com/mochyy/mochymusic/ui/screens/game/GameEngineTest.kt
+@@ -0,0 +1,83 @@
++// GameEngineTest.kt
++// F3 — unit tests for the game's rules: speed points, streak multipliers, daily seed,
++// question building, and the running tally.
++
++package com.mochyy.mochymusic.ui.screens.game
++
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertTrue
++import org.junit.Test
++
++class GameEngineTest {
++
++    private fun song(id: String) = GameSong(id, "Lagu $id", null)
++
++    @Test
++    fun `speed points follow the one two three second ladder`() {
++        assertEquals(100, basePoints(1))
++        assertEquals(100, basePoints(1_000))
++        assertEquals(50, basePoints(1_001))
++        assertEquals(50, basePoints(2_000))
++        assertEquals(30, basePoints(2_001))
++        assertEquals(30, basePoints(3_000))
++        assertEquals(10, basePoints(3_001))
++    }
++
++    @Test
++    fun `streak multiplier is x2 at two and x3 at three and a miss resets it`() {
++        assertEquals(1, streakMultiplier(0))
++        assertEquals(1, streakMultiplier(1))
++        assertEquals(2, streakMultiplier(2))
++        assertEquals(3, streakMultiplier(3))
++        assertEquals(3, streakMultiplier(9))
++        val afterMiss = GameProgress(streak = 5).answer(4_000, isCorrect = false)
++        assertEquals(0, afterMiss.streak)
++    }
++
++    @Test
++    fun `round points multiply speed by the streak`() {
++        assertEquals(200, roundPoints(900, 2)) // 100 x2
++        assertEquals(90, roundPoints(2_500, 3)) // 30 x3
++        assertEquals(100, roundPoints(500, 0)) // 100 x1
++    }
++
++    @Test
++    fun `progress tallies rounds, correct answers and points`() {
++        var p = GameProgress()
++        p = p.answer(500, true) // 100 x1
++        p = p.answer(600, true) // 100 x2 = 200
++        p = p.answer(1_500, false) // miss
++        p = p.answer(1_500, true) // 50 x1
++        assertEquals(4, p.roundsPlayed)
++        assertEquals(3, p.correctCount)
++        assertEquals(350, p.totalPoints)
++        assertEquals(1, p.streak)
++    }
++
++    @Test
++    fun `daily seed is the same for the same day and differs across days`() {
++        assertEquals(dailySeed(2026, 12, 26), dailySeed(2026, 12, 26))
++        assertTrue(dailySeed(2026, 12, 26) != dailySeed(2026, 12, 27))
++        assertTrue(dailySeed(2026, 12, 26) != dailySeed(2027, 12, 26))
++    }
++
++    @Test
++    fun `build questions makes ten rounds of four options with one correct each`() {
++        val songs = (1..40).map { song(it.toString()) }
++        val questions = buildQuestions(songs, seed = 7)
++        assertEquals(10, questions.size)
++        questions.forEach { question ->
++            assertEquals(4, question.options.size)
++            assertEquals(1, question.options.count { it.id == question.correct.id })
++            assertEquals(4, question.options.map { it.title }.distinct().size)
++        }
++        // the same seed builds the same daily game, a different seed builds a different one
++        assertEquals(questions, buildQuestions(songs, seed = 7))
++        assertTrue(questions != buildQuestions(songs, seed = 8))
++    }
++
++    @Test
++    fun `too few songs means no game instead of invented ones`() {
++        assertEquals(emptyList<GameQuestion>(), buildQuestions((1..3).map { song(it.toString()) }, seed = 1))
++    }
++}
+diff --git a/app/src/main/kotlin/com/mochyy/mochymusic/ui/component/HomeLogoButton.kt b/app/src/main/kotlin/com/mochyy/mochymusic/ui/component/HomeLogoButton.kt
+index 206c33b..69c86d7 100644
+--- a/app/src/main/kotlin/com/mochyy/mochymusic/ui/component/HomeLogoButton.kt
++++ b/app/src/main/kotlin/com/mochyy/mochymusic/ui/component/HomeLogoButton.kt
+@@ -1,14 +1,13 @@
+ // HomeLogoButton.kt
+-
+ package com.mochyy.mochymusic.ui.component
+ 
+ import android.widget.Toast
+ import androidx.compose.animation.core.Animatable
++import androidx.compose.animation.core.FastOutSlowInEasing
+ import androidx.compose.animation.core.tween
+ import androidx.compose.foundation.Canvas
+ import androidx.compose.foundation.clickable
+ import androidx.compose.foundation.layout.Box
+-import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.offset
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
+@@ -27,14 +26,18 @@ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.draw.clip
+ import androidx.compose.ui.geometry.Offset
+ import androidx.compose.ui.graphics.Color
+-import androidx.compose.ui.graphics.drawscope.Fill
++import androidx.compose.ui.graphics.Path
++import androidx.compose.ui.graphics.PathMeasure
++import androidx.compose.ui.graphics.StrokeCap
++import androidx.compose.ui.graphics.drawscope.Stroke
++import androidx.compose.ui.graphics.drawscope.withTransform
+ import androidx.compose.ui.graphics.graphicsLayer
+ import androidx.compose.ui.platform.LocalContext
+ import androidx.compose.ui.res.painterResource
+ import androidx.compose.ui.res.stringResource
+ import androidx.compose.ui.unit.dp
+-import androidx.compose.ui.unit.sp
+ import androidx.compose.ui.unit.em
++import androidx.compose.ui.unit.sp
+ import com.mochyy.mochymusic.R
+ import com.mochyy.mochymusic.constants.SYSTEM_DEFAULT
+ import com.mochyy.mochymusic.i18n.AppLanguage
+@@ -43,15 +46,17 @@ import com.mochyy.mochymusic.i18n.resolveUiLocale
+ import kotlinx.coroutines.delay
+ import kotlinx.coroutines.launch
+ import java.util.Locale
++import kotlin.math.min
+ 
+-private val GoogleDots = listOf(
++private val MorphColors = listOf(
+     Color(0xFF4285F4), // blue
+     Color(0xFFEA4335), // red
+     Color(0xFFFBBC05), // yellow
+     Color(0xFF34A853), // green
+ )
+ 
+-private fun isIndonesian(locale: Locale): Boolean = locale.language == "id" || locale.language == "in"
++private fun isIndonesian(locale: Locale): Boolean =
++    locale.language == "id" || locale.language == "in"
+ 
+ private fun languageCodeName(tag: String): Pair<String, String> {
+     val locale = Locale.forLanguageTag(tag)
+@@ -70,8 +75,11 @@ private fun languageCodeName(tag: String): Pair<String, String> {
+ }
+ 
+ /**
+- * The Mochy mark in the Home top bar. A tap plays a short Google-style dot animation that gathers into the mark,
+- * then switches the app language between Indonesia and English. The full language picker in Settings is untouched.
++ * Mochy mark in the Home top bar.
++ *
++ * The colored dots morph into four colored sections of the Mochy outline.
++ * The native vector mark then resolves to its normal tint. Tapping still
++ * switches the app language between Indonesian and English.
+  */
+ @Composable
+ fun HomeLogoButton(
+@@ -88,28 +96,34 @@ fun HomeLogoButton(
+             resolveUiLocale(selection, AppLanguage.systemLocale(context))
+         }.getOrElse { Locale.getDefault() }
+     }
+-    val (code, name) = languageCodeName(resolved.toLanguageTag())
++    val (code, _) = languageCodeName(resolved.toLanguageTag())
+     val scope = rememberCoroutineScope()
+ 
+-    var taps by remember { mutableIntStateOf(0) }
+-    val gather = remember { Animatable(0f) }
+-    val scale = remember { Animatable(1f) }
++    var animationKey by remember { mutableIntStateOf(0) }
++    val morphProgress = remember { Animatable(1f) }
++    val morphAlpha = remember { Animatable(0f) }
++    val logoScale = remember { Animatable(1f) }
+ 
+-    // plays by itself every few seconds, and again on every tap; the dots are only drawn during the short flight
++    // Repeat the short morph periodically. No continuous animation runs while idle.
+     LaunchedEffect(Unit) {
+         while (true) {
+             delay(5_200)
+-            taps += 1
++            animationKey += 1
+         }
+     }
+ 
+-    LaunchedEffect(taps) {
+-        if (taps > 0) {
+-            gather.snapTo(0f)
+-            gather.animateTo(1f, tween(620))
+-            scale.snapTo(1f)
+-            scale.animateTo(1.14f, tween(140))
+-            scale.animateTo(1f, tween(220))
++    LaunchedEffect(animationKey) {
++        if (animationKey > 0) {
++            morphProgress.snapTo(0f)
++            morphAlpha.snapTo(1f)
++            logoScale.snapTo(0.96f)
++            morphProgress.animateTo(
++                targetValue = 1f,
++                animationSpec = tween(durationMillis = 760, easing = FastOutSlowInEasing),
++            )
++            logoScale.animateTo(1.08f, tween(120))
++            logoScale.animateTo(1f, tween(180))
++            morphAlpha.animateTo(0f, tween(260))
+         }
+     }
+ 
+@@ -118,17 +132,25 @@ fun HomeLogoButton(
+             .size(48.dp)
+             .clip(RoundedCornerShape(14.dp))
+             .clickable(enabled = activity != null) {
+-                taps += 1
+-                val current = runCatching { AppLanguage.selection(context) }.getOrDefault(selection)
+-                val currentLocale = runCatching { resolveUiLocale(current, AppLanguage.systemLocale(context)) }
+-                    .getOrElse { Locale.getDefault() }
++                animationKey += 1
++                val current = runCatching { AppLanguage.selection(context) }
++                    .getOrDefault(selection)
++                val currentLocale = runCatching {
++                    resolveUiLocale(current, AppLanguage.systemLocale(context))
++                }.getOrElse { Locale.getDefault() }
+                 val next = if (isIndonesian(currentLocale)) "en" else "id"
+                 val (nextCode, nextName) = languageCodeName(next)
+                 Toast.makeText(context, "$nextCode → $nextName", Toast.LENGTH_SHORT).show()
+                 if (activity != null) {
+                     scope.launch {
+                         runCatching { AppLanguage.select(activity, next) }
+-                            .onFailure { Toast.makeText(context, context.getString(R.string.app_language_update_failed), Toast.LENGTH_SHORT).show() }
++                            .onFailure {
++                                Toast.makeText(
++                                    context,
++                                    context.getString(R.string.app_language_update_failed),
++                                    Toast.LENGTH_SHORT,
++                                ).show()
++                            }
+                     }
+                 }
+             },
+@@ -141,30 +163,70 @@ fun HomeLogoButton(
+             modifier = Modifier
+                 .size(31.dp, 34.dp)
+                 .graphicsLayer {
+-                    val s = scale.value
+-                    scaleX = s
+-                    scaleY = s
++                    alpha = (1f - morphAlpha.value * 0.78f).coerceIn(0.22f, 1f)
++                    scaleX = logoScale.value
++                    scaleY = logoScale.value
+                 },
+         )
+-        // the coloured dots gathering into the mark: only drawn while the tap animation runs, so idle costs nothing
+-        if (taps > 0 && gather.value < 1f) {
+-            val t = gather.value
+-            Canvas(Modifier.matchParentSize()) {
+-                val cx = size.width / 2f
+-                val cy = size.height / 2f
+-                val spread = size.minDimension * 0.62f
+-                val r = size.minDimension * 0.085f * (1f - t * 0.4f)
+-                GoogleDots.forEachIndexed { index, color ->
+-                    val angle = (index * 90f + 20f) * (Math.PI / 180f).toFloat()
+-                    val startX = cx + kotlin.math.cos(angle) * spread
+-                    val startY = cy + kotlin.math.sin(angle) * spread
+-                    val x = startX + (cx - startX) * t
+-                    val y = startY + (cy - startY) * t
+-                    drawCircle(color = color.copy(alpha = (1f - t * 0.85f).coerceIn(0f, 1f)), radius = r, center = Offset(x, y), style = Fill)
++
++        if (morphAlpha.value > 0.001f) {
++            Canvas(Modifier.size(31.dp, 34.dp)) {
++                // Coordinates match ic_mochy_mark.xml after its -58/-48 group translation.
++                val outline = Path().apply {
++                    moveTo(105.5f, 48.3493f)
++                    cubicTo(122.167f, 57.972f, 122.167f, 82.028f, 105.5f, 91.651f)
++                    lineTo(50f, 123.694f)
++                    cubicTo(33.3333f, 133.316f, 12.5f, 121.288f, 12.5f, 102.043f)
++                    lineTo(12.5f, 37.9569f)
++                    cubicTo(12.5f, 18.7119f, 33.3333f, 6.6838f, 50f, 16.3063f)
++                    close()
++                }
++                val measure = PathMeasure().apply { setPath(outline, false) }
++                val scale = min(size.width / 128f, size.height / 139f)
++                val left = (size.width - 128f * scale) / 2f
++                val top = (size.height - 139f * scale) / 2f
++                val revealedLength = measure.length * morphProgress.value
++
++                withTransform({
++                    translate(left, top)
++                    scale(scale, scale, pivot = Offset.Zero)
++                }) {
++                    // The four dots start apart, then the four colored outline sections are revealed.
++                    val dotRadius = 5.3f * (1f - morphProgress.value).coerceIn(0f, 1f)
++                    val dotCenters = listOf(
++                        Offset(19f, 19f),
++                        Offset(109f, 19f),
++                        Offset(109f, 119f),
++                        Offset(19f, 119f),
++                    )
++                    dotCenters.forEachIndexed { index, center ->
++                        drawCircle(
++                            color = MorphColors[index].copy(alpha = morphAlpha.value),
++                            radius = dotRadius,
++                            center = center,
++                        )
++                    }
++
++                    MorphColors.forEachIndexed { index, color ->
++                        val start = measure.length * index / MorphColors.size
++                        val end = min(
++                            measure.length * (index + 1) / MorphColors.size,
++                            revealedLength,
++                        )
++                        if (end > start) {
++                            val section = Path()
++                            measure.getSegment(start, end, section, startWithMoveTo = true)
++                            drawPath(
++                                path = section,
++                                color = color.copy(alpha = morphAlpha.value),
++                                style = Stroke(width = 19f, cap = StrokeCap.Round),
++                            )
++                        }
++                    }
+                 }
+             }
+         }
+-        // the active language code, small in the corner, so the current language is always visible
++
+         Text(
+             text = code,
+             color = tint.copy(alpha = 0.9f),
