@@ -1,13 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/background"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:orientation="horizontal"
+    android:layout_height="match_parent"
     android:background="@drawable/widget_background"
-    android:padding="16dp"
-    android:gravity="center_vertical"
+    android:clipToOutline="true"
     android:theme="@style/Theme.Widget.mochy">
+
+    <ImageView
+        android:id="@+id/widget_np_backdrop"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop" />
+
+<LinearLayout
+    android:id="@+id/widget_np_content"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="horizontal"
+    android:padding="16dp"
+    android:gravity="center_vertical">
 
     <!-- Album Art Section (Left) -->
     <ImageView
@@ -28,6 +41,7 @@
 
         <!-- Top Row: Song Info -->
         <LinearLayout
+            android:id="@+id/widget_np_card_area"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
@@ -58,6 +72,7 @@
 
         <!-- Middle Row: Interactive Elements -->
         <LinearLayout
+            android:id="@+id/widget_np_controls"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
@@ -124,3 +139,4 @@
     </LinearLayout>
 
 </LinearLayout>
+</FrameLayout>
