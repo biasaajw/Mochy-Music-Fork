@@ -1,0 +1,488 @@
+From dac83bd06863445caa4cba46a20d8098e8a1209b Mon Sep 17 00:00:00 2001
+From: Genspark Agent <agent@genspark.ai>
+Date: Sat, 26 Dec 2026 13:56:55 +0000
+Subject: [PATCH] F6: Wave seek bar dua lapis + marker Reff + toggle Warna
+ lagu/Sampul
+
+---
+
+diff --git a/app/src/main/kotlin/com/mochyy/mochymusic/constants/PreferenceKeys.kt b/app/src/main/kotlin/com/mochyy/mochymusic/constants/PreferenceKeys.kt
+index 8a9e9da..a0a2531 100644
+--- a/app/src/main/kotlin/com/mochyy/mochymusic/constants/PreferenceKeys.kt
++++ b/app/src/main/kotlin/com/mochyy/mochymusic/constants/PreferenceKeys.kt
+@@ -944,6 +944,14 @@ val DiscLabelContentKey = stringPreferencesKey("discLabelContent")
+ 
+ val SeekBarStyleKey = stringPreferencesKey("seekBarStyle")
+ 
++// F6: chorus ("reff") parts for the expressive wave seek bar, as "start-end" milliseconds joined
++// by commas for the current song (written by the lyrics pipeline, read by the player's slider)
++val ReffMarkersKey = stringPreferencesKey("reffMarkers")
++
++// F6: whether the default seek bar follows the song's colours (the cover palette) or stays
++// with the theme's own colours — the "Warna lagu/Sampul" toggle in the bar style's other settings
++val PlayerBottomBarArtworkColorKey = booleanPreferencesKey("playerBottomBarArtworkColor")
++
+ val ButtonStyleKey = stringPreferencesKey("buttonStyle")
+ 
+ val PlayerCoverStyleKey = stringPreferencesKey("playerCoverStyle")
+diff --git a/app/src/main/kotlin/com/mochyy/mochymusic/ui/component/ExpressiveWave.kt b/app/src/main/kotlin/com/mochyy/mochymusic/ui/component/ExpressiveWave.kt
+new file mode 100644
+index 0000000..ba209e9
+--- /dev/null
++++ b/app/src/main/kotlin/com/mochyy/mochymusic/ui/component/ExpressiveWave.kt
+@@ -0,0 +1,69 @@
++// ExpressiveWave.kt
++// F6 — "Ekspresif wave": the maths behind the filled, two-layer wave seek bar,
++// kept as pure functions so they can be unit tested without android graphics.
++
++package com.mochyy.mochymusic.ui.component
++
++import kotlin.math.PI
++import kotlin.math.sin
++
++/** one full loop of the animation; every layer runs a whole number of cycles inside it */
++internal const val WaveLoopMillis = 3720L
++
++/** tallest point of each layer above the track, in dp: back, middle, front */
++internal val WavePeaksDp = floatArrayOf(9.5f, 8f, 6.5f)
++
++/** the underside swings less than the top, so the bar still reads as one line */
++internal const val WaveBottomShare = 0.75f
++
++// height of one edge of one layer at xDp, 0 to 1. layer 0 is the back, 2 the front. both edges of
++// a layer share wavelength and speed, so they flow together; only their phase differs.
++internal fun expressiveWaveHeight(xDp: Float, loop: Float, layer: Int, bottom: Boolean): Float {
++    val twoPi = (2.0 * PI).toFloat()
++    val shift = if (bottom) 2.6f else 0f
++    val main = when (layer) {
++        0 -> sin(twoPi * (xDp / 96f - 3f * loop) + 4f + shift)
++        1 -> sin(twoPi * (xDp / 80f - 3f * loop) + 2.1f + shift)
++        else -> sin(twoPi * (xDp / 64f - 4f * loop) + shift)
++    }
++    val swell = sin(twoPi * (xDp / 160f - 2f * loop) + layer * 1.7f + shift)
++    return (0.55f + 0.30f * main + 0.15f * swell).coerceIn(0f, 1f)
++}
++
++// 0 at both ends of the played part, easing up to 1
++internal fun expressiveWaveTaper(xDp: Float, endDp: Float): Float {
++    val t = (minOf(xDp, endDp - xDp) / WaveTaperDp).coerceIn(0f, 1f)
++    return t * t * (3f - 2f * t)
++}
++
++/** length used for a chorus that is stored with its start only */
++internal const val DefaultReffMillis = 20_000L
++
++// chorus ("reff") parts stored as "start-end" or "start" in milliseconds, comma separated;
++// junk and empty parts are skipped, not fatal
++internal fun parseReffSegments(raw: String?): List<LongRange> =
++    raw?.split(',')?.mapNotNull { token ->
++        val parts = token.split('-').map { it.trim().toLongOrNull() }
++        val start = parts[0] ?: return@mapNotNull null
++        val end = when (parts.size) {
++            1 -> start + DefaultReffMillis
++            2 -> parts[1] ?: return@mapNotNull null
++            else -> return@mapNotNull null
++        }
++        if (end > start) start..end else null
++    } ?: emptyList()
++
++// where a position sits on the bar, 0 to 1; an unknown duration pins it to the start
++internal fun reffRatio(markerMs: Long, durationMs: Long): Float =
++    if (durationMs <= 0L) 0f else (markerMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
++
++/** soft edge of the pause/play sweep, in dp */
++internal const val WaveSweepEdgeDp = 48f
++
++// how much of the wave is left at xDp while it stops or starts, one point after another from the
++// left. sweep runs 0 (paused) to 1 (playing); playing says which way it is heading.
++internal fun expressiveWaveSweep(xDp: Float, lengthDp: Float, sweep: Float, playing: Boolean): Float {
++    val travel = lengthDp + WaveSweepEdgeDp
++    val distance = if (playing) sweep * travel - xDp else xDp - (1f - sweep) * travel + WaveSweepEdgeDp
++    return (distance / WaveSweepEdgeDp).coerceIn(0f, 1f)
++}
+diff --git a/app/src/main/kotlin/com/mochyy/mochymusic/ui/component/SeekBarStyles.kt b/app/src/main/kotlin/com/mochyy/mochymusic/ui/component/SeekBarStyles.kt
+index 868fa8f..b66bd0e 100644
+--- a/app/src/main/kotlin/com/mochyy/mochymusic/ui/component/SeekBarStyles.kt
++++ b/app/src/main/kotlin/com/mochyy/mochymusic/ui/component/SeekBarStyles.kt
+@@ -34,6 +34,7 @@ enum class SeekBarStyle(val displayName: String, @StringRes val labelRes: Int) {
+     M3_EXPRESSIVE("Material 3 Expressive 1", R.string.pc_seek_m3_expressive_1),
+     M3_EXPRESSIVE_LINE("Material 3 Expressive slider 2", R.string.pc_seek_m3_expressive_2),
+     PLAIN("plain", R.string.pc_seek_plain),
++    EXPRESSIVE_WAVE("Expressive wave", R.string.pc_seek_expressive_wave),
+ }
+ 
+ private const val WaveSpeedMillis = 1400
+@@ -64,6 +65,8 @@ fun SeekBarTrack(
+     active: Boolean = false,
+     /** The track is still loading: a light sweeps along the bar instead of the wave moving. */
+     loading: Boolean = false,
++    /** chorus ("reff") markers as ranges of 0..1 shares of the bar, drawn by the expressive wave */
++    reffRatios: List<ClosedFloatingPointRange<Float>> = emptyList(),
+ ) {
+     SeekBarTrack(
+         style = style,
+@@ -74,6 +77,7 @@ fun SeekBarTrack(
+         animateWave = animateWave,
+         active = active,
+         loading = loading,
++        reffRatios = reffRatios,
+     )
+ }
+ 
+@@ -91,8 +95,20 @@ fun SeekBarTrack(
+     clockRunning: Boolean = true,
+     // how far the bar has opened under the finger, 0 to 1; without it the bar springs open on its own while active
+     expandProvider: (() -> Float)? = null,
++    // chorus ("reff") markers as ranges of 0..1 shares of the bar, drawn by the expressive wave
++    reffRatios: List<ClosedFloatingPointRange<Float>> = emptyList(),
+ ) {
+-    val wavy = style == SeekBarStyle.M3_EXPRESSIVE || style == SeekBarStyle.M3_EXPRESSIVE_LINE
++    val wavy = style == SeekBarStyle.M3_EXPRESSIVE || style == SeekBarStyle.M3_EXPRESSIVE_LINE ||
++        style == SeekBarStyle.EXPRESSIVE_WAVE
++    // F6: 1 while playing, 0 once paused; the expressive wave turns this into a left to right sweep
++    val playSweep = animateFloatAsState(
++        targetValue = if (animateWave) 1f else 0f,
++        animationSpec = androidx.compose.animation.core.tween(
++            durationMillis = 900,
++            easing = androidx.compose.animation.core.LinearEasing,
++        ),
++        label = "expressiveWaveSweep",
++    )
+     val ownExpand = animateFloatAsState(
+         targetValue = if (active) 1f else 0f,
+         animationSpec = SeekBarExpandSpring,
+@@ -135,6 +151,7 @@ fun SeekBarTrack(
+         SeekBarStyle.DEFAULT -> 16.dp
+         SeekBarStyle.M3_EXPRESSIVE, SeekBarStyle.M3_EXPRESSIVE_LINE -> 20.dp
+         SeekBarStyle.PLAIN -> 16.dp
++        SeekBarStyle.EXPRESSIVE_WAVE -> 28.dp
+     }
+ 
+     Canvas(
+@@ -174,6 +191,18 @@ fun SeekBarTrack(
+                 inactiveColor = inactiveColor,
+                 thumb = ThumbShape.LINE,
+             )
++            SeekBarStyle.EXPRESSIVE_WAVE -> drawExpressiveWaveTrack(
++                path = wavePath,
++                fraction = f,
++                open = open,
++                clockMillis = clockMs.longValue,
++                settle = 1f - loadingAlpha.coerceIn(0f, 1f),
++                sweep = playSweep.value,
++                playing = animateWave,
++                activeColor = activeColor,
++                inactiveColor = inactiveColor,
++                reffRatios = reffRatios,
++            )
+         }
+         if (loadingAlpha > 0.005f) {
+             val t = (clockMs.longValue % LoadingSweepMillis) / LoadingSweepMillis.toFloat()
+@@ -267,6 +296,116 @@ private fun DrawScope.drawPlainTrack(fraction: Float, open: Float, activeColor:
+     drawCircle(color = activeColor, radius = thumbRadius, center = Offset(x, y))
+ }
+ 
++// F6 "ekspresif wave": three filled layers in shades of the cover colour, rippling on both sides
++// of the track and flowing toward the thumb. a chorus is a slightly lighter stretch of the same width, flat until the
++// thumb passes it and waving after. pause and play
++// settle and wake the waves from left to right.
++private fun DrawScope.drawExpressiveWaveTrack(
++    path: Path,
++    fraction: Float,
++    open: Float,
++    clockMillis: Long,
++    settle: Float,
++    sweep: Float,
++    playing: Boolean,
++    activeColor: Color,
++    inactiveColor: Color,
++    reffRatios: List<ClosedFloatingPointRange<Float>>,
++) {
++    val y = size.height / 2f
++    val dp = 1.dp.toPx()
++    val track = 5f * dp
++    val x = size.width * fraction.coerceIn(0f, 1f)
++    val scale = (settle * (1f - open)).coerceIn(0f, 1f)
++    val loop = (clockMillis % WaveLoopMillis) / WaveLoopMillis.toFloat()
++
++    fun shade(target: Color, amount: Float) =
++        androidx.compose.ui.graphics.lerp(activeColor, target, amount)
++    val layers = arrayOf(
++        shade(Color.Black, 0.35f).copy(alpha = 0.60f),
++        shade(Color.White, 0.35f).copy(alpha = 0.60f),
++        activeColor,
++    )
++    val reffLayers = Array(layers.size) { i ->
++        androidx.compose.ui.graphics.lerp(layers[i], Color.White, 0.3f).copy(alpha = layers[i].alpha)
++    }
++
++    // one closed blob between from and to: along the top edge, then back along the bottom edge
++    fun buildWave(layer: Int, from: Float, to: Float) {
++        fun edge(px: Float, bottom: Boolean): Float {
++            val rise = expressiveWaveHeight(px / dp, loop, layer, bottom) *
++                expressiveWaveTaper((px - from) / dp, (to - from) / dp) *
++                WavePeaksDp[layer] * dp * scale *
++                expressiveWaveSweep(px / dp, x / dp, sweep, playing)
++            val half = track / 2f
++            return if (bottom) y + half + rise * WaveBottomShare else y - half - rise
++        }
++        path.reset()
++        path.moveTo(from, edge(from, false))
++        var px = from
++        while (px < to) {
++            path.lineTo(px, edge(px, false))
++            px += 2f * dp
++        }
++        path.lineTo(to, edge(to, false))
++        px = to
++        while (px > from) {
++            path.lineTo(px, edge(px, true))
++            px -= 2f * dp
++        }
++        path.lineTo(from, edge(from, true))
++        path.close()
++    }
++
++    fun flatLine(color: Color, from: Float, to: Float, width: Float) {
++        if (to - from <= width) return
++        drawLine(
++            color = color,
++            start = Offset(from + width / 2f, y),
++            end = Offset(to - width / 2f, y),
++            strokeWidth = width,
++            cap = StrokeCap.Round,
++        )
++    }
++
++    flatLine(inactiveColor, 0f, size.width, track)
++
++    // chorus still ahead: same width as the bar, only a little lighter
++    reffRatios.forEach { r ->
++        flatLine(
++            Color.White.copy(alpha = 0.22f),
++            maxOf(size.width * r.start, x),
++            size.width * r.endInclusive,
++            track,
++        )
++    }
++
++    if (x > track) {
++        // rounded start; the waves below cover the rest of it
++        flatLine(activeColor, 0f, x, track)
++        for (layer in 0..2) {
++            buildWave(layer, track / 2f, x)
++            drawPath(path = path, color = layers[layer])
++            // the same wave again in the whiter shade, clipped to each chorus already passed
++            reffRatios.forEach { r ->
++                val canvas = drawContext.canvas
++                canvas.save()
++                canvas.clipRect(size.width * r.start, 0f, size.width * r.endInclusive, size.height)
++                drawPath(path = path, color = reffLayers[layer])
++                canvas.restore()
++            }
++        }
++    }
++
++    // thumb: soft glow, cover colour, thin white ring; a touch larger while held
++    val radius = (6.25f + 0.75f * open) * dp
++    val center = Offset(x, y)
++    drawCircle(color = activeColor.copy(alpha = 0.10f), radius = radius + (3f + 4f * open) * dp, center = center)
++    drawCircle(color = activeColor.copy(alpha = 0.18f), radius = radius + (1.5f + 2f * open) * dp, center = center)
++    drawCircle(color = activeColor, radius = radius, center = center)
++    drawCircle(color = Color.White, radius = radius - 0.5f * dp, center = center, style = Stroke(width = dp))
++}
++
+ // material 3's expressive slider, the played part ripples, the rest stays flat and the thumb sits on the boundary between them
+ private fun DrawScope.drawWavyTrack(
+     path: Path,
+diff --git a/app/src/main/kotlin/com/mochyy/mochymusic/ui/player/PlayerProgressSlider.kt b/app/src/main/kotlin/com/mochyy/mochymusic/ui/player/PlayerProgressSlider.kt
+index bfea5d0..ebb3866 100644
+--- a/app/src/main/kotlin/com/mochyy/mochymusic/ui/player/PlayerProgressSlider.kt
++++ b/app/src/main/kotlin/com/mochyy/mochymusic/ui/player/PlayerProgressSlider.kt
+@@ -154,12 +154,31 @@ fun PlayerProgressSlider(
+         com.mochyy.mochymusic.constants.SeekBarStyleKey,
+         com.mochyy.mochymusic.ui.component.SeekBarStyle.DEFAULT,
+     )
++    // F6: chorus ("reff") markers for the expressive wave, written by the lyrics pipeline
++    val (reffMarkersRaw) = com.mochyy.mochymusic.utils.rememberPreference(
++        com.mochyy.mochymusic.constants.ReffMarkersKey,
++        "",
++    )
++    val reffRatios by remember(reffMarkersRaw) {
++        derivedStateOf {
++            com.mochyy.mochymusic.ui.component.parseReffSegments(reffMarkersRaw)
++                .map { com.mochyy.mochymusic.ui.component.reffRatio(it.first, progress.value.duration)..com.mochyy.mochymusic.ui.component.reffRatio(it.last, progress.value.duration) }
++        }
++    }
+ 
+     // the material 3 bars follow the artwork palette while the plain and default bars stay white so they keep working over any cover
+     val artworkColor = com.mochyy.mochymusic.LocalArtworkColor.current
+     val isM3Bar = seekBarStyle == com.mochyy.mochymusic.ui.component.SeekBarStyle.M3_EXPRESSIVE ||
+-        seekBarStyle == com.mochyy.mochymusic.ui.component.SeekBarStyle.M3_EXPRESSIVE_LINE
+-    val barActiveColor = if (isM3Bar) {
++        seekBarStyle == com.mochyy.mochymusic.ui.component.SeekBarStyle.M3_EXPRESSIVE_LINE ||
++        seekBarStyle == com.mochyy.mochymusic.ui.component.SeekBarStyle.EXPRESSIVE_WAVE
++    // F6: lets the default seek bar take the cover colour; other styles ignore the setting
++    val (barFollowsSong) = com.mochyy.mochymusic.utils.rememberPreference(
++        com.mochyy.mochymusic.constants.PlayerBottomBarArtworkColorKey,
++        false,
++    )
++    val barActiveColor = if (
++        isM3Bar || (barFollowsSong && seekBarStyle == com.mochyy.mochymusic.ui.component.SeekBarStyle.DEFAULT)
++    ) {
+         com.mochyy.mochymusic.ui.theme.ArtworkPalette.from(artworkColor).accent
+     } else {
+         Color.White
+@@ -242,6 +261,7 @@ fun PlayerProgressSlider(
+                     loading = showBuffering,
+                     clockRunning = active,
+                     expandProvider = { expand.value },
++                    reffRatios = reffRatios,
+                 )
+             },
+             modifier = Modifier
+diff --git a/app/src/main/kotlin/com/mochyy/mochymusic/ui/player/studio/StudioSheets.kt b/app/src/main/kotlin/com/mochyy/mochymusic/ui/player/studio/StudioSheets.kt
+index 8e5e09d..e83ce84 100644
+--- a/app/src/main/kotlin/com/mochyy/mochymusic/ui/player/studio/StudioSheets.kt
++++ b/app/src/main/kotlin/com/mochyy/mochymusic/ui/player/studio/StudioSheets.kt
+@@ -152,6 +152,27 @@ fun StudioSheets(
+                         }
+                     }
+                 }
++                // F6: cover colour for the default seek bar, shown only while that bar is selected
++                val (selectedSeekBar) = com.mochyy.mochymusic.utils.rememberEnumPreference(
++                    com.mochyy.mochymusic.constants.SeekBarStyleKey,
++                    com.mochyy.mochymusic.ui.component.SeekBarStyle.DEFAULT,
++                )
++                if (selectedSeekBar == com.mochyy.mochymusic.ui.component.SeekBarStyle.DEFAULT) {
++                    val (barArtworkColor, onBarArtworkColor) = rememberPreference(
++                        com.mochyy.mochymusic.constants.PlayerBottomBarArtworkColorKey,
++                        false,
++                    )
++                    OptionRow(
++                        selected = barArtworkColor,
++                        onClick = { onBarArtworkColor(!barArtworkColor) },
++                        caption = stringResource(R.string.pc_bar_color_song_desc),
++                    ) {
++                        TwoLines(
++                            stringResource(R.string.pc_bar_color_song),
++                            stringResource(R.string.pc_bar_color_song_desc),
++                        )
++                    }
++                }
+             }
+ 
+             StudioSheet.END_TIME -> {
+diff --git a/app/src/main/res/values-in/player_core_strings.xml b/app/src/main/res/values-in/player_core_strings.xml
+index 61efcba..c817ab7 100644
+--- a/app/src/main/res/values-in/player_core_strings.xml
++++ b/app/src/main/res/values-in/player_core_strings.xml
+@@ -8,6 +8,10 @@
+     <string name="pc_button_legacy">Android lama</string>
+     <string name="pc_seek_m3_expressive_1">Material 3 Expressive 1</string>
+     <string name="pc_seek_m3_expressive_2">Slider Material 3 Expressive 2</string>
++    <string name="pc_seek_expressive_wave">Gelombang ekspresif</string>
++    <string name="pc_seek_expressive_wave_desc">Gelombang harmonik mengalir, dengan penanda reff</string>
++    <string name="pc_bar_color_song">Warna sampul pada seekbar</string>
++    <string name="pc_bar_color_song_desc">Bagian yang sudah diputar memakai warna sampul lagu. Jika mati, warnanya putih</string>
+     <string name="pc_seek_plain">Sederhana</string>
+     <string name="pc_creating">Membuat…</string>
+     <string name="pc_create_playlist">Buat playlist</string>
+diff --git a/app/src/main/res/values/player_core_strings.xml b/app/src/main/res/values/player_core_strings.xml
+index 41c98b2..b64ac9a 100644
+--- a/app/src/main/res/values/player_core_strings.xml
++++ b/app/src/main/res/values/player_core_strings.xml
+@@ -9,6 +9,10 @@
+     <string name="pc_seek_m3_expressive_1">Material 3 Expressive 1</string>
+     <string name="pc_seek_m3_expressive_2">Material 3 Expressive slider 2</string>
+     <string name="pc_seek_plain">Plain</string>
++    <string name="pc_seek_expressive_wave">Expressive wave</string>
++    <string name="pc_seek_expressive_wave_desc">Fluid harmonic wave, with chorus markers</string>
++    <string name="pc_bar_color_song">Cover color on seek bar</string>
++    <string name="pc_bar_color_song_desc">The played part uses the song\'s cover color. When off, it is white</string>
+     <string name="pc_creating">Creating…</string>
+     <string name="pc_create_playlist">Create playlist</string>
+     <string name="pc_playlist_created">Successfully created the playlist</string>
+diff --git a/app/src/test/kotlin/com/mochyy/mochymusic/ui/component/ExpressiveWaveTest.kt b/app/src/test/kotlin/com/mochyy/mochymusic/ui/component/ExpressiveWaveTest.kt
+new file mode 100644
+index 0000000..467a6af
+--- /dev/null
++++ b/app/src/test/kotlin/com/mochyy/mochymusic/ui/component/ExpressiveWaveTest.kt
+@@ -0,0 +1,74 @@
++// ExpressiveWaveTest.kt
++// F6 — unit tests for the expressive wave maths and the chorus marker parsing.
++
++package com.mochyy.mochymusic.ui.component
++
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertTrue
++import org.junit.Test
++import kotlin.math.abs
++
++class ExpressiveWaveTest {
++
++    @Test
++    fun `wave height stays between zero and one`() {
++        for (x in 0..400) {
++            for (step in 0..20) {
++                for (layer in 0..2) {
++                    val h = expressiveWaveHeight(x.toFloat(), step / 20f, layer, step % 2 == 0)
++                    assertTrue("height $h at x=$x", h in 0f..1f)
++                }
++            }
++        }
++    }
++
++    @Test
++    fun `wave is seamless across clock loops`() {
++        for (x in 0..400 step 7) {
++            for (layer in 0..2) {
++                val start = expressiveWaveHeight(x.toFloat(), 0f, layer, true)
++                val end = expressiveWaveHeight(x.toFloat(), 1f, layer, true)
++                assertTrue("seam at x=$x", abs(start - end) < 1e-3f)
++            }
++        }
++    }
++
++    @Test
++    fun `pause settles and play wakes from left to right`() {
++        assertTrue(expressiveWaveSweep(20f, 300f, 0.5f, false) < expressiveWaveSweep(280f, 300f, 0.5f, false))
++        assertTrue(expressiveWaveSweep(20f, 300f, 0.5f, true) > expressiveWaveSweep(280f, 300f, 0.5f, true))
++        assertEquals(0f, expressiveWaveSweep(300f, 300f, 0f, false), 1e-6f)
++        assertEquals(1f, expressiveWaveSweep(300f, 300f, 1f, true), 1e-6f)
++    }
++
++    @Test
++    fun `wave sinks into the track at both ends`() {
++        assertEquals(0f, expressiveWaveTaper(0f, 200f), 1e-6f)
++        assertEquals(0f, expressiveWaveTaper(200f, 200f), 1e-6f)
++        assertEquals(1f, expressiveWaveTaper(100f, 200f), 1e-6f)
++    }
++
++    @Test
++    fun `chorus parsing keeps valid parts and drops the junk`() {
++        assertEquals(emptyList<LongRange>(), parseReffSegments(null))
++        assertEquals(emptyList<LongRange>(), parseReffSegments(" , ,,"))
++        assertEquals(listOf(1_000L..9_000L), parseReffSegments("1000-9000"))
++        assertEquals(listOf(45_000L..65_000L), parseReffSegments("abc, 45000, -5000, 9-1"))
++    }
++
++    @Test
++    fun `marker ratio lands where it should on the bar`() {
++        assertEquals(0.5f, reffRatio(60_000, 120_000), 1e-6f)
++        assertEquals(0f, reffRatio(60_000, 0), 1e-6f)
++        assertEquals(0f, reffRatio(60_000, -1), 1e-6f)
++        assertEquals(1f, reffRatio(999_999, 120_000), 1e-6f)
++        assertEquals(0f, reffRatio(-1, 120_000), 1e-6f)
++    }
++
++    @Test
++    fun `expressive wave style is registered with a label`() {
++        val style = SeekBarStyle.EXPRESSIVE_WAVE
++        assertEquals("Expressive wave", style.displayName)
++        assertTrue(style.labelRes != 0)
++    }
++}
+-- 
+2.43.0
+
