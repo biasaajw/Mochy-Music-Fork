@@ -1,0 +1,868 @@
+diff --git a/app/src/main/kotlin/com/mochyy/mochymusic/ui/screens/settings/appearance/WidgetLookSettings.kt b/app/src/main/kotlin/com/mochyy/mochymusic/ui/screens/settings/appearance/WidgetLookSettings.kt
+index fe7716b..54a6cb4 100644
+--- a/app/src/main/kotlin/com/mochyy/mochymusic/ui/screens/settings/appearance/WidgetLookSettings.kt
++++ b/app/src/main/kotlin/com/mochyy/mochymusic/ui/screens/settings/appearance/WidgetLookSettings.kt
+@@ -58,13 +58,13 @@ fun WidgetLookSection() {
+ 
+         // preview langsung: the whole look as one picture, redrawn on every knob
+         Text(stringResource(R.string.w_preview), style = MaterialTheme.typography.labelMedium)
+-        val bitmap = remember(config) { WidgetLookRenderer().preview(512, 160, config) }
++        val bitmap = remember(config) { WidgetLookRenderer().preview(512, 290, config) }
+         Image(
+             bitmap = bitmap.asImageBitmap(),
+             contentDescription = null,
+             modifier = Modifier
+                 .fillMaxWidth()
+-                .aspectRatio(512f / 160f),
++                .aspectRatio(512f / 290f),
+         )
+ 
+         // gaya
+@@ -118,7 +118,7 @@ fun WidgetLookSection() {
+                             WidgetLookPreset.SENJA -> R.string.w_preset_senja
+                         }
+                     ),
+-                ) { update(config.copy(preset = preset)) }
++                ) { update(config.copy(preset = preset, style = WidgetLookStyle.COLOR, useCoverColor = false)) }
+             }
+         }
+ 
+diff --git a/app/src/main/kotlin/com/mochyy/mochymusic/widget/MetrolistWidgetManager.kt b/app/src/main/kotlin/com/mochyy/mochymusic/widget/MetrolistWidgetManager.kt
+index f13dcdb..98a67b6 100644
+--- a/app/src/main/kotlin/com/mochyy/mochymusic/widget/MetrolistWidgetManager.kt
++++ b/app/src/main/kotlin/com/mochyy/mochymusic/widget/MetrolistWidgetManager.kt
+@@ -52,6 +52,7 @@ class MochyWidgetManager @Inject constructor(
+     private var npBackdrop: Bitmap? = null
+     private var npThumb: Bitmap? = null
+     private var npAccent: Int = Color.WHITE
++    private var npLight = false
+ 
+     // F7: the widget's look — styles, presets and the advanced knobs, read from settings
+     private var look: WidgetLookConfig = WidgetLookConfig.DEFAULT
+@@ -175,6 +176,9 @@ class MochyWidgetManager @Inject constructor(
+             classicDrawn.clear()
+         }
+ 
++        // F7: every widget follows the look, so it is prepared before any of them is drawn
++        prepareNowPlayingArtwork(artworkUri, albumArt)
++
+         if (widgetIds.isNotEmpty()) {
+             val level = if (duration > 0) ((currentPosition.toDouble() / duration.toDouble()) * 10000).toInt() else 0
+             widgetIds.forEach { widgetId ->
+@@ -215,9 +219,6 @@ class MochyWidgetManager @Inject constructor(
+             }
+         }
+ 
+-        if (np2x2Ids.isNotEmpty() || np4x2Ids.isNotEmpty()) {
+-            prepareNowPlayingArtwork(artworkUri, albumArt)
+-        }
+         val lyricChanged = advanceLyric(currentLyric, nextLyric)
+         val progressSecondNow = currentPosition / 1000L
+         val progressDue = progressSecondNow != progressSecond
+@@ -284,12 +285,11 @@ class MochyWidgetManager @Inject constructor(
+     ): RemoteViews {
+         val views = RemoteViews(context.packageName, R.layout.widget_np_2x2)
+         views.setTextViewText(R.id.widget_np_track, "$title · $artist")
+-        views.setTextColor(R.id.widget_np_track, npAccent)
+         bindLyric(views, fresh = true, fourByTwo = false)
++        bindLook(views, fourByTwo = false)
+         val nextVisibility = if (compact) View.GONE else View.VISIBLE
+         views.setViewVisibility(R.id.widget_np_next_a, nextVisibility)
+         views.setViewVisibility(R.id.widget_np_next_b, nextVisibility)
+-        bindBackdrop(views)
+         views.setImageViewResource(R.id.widget_np_play, if (isPlaying) R.drawable.ic_np_pause else R.drawable.ic_np_play)
+ 
+         val receiver = NowPlaying2x2WidgetReceiver::class.java
+@@ -322,6 +322,17 @@ class MochyWidgetManager @Inject constructor(
+             }
+         )
+ 
++        bindSurface(views)
++        bindCapsule(views, R.id.widget_np_controls)
++        bindCard(views, R.id.widget_np_title)
++        bindCoverVisibility(views, R.id.widget_np_art)
++        views.setTextColor(R.id.widget_np_title, ink(0xFF))
++        val iconFilter = if (npLight) ink(0xFF) else Color.TRANSPARENT
++        listOf(
++            R.id.widget_np_like, R.id.widget_np_prev, R.id.widget_np_play,
++            R.id.widget_np_next, R.id.widget_np_repeat,
++        ).forEach { views.setInt(it, "setColorFilter", iconFilter) }
++
+         val receiver = NowPlaying4x1WidgetReceiver::class.java
+         views.setOnClickPendingIntent(R.id.widget_np_art, NowPlayingWidgetIntents.openApp(context))
+         views.setOnClickPendingIntent(R.id.widget_np_title, NowPlayingWidgetIntents.openApp(context))
+@@ -345,10 +356,10 @@ class MochyWidgetManager @Inject constructor(
+     ): RemoteViews {
+         val views = RemoteViews(context.packageName, R.layout.widget_np_4x2)
+         views.setTextViewText(R.id.widget_np_track, "$title · $artist")
+-        views.setTextColor(R.id.widget_np_track, npAccent)
+         bindLyric(views, fresh = true, fourByTwo = true, staticLyric = staticLyric)
+-        bindBackdrop(views)
++        bindLook(views, fourByTwo = true)
+         if (look.cover) {
++            views.setViewVisibility(R.id.widget_np_art, View.VISIBLE)
+             npThumb?.let { views.setImageViewBitmap(R.id.widget_np_art, it) }
+                 ?: views.setImageViewResource(R.id.widget_np_art, R.drawable.widget_np_art_placeholder)
+         } else {
+@@ -369,6 +380,42 @@ class MochyWidgetManager @Inject constructor(
+         return views
+     }
+ 
++    // F7: text and icon colour for the current backdrop
++    private fun ink(alpha: Int): Int =
++        if (npLight) Color.argb(alpha, 0x10, 0x12, 0x18) else Color.argb(alpha, 255, 255, 255)
++
++    // F7: backdrop plus the dark scrim, which only the frosted cover needs
++    private fun bindSurface(views: RemoteViews) {
++        bindBackdrop(views)
++        views.setInt(
++            R.id.widget_np_content,
++            "setBackgroundResource",
++            if (look.style == WidgetLookStyle.GLASS) R.drawable.widget_np_overlay else 0,
++        )
++    }
++
++    private fun bindCapsule(views: RemoteViews, viewId: Int) {
++        val res = when {
++            !look.capsule -> 0
++            npLight -> R.drawable.widget_np_capsule_light
++            else -> R.drawable.widget_np_capsule
++        }
++        views.setInt(viewId, "setBackgroundResource", res)
++    }
++
++    private fun bindCard(views: RemoteViews, viewId: Int) {
++        val res = when {
++            !look.card -> 0
++            npLight -> R.drawable.widget_np_card_light
++            else -> R.drawable.widget_np_card
++        }
++        views.setInt(viewId, "setBackgroundResource", res)
++    }
++
++    private fun bindCoverVisibility(views: RemoteViews, viewId: Int) {
++        views.setViewVisibility(viewId, if (look.cover) View.VISIBLE else View.GONE)
++    }
++
+     private fun bindBackdrop(views: RemoteViews) {
+         npBackdrop?.let { views.setImageViewBitmap(R.id.widget_np_backdrop, it) }
+             ?: views.setImageViewResource(R.id.widget_np_backdrop, R.drawable.widget_np_art_placeholder)
+@@ -414,25 +461,39 @@ class MochyWidgetManager @Inject constructor(
+         if (fourByTwo) lyricChild4x2 = target else lyricChild2x2 = target
+     }
+ 
+-    // the frosted backdrop, thumbnail and accent colour, made once for each new cover
++    // the frosted backdrop, thumbnail and accent colour, made again for a new cover or a changed look
+     private suspend fun prepareNowPlayingArtwork(artworkUri: String?, albumArt: Bitmap?) {
+-        if (artworkUri == npArtworkUri && (albumArt == null || npBackdrop != null)) return
+-        // F7: the look is read with each new song, so setting changes land on the next cover
+-        look = WidgetLookStore.look(context)
++        // F7: the look is checked on every update, so a changed setting does not wait for the next song
++        val nextLook = WidgetLookStore.look(context)
++        val sameSong = artworkUri == npArtworkUri
++        if (sameSong && nextLook == look && (albumArt == null || npBackdrop != null)) return
++        // never rebuild the same song without its art, that would drop the cover
++        if (sameSong && albumArt == null && npThumb != null) return
++        look = nextLook
+         npArtworkUri = artworkUri
+         npAccent = albumArt?.let { accentOf(it) } ?: Color.WHITE
+         npAccent = applyLightness(npAccent, look.lightness - 50)
++        npLight = false
+         npBackdrop = when (look.style) {
+-            // F7 Warna: a flat colour — the cover's accent or the preset's gradient mid — instead of the frosted cover
+-            WidgetLookStyle.COLOR -> gradientBackdrop(colorBackground(look, if (look.useCoverColor) npAccent else null))
++            // F7 Warna: the cover's accent, or the preset's gradient
++            WidgetLookStyle.COLOR -> if (look.useCoverColor && albumArt != null) {
++                gradientBackdrop(npAccent, npAccent)
++            } else {
++                val preset = presetColors(look.preset)
++                gradientBackdrop(
++                    applyLightness(preset.top.toInt(), look.lightness - 50),
++                    applyLightness(preset.bottom.toInt(), look.lightness - 50),
++                )
++            }
+             // F7 Polos: a flat colour — Hitam or the theme's own (Otomatis)
+-            WidgetLookStyle.PLAIN -> gradientBackdrop(plainBackground(look.plainBlack, isNightTheme()))
++            WidgetLookStyle.PLAIN -> plainBackground(look.plainBlack, isNightTheme()).let { gradientBackdrop(it, it) }
+             // F7 Kaca: the cover behind frosted, Bening keeping more of it than Buram
+             WidgetLookStyle.GLASS -> albumArt?.let { frostedBackdrop(it) }
+         }
+         npThumb = albumArt?.let { thumbnailOf(it) }
+         // a new cover means every widget needs a full drawing again, bitmaps included
+         npDrawn.clear()
++        classicDrawn.clear()
+     }
+ 
+     // a small blurred copy the widget scales up, a few kb to send instead of a few hundred
+@@ -444,26 +505,71 @@ class MochyWidgetManager @Inject constructor(
+         if (small !== source) small.recycle()
+         var into = IntArray(width * height)
+         repeat(2) {
+-            blurPass(from, into, width, height, horizontal = true, radius = glassBlurRadius(look.glassClear))
+-            blurPass(into, from, width, height, horizontal = false, radius = glassBlurRadius(look.glassClear))
++            blurPass(from, into, width, height, horizontal = true, radius = if (look.glassClear) 2 else BackdropBlur)
++            blurPass(into, from, width, height, horizontal = false, radius = if (look.glassClear) 2 else BackdropBlur)
+         }
+         return Bitmap.createBitmap(from, width, height, Bitmap.Config.ARGB_8888)
+     }
+ 
+-    // F7: a flat colour backdrop for the Polos and Warna styles, made at the backdrop size the widget scales up
+-    private fun gradientBackdrop(color: Int): Bitmap {
++    // F7: a flat or gradient backdrop for the Polos and Warna styles. it also notes whether the result
++    // is light, so texts and icons can turn dark on it
++    private fun gradientBackdrop(top: Int, bottom: Int): Bitmap {
++        npLight = (brightness(top) + brightness(bottom)) / 2f > 0.55f
+         val bitmap = Bitmap.createBitmap(BackdropPx, BackdropPx, Bitmap.Config.ARGB_8888)
+-        bitmap.eraseColor(color)
++        val paint = Paint().apply {
++            shader = android.graphics.LinearGradient(
++                0f, 0f, 0f, BackdropPx.toFloat(), top, bottom, Shader.TileMode.CLAMP,
++            )
++        }
++        Canvas(bitmap).drawRect(0f, 0f, BackdropPx.toFloat(), BackdropPx.toFloat(), paint)
+         return bitmap
+     }
+ 
++    private fun brightness(color: Int): Float =
++        (0.299f * Color.red(color) + 0.587f * Color.green(color) + 0.114f * Color.blue(color)) / 255f
++
++    // F7: everything about the look that lives in the views rather than in the backdrop. every value is
++    // written both ways, a launcher may reapply onto views that still carry the previous look
++    private fun bindLook(views: RemoteViews, fourByTwo: Boolean) {
++        val light = npLight
++
++        bindSurface(views)
++        bindCapsule(views, R.id.widget_np_controls)
++        bindCard(views, R.id.widget_np_lyric_flipper)
++        val pad = if (look.card) (8 * context.resources.displayMetrics.density).toInt() else 0
++        views.setViewPadding(R.id.widget_np_lyric_flipper, pad, 0, pad, 0)
++
++        views.setTextColor(R.id.widget_np_track, if (light) ink(0xE6) else npAccent)
++        views.setTextColor(R.id.widget_np_lyric_a, ink(0xFF))
++        views.setTextColor(R.id.widget_np_lyric_b, ink(0xFF))
++        views.setTextColor(R.id.widget_np_next_a, ink(0x99))
++        views.setTextColor(R.id.widget_np_next_b, ink(0x99))
++
++        // a transparent filter leaves the white icons as they are
++        val iconFilter = if (light) ink(0xFF) else Color.TRANSPARENT
++        listOf(R.id.widget_np_prev, R.id.widget_np_play, R.id.widget_np_next).forEach {
++            views.setInt(it, "setColorFilter", iconFilter)
++        }
++
++        if (fourByTwo) {
++            views.setInt(R.id.widget_np_like, "setColorFilter", iconFilter)
++            views.setTextColor(R.id.widget_np_elapsed, ink(0xE6))
++            views.setTextColor(R.id.widget_np_duration, ink(0xBF))
++            // tinting a progress bar from a widget needs android 12
++            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
++                val tint = android.content.res.ColorStateList.valueOf(ink(0xFF))
++                views.setColorStateList(R.id.widget_np_progress, "setProgressTintList", tint)
++                views.setColorStateList(R.id.widget_np_progress, "setProgressBackgroundTintList", tint)
++            }
++        }
++    }
++
+     // F7: whether the system is in night mode, for the Polos "Otomatis" background
+     private fun isNightTheme(): Boolean =
+         (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+             android.content.res.Configuration.UI_MODE_NIGHT_YES
+ 
+     private fun blurPass(from: IntArray, into: IntArray, width: Int, height: Int, horizontal: Boolean, radius: Int) {
+-        val radius = BackdropBlur
+         val taps = radius * 2 + 1
+         for (y in 0 until height) {
+             for (x in 0 until width) {
+@@ -568,6 +674,13 @@ class MochyWidgetManager @Inject constructor(
+             views.setInt(R.id.widget_progress_fill, "setImageLevel", 0)
+         }
+ 
++        bindSurface(views)
++        bindCapsule(views, R.id.widget_np_controls)
++        bindCard(views, R.id.widget_np_card_area)
++        bindCoverVisibility(views, R.id.widget_album_art)
++        views.setTextColor(R.id.widget_song_title, ink(0xFF))
++        views.setTextColor(R.id.widget_artist_name, ink(0xB3))
++
+         views.setOnClickPendingIntent(R.id.widget_album_art, getOpenAppIntent())
+         views.setOnClickPendingIntent(R.id.widget_play_pause_container, getPlayPauseIntent())
+         views.setOnClickPendingIntent(R.id.widget_like_button, getLikeIntent())
+@@ -655,6 +768,8 @@ class MochyWidgetManager @Inject constructor(
+         val playPauseIcon = if (isPlaying) R.drawable.ic_widget_pause_low else R.drawable.ic_widget_play_low
+         views.setImageViewResource(R.id.widget_compact_play_pause, playPauseIcon)
+ 
++        bindBackdrop(views)
++
+         views.setOnClickPendingIntent(R.id.widget_compact_album_art, getOpenAppIntent())
+         views.setOnClickPendingIntent(R.id.widget_compact_play_container, getPlayPauseIntent())
+ 
+@@ -686,6 +801,13 @@ class MochyWidgetManager @Inject constructor(
+         val likeIcon = if (isLiked) R.drawable.ic_widget_heart_nav else R.drawable.ic_widget_heart_outline_nav
+         views.setImageViewResource(R.id.widget_wide_like_button, likeIcon)
+ 
++        bindSurface(views)
++        bindCapsule(views, R.id.widget_np_controls)
++        bindCard(views, R.id.widget_np_card_area)
++        bindCoverVisibility(views, R.id.widget_wide_album_art)
++        views.setTextColor(R.id.widget_wide_song_title, ink(0xFF))
++        views.setTextColor(R.id.widget_wide_artist_name, ink(0xB3))
++
+         views.setOnClickPendingIntent(R.id.widget_wide_album_art, getOpenAppIntent())
+         views.setOnClickPendingIntent(R.id.widget_wide_play_container, getPlayPauseIntent())
+         views.setOnClickPendingIntent(R.id.widget_wide_like_button, getLikeIntent())
+@@ -710,6 +832,8 @@ class MochyWidgetManager @Inject constructor(
+         val playPauseIcon = if (isPlaying) R.drawable.ic_widget_pause_secondary else R.drawable.ic_widget_play_secondary
+         views.setImageViewResource(R.id.widget_turntable_play_pause, playPauseIcon)
+ 
++        bindBackdrop(views)
++
+         views.setOnClickPendingIntent(R.id.widget_turntable_album_art, getOpenAppIntent())
+         views.setOnClickPendingIntent(R.id.widget_turntable_play_container, getTurntablePlayPauseIntent())
+         views.setOnClickPendingIntent(R.id.widget_turntable_prev_button, getTurntablePreviousIntent())
+diff --git a/app/src/main/kotlin/com/mochyy/mochymusic/widget/WidgetLook.kt b/app/src/main/kotlin/com/mochyy/mochymusic/widget/WidgetLook.kt
+index 614c148..ab3e3a8 100644
+--- a/app/src/main/kotlin/com/mochyy/mochymusic/widget/WidgetLook.kt
++++ b/app/src/main/kotlin/com/mochyy/mochymusic/widget/WidgetLook.kt
+@@ -31,7 +31,7 @@ enum class WidgetLookPreset {
+ 
+ /** the whole look, as the settings screen writes it and the widget manager reads it */
+ data class WidgetLookConfig(
+-    val style: WidgetLookStyle = WidgetLookStyle.PLAIN,
++    val style: WidgetLookStyle = WidgetLookStyle.GLASS,
+     val preset: WidgetLookPreset = WidgetLookPreset.MALAM,
+     /** Warna: Sampul (true) or Gradasi (false) */
+     val useCoverColor: Boolean = true,
+@@ -42,9 +42,9 @@ data class WidgetLookConfig(
+     /** Atur lanjut: how much light the look carries, where 50 is untouched */
+     val lightness: Int = 50,
+     /** Atur lanjut: the capsule around the controls */
+-    val capsule: Boolean = true,
++    val capsule: Boolean = false,
+     /** Atur lanjut: the card behind the texts */
+-    val card: Boolean = true,
++    val card: Boolean = false,
+     /** Atur lanjut: show the cover art */
+     val cover: Boolean = true,
+ ) {
+@@ -68,14 +68,14 @@ val WidgetCoverKey = booleanPreferencesKey("widgetLookCover")
+ object WidgetLookStore {
+     /** the look from a snapshot the caller already holds, defaults when a knob was never written */
+     fun lookSync(prefs: Preferences): WidgetLookConfig = WidgetLookConfig(
+-        style = prefs[WidgetStyleKey]?.toEnum() ?: WidgetLookStyle.PLAIN,
++        style = prefs[WidgetStyleKey]?.toEnum() ?: WidgetLookStyle.GLASS,
+         preset = prefs[WidgetPresetKey]?.toEnum() ?: WidgetLookPreset.MALAM,
+         useCoverColor = prefs[WidgetUseCoverColorKey] ?: true,
+         glassClear = prefs[WidgetGlassClearKey] ?: false,
+         plainBlack = prefs[WidgetPlainBlackKey] ?: true,
+         lightness = prefs[WidgetLightnessKey] ?: 50,
+-        capsule = prefs[WidgetCapsuleKey] ?: true,
+-        card = prefs[WidgetCardKey] ?: true,
++        capsule = prefs[WidgetCapsuleKey] ?: false,
++        card = prefs[WidgetCardKey] ?: false,
+         cover = prefs[WidgetCoverKey] ?: true,
+     )
+ 
+diff --git a/app/src/main/kotlin/com/mochyy/mochymusic/widget/WidgetLookRenderer.kt b/app/src/main/kotlin/com/mochyy/mochymusic/widget/WidgetLookRenderer.kt
+index 7a1b098..dff60f5 100644
+--- a/app/src/main/kotlin/com/mochyy/mochymusic/widget/WidgetLookRenderer.kt
++++ b/app/src/main/kotlin/com/mochyy/mochymusic/widget/WidgetLookRenderer.kt
+@@ -58,61 +58,67 @@ class WidgetLookRenderer {
+             }
+             WidgetLookStyle.COLOR -> {
+                 val accent = if (config.useCoverColor) cover?.let { accentOfPreview(it) } else null
+-                paint.color = colorBackground(config, accent)
++                if (accent != null) {
++                    paint.color = applyLightness(accent, config.lightness - 50)
++                } else {
++                    paint.shader = LinearGradient(
++                        0f, 0f, 0f, height.toFloat(),
++                        applyLightness(preset.top.toInt(), config.lightness - 50),
++                        applyLightness(preset.bottom.toInt(), config.lightness - 50),
++                        Shader.TileMode.CLAMP,
++                    )
++                }
+                 canvas.drawRoundRect(rect, corner, corner, paint)
+             }
+         }
+     }
+ 
++    // laid out like the home screen widget: texts and lyric left, cover and controls right, progress below
+     private fun drawContent(canvas: Canvas, width: Int, height: Int, config: WidgetLookConfig, cover: Bitmap?) {
+-        val pad = height * 0.10f
++        val w = width.toFloat()
++        val h = height.toFloat()
++        val fill = Paint(Paint.ANTI_ALIAS_FLAG)
++
++        if (config.card) {
++            fill.color = 0x1FFFFFFF
++            canvas.drawRoundRect(w * 0.03f, h * 0.45f, w * 0.66f, h * 0.68f, h * 0.05f, h * 0.05f, fill)
++        }
++        if (config.capsule) {
++            fill.color = 0x1FFFFFFF
++            canvas.drawRoundRect(w * 0.87f, h * 0.10f, w * 0.97f, h * 0.90f, w * 0.05f, w * 0.05f, fill)
++        }
++
++        val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() }
++        text.textSize = h * 0.065f
++        canvas.drawText("Judul Lagu  ·  Nama Artis", w * 0.05f, h * 0.12f, text)
++        canvas.drawText("☆", w * 0.71f, h * 0.12f, text)
++        text.textSize = h * 0.075f
++        canvas.drawText("♪", w * 0.05f, h * 0.53f, text)
++        canvas.drawText("Baris lirik yang sedang diputar", w * 0.05f, h * 0.63f, text)
+ 
+-        // the cover art, when the look shows it
+-        val art = height * 0.62f
+         if (config.cover) {
+-            val artRect = RectF(pad, (height - art) / 2f, pad + art, (height + art) / 2f)
++            val art = h * 0.30f
++            val artRect = RectF(w * 0.69f, h * 0.35f, w * 0.69f + art, h * 0.35f + art)
+             if (cover != null) {
+-                canvas.drawBitmap(
+-                    Bitmap.createScaledBitmap(cover, art.toInt().coerceAtLeast(1), art.toInt().coerceAtLeast(1), true),
+-                    null, artRect, Paint(Paint.FILTER_BITMAP_FLAG),
+-                )
++                canvas.drawBitmap(cover, null, artRect, Paint(Paint.FILTER_BITMAP_FLAG))
+             } else {
+-                val placeholder = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x33FFFFFF }
+-                canvas.drawRoundRect(artRect, art * 0.2f, art * 0.2f, placeholder)
++                fill.color = 0x33FFFFFF
++                canvas.drawRoundRect(artRect, art * 0.12f, art * 0.12f, fill)
+             }
+         }
+ 
+-        // the texts, on the card when the look asks for one
+-        if (config.card) {
+-            val card = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x26FFFFFF }
+-            canvas.drawRoundRect(
+-                pad, height * 0.14f, width - pad, height * 0.60f,
+-                height * 0.08f, height * 0.08f, card,
+-            )
+-        }
+-        val textX = if (config.cover) pad + art + width * 0.05f else pad * 1.6f
+-        val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFFFFFFF.toInt() }
+-        text.textSize = height * 0.13f
+-        canvas.drawText("Judul Lagu", textX, height * 0.36f, text)
+-        text.textSize = height * 0.09f
+-        text.color = 0xB3FFFFFF.toInt()
+-        canvas.drawText("Nama Artis", textX, height * 0.50f, text)
++        text.textSize = h * 0.08f
++        text.textAlign = Paint.Align.CENTER
++        canvas.drawText("⏮", w * 0.92f, h * 0.22f, text)
++        canvas.drawText("▶", w * 0.92f, h * 0.53f, text)
++        canvas.drawText("⏭", w * 0.92f, h * 0.82f, text)
+ 
+-        // the controls: a capsule behind them when the look asks for one
+-        val accent = Paint(Paint.ANTI_ALIAS_FLAG)
+-        accent.color = applyLightness(0xFF7CD4FF.toInt(), config.lightness - 50)
+-        val cy = height * 0.78f
+-        if (config.capsule) {
+-            val capsule = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x1FFFFFFF }
+-            canvas.drawRoundRect(
+-                width * 0.55f, cy - height * 0.14f, width - pad, cy + height * 0.14f,
+-                height * 0.14f, height * 0.14f, capsule,
+-            )
+-        }
+-        canvas.drawCircle(width * 0.88f, cy, height * 0.075f, accent)
+-        accent.alpha = 170
+-        canvas.drawCircle(width * 0.73f, cy, height * 0.065f, accent)
+-        canvas.drawCircle(width * 0.62f, cy, height * 0.065f, accent)
++        fill.color = applyLightness(0xFF7CD4FF.toInt(), config.lightness - 50)
++        canvas.drawRoundRect(w * 0.05f, h * 0.82f, w * 0.66f, h * 0.835f, h * 0.01f, h * 0.01f, fill)
++        text.textAlign = Paint.Align.LEFT
++        text.textSize = h * 0.055f
++        canvas.drawText("00:00", w * 0.05f, h * 0.90f, text)
++        canvas.drawText("03:46", w * 0.58f, h * 0.90f, text)
+     }
+ 
+     // the cover's middle pixel, good enough for a preview's accent
+diff --git a/app/src/main/res/drawable/widget_np_capsule.xml b/app/src/main/res/drawable/widget_np_capsule.xml
+new file mode 100644
+index 0000000..4623d77
+--- /dev/null
++++ b/app/src/main/res/drawable/widget_np_capsule.xml
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
++    <solid android:color="#1FFFFFFF" />
++    <corners android:radius="20dp" />
++</shape>
+diff --git a/app/src/main/res/drawable/widget_np_capsule_light.xml b/app/src/main/res/drawable/widget_np_capsule_light.xml
+new file mode 100644
+index 0000000..e39ce33
+--- /dev/null
++++ b/app/src/main/res/drawable/widget_np_capsule_light.xml
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
++    <solid android:color="#14000000" />
++    <corners android:radius="20dp" />
++</shape>
+diff --git a/app/src/main/res/drawable/widget_np_card.xml b/app/src/main/res/drawable/widget_np_card.xml
+new file mode 100644
+index 0000000..8fa01da
+--- /dev/null
++++ b/app/src/main/res/drawable/widget_np_card.xml
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
++    <solid android:color="#1FFFFFFF" />
++    <corners android:radius="14dp" />
++</shape>
+diff --git a/app/src/main/res/drawable/widget_np_card_light.xml b/app/src/main/res/drawable/widget_np_card_light.xml
+new file mode 100644
+index 0000000..8e892fc
+--- /dev/null
++++ b/app/src/main/res/drawable/widget_np_card_light.xml
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
++    <solid android:color="#14000000" />
++    <corners android:radius="14dp" />
++</shape>
+diff --git a/app/src/main/res/layout/widget_compact_square.xml b/app/src/main/res/layout/widget_compact_square.xml
+index 3f4c6e9..5e02867 100644
+--- a/app/src/main/res/layout/widget_compact_square.xml
++++ b/app/src/main/res/layout/widget_compact_square.xml
+@@ -5,9 +5,22 @@
+     android:layout_width="match_parent"
+     android:layout_height="match_parent"
+     android:background="@drawable/widget_background"
+-    android:padding="12dp"
++    android:clipToOutline="true"
+     android:theme="@style/Theme.Widget.mochy">
+ 
++    <ImageView
++        android:id="@+id/widget_np_backdrop"
++        android:layout_width="match_parent"
++        android:layout_height="match_parent"
++        android:importantForAccessibility="no"
++        android:scaleType="centerCrop" />
++
++<FrameLayout
++    android:id="@+id/widget_np_content"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent"
++    android:padding="12dp">
++
+     <!-- Album Art Container -->
+     <FrameLayout
+         android:layout_width="match_parent"
+@@ -42,3 +55,4 @@
+     </FrameLayout>
+ 
+ </FrameLayout>
++</FrameLayout>
+diff --git a/app/src/main/res/layout/widget_compact_wide.xml b/app/src/main/res/layout/widget_compact_wide.xml
+index 8639d80..2430254 100644
+--- a/app/src/main/res/layout/widget_compact_wide.xml
++++ b/app/src/main/res/layout/widget_compact_wide.xml
+@@ -1,17 +1,30 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <!-- Compact 4x1 Widget - Single row with album art, song info, like and play buttons -->
+-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
++<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+     android:id="@android:id/background"
+     android:layout_width="match_parent"
+     android:layout_height="match_parent"
+-    android:orientation="horizontal"
+     android:background="@drawable/widget_background"
++    android:clipToOutline="true"
++    android:theme="@style/Theme.Widget.mochy">
++
++    <ImageView
++        android:id="@+id/widget_np_backdrop"
++        android:layout_width="match_parent"
++        android:layout_height="match_parent"
++        android:importantForAccessibility="no"
++        android:scaleType="centerCrop" />
++
++<LinearLayout
++    android:id="@+id/widget_np_content"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent"
++    android:orientation="horizontal"
+     android:paddingStart="12dp"
+     android:paddingEnd="12dp"
+     android:paddingTop="8dp"
+     android:paddingBottom="8dp"
+-    android:gravity="center_vertical"
+-    android:theme="@style/Theme.Widget.mochy">
++    android:gravity="center_vertical">
+ 
+     <!-- Album Art - Square -->
+     <ImageView
+@@ -24,6 +37,7 @@
+ 
+     <!-- Song Info -->
+     <LinearLayout
++        android:id="@+id/widget_np_card_area"
+         android:layout_width="0dp"
+         android:layout_height="wrap_content"
+         android:layout_weight="1"
+@@ -55,38 +69,47 @@
+             android:layout_marginTop="2dp" />
+     </LinearLayout>
+ 
+-    <!-- Like Button -->
+-    <FrameLayout
+-        android:layout_width="40dp"
+-        android:layout_height="40dp"
+-        android:layout_marginEnd="8dp"
+-        android:background="@drawable/widget_like_button_bg">
++    <LinearLayout
++        android:id="@+id/widget_np_controls"
++        android:layout_width="wrap_content"
++        android:layout_height="wrap_content"
++        android:gravity="center_vertical"
++        android:orientation="horizontal">
+ 
+-        <ImageButton
+-            android:id="@+id/widget_wide_like_button"
+-            android:layout_width="match_parent"
+-            android:layout_height="match_parent"
+-            android:padding="10dp"
+-            android:scaleType="fitCenter"
+-            android:background="@android:color/transparent"
+-            android:src="@drawable/ic_widget_heart_outline_nav"
+-            android:contentDescription="@string/like" />
+-    </FrameLayout>
++        <!-- Like Button -->
++        <FrameLayout
++            android:layout_width="40dp"
++            android:layout_height="40dp"
++            android:layout_marginEnd="8dp"
++            android:background="@drawable/widget_like_button_bg">
++
++            <ImageButton
++                android:id="@+id/widget_wide_like_button"
++                android:layout_width="match_parent"
++                android:layout_height="match_parent"
++                android:padding="10dp"
++                android:scaleType="fitCenter"
++                android:background="@android:color/transparent"
++                android:src="@drawable/ic_widget_heart_outline_nav"
++                android:contentDescription="@string/like" />
++        </FrameLayout>
+ 
+-    <!-- Play Button -->
+-    <FrameLayout
+-        android:id="@+id/widget_wide_play_container"
+-        android:layout_width="44dp"
+-        android:layout_height="44dp"
+-        android:background="@drawable/widget_play_button_circular">
++        <!-- Play Button -->
++        <FrameLayout
++            android:id="@+id/widget_wide_play_container"
++            android:layout_width="44dp"
++            android:layout_height="44dp"
++            android:background="@drawable/widget_play_button_circular">
+ 
+-        <ImageView
+-            android:id="@+id/widget_wide_play_pause"
+-            android:layout_width="22dp"
+-            android:layout_height="22dp"
+-            android:layout_gravity="center"
+-            android:src="@drawable/ic_widget_play_low"
+-            android:contentDescription="@string/play_pause" />
+-    </FrameLayout>
++            <ImageView
++                android:id="@+id/widget_wide_play_pause"
++                android:layout_width="22dp"
++                android:layout_height="22dp"
++                android:layout_gravity="center"
++                android:src="@drawable/ic_widget_play_low"
++                android:contentDescription="@string/play_pause" />
++        </FrameLayout>
++    </LinearLayout>
+ 
+ </LinearLayout>
++</FrameLayout>
+diff --git a/app/src/main/res/layout/widget_music_player.xml b/app/src/main/res/layout/widget_music_player.xml
+index 04e49f0..4411cc8 100644
+--- a/app/src/main/res/layout/widget_music_player.xml
++++ b/app/src/main/res/layout/widget_music_player.xml
+@@ -1,14 +1,27 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
++<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+     android:id="@android:id/background"
+     android:layout_width="match_parent"
+-    android:layout_height="wrap_content"
+-    android:orientation="horizontal"
++    android:layout_height="match_parent"
+     android:background="@drawable/widget_background"
+-    android:padding="16dp"
+-    android:gravity="center_vertical"
++    android:clipToOutline="true"
+     android:theme="@style/Theme.Widget.mochy">
+ 
++    <ImageView
++        android:id="@+id/widget_np_backdrop"
++        android:layout_width="match_parent"
++        android:layout_height="match_parent"
++        android:importantForAccessibility="no"
++        android:scaleType="centerCrop" />
++
++<LinearLayout
++    android:id="@+id/widget_np_content"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent"
++    android:orientation="horizontal"
++    android:padding="16dp"
++    android:gravity="center_vertical">
++
+     <!-- Album Art Section (Left) -->
+     <ImageView
+         android:id="@+id/widget_album_art"
+@@ -28,6 +41,7 @@
+ 
+         <!-- Top Row: Song Info -->
+         <LinearLayout
++            android:id="@+id/widget_np_card_area"
+             android:layout_width="match_parent"
+             android:layout_height="wrap_content"
+             android:orientation="vertical"
+@@ -58,6 +72,7 @@
+ 
+         <!-- Middle Row: Interactive Elements -->
+         <LinearLayout
++            android:id="@+id/widget_np_controls"
+             android:layout_width="match_parent"
+             android:layout_height="wrap_content"
+             android:orientation="horizontal"
+@@ -124,3 +139,4 @@
+     </LinearLayout>
+ 
+ </LinearLayout>
++</FrameLayout>
+diff --git a/app/src/main/res/layout/widget_np_2x2.xml b/app/src/main/res/layout/widget_np_2x2.xml
+index 3a4b3fc..8ea173d 100644
+--- a/app/src/main/res/layout/widget_np_2x2.xml
++++ b/app/src/main/res/layout/widget_np_2x2.xml
+@@ -18,6 +18,7 @@
+     <LinearLayout
+         android:layout_width="match_parent"
+         android:layout_height="match_parent"
++        android:id="@+id/widget_np_content"
+         android:background="@drawable/widget_np_overlay"
+         android:gravity="bottom"
+         android:orientation="vertical"
+@@ -99,6 +100,7 @@
+         </ViewFlipper>
+ 
+         <LinearLayout
++            android:id="@+id/widget_np_controls"
+             android:layout_width="match_parent"
+             android:layout_height="38dp"
+             android:gravity="center_vertical"
+diff --git a/app/src/main/res/layout/widget_np_4x1.xml b/app/src/main/res/layout/widget_np_4x1.xml
+index 987f2bf..8a57c4f 100644
+--- a/app/src/main/res/layout/widget_np_4x1.xml
++++ b/app/src/main/res/layout/widget_np_4x1.xml
+@@ -1,10 +1,23 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <!-- Now playing 4x1: a slim pill, round artwork on the left, "title - artist" over a row of five controls -->
+-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
++<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+     android:id="@android:id/background"
+     android:layout_width="match_parent"
+     android:layout_height="match_parent"
+     android:background="@drawable/widget_np_pill"
++    android:clipToOutline="true">
++
++    <ImageView
++        android:id="@+id/widget_np_backdrop"
++        android:layout_width="match_parent"
++        android:layout_height="match_parent"
++        android:importantForAccessibility="no"
++        android:scaleType="centerCrop" />
++
++<LinearLayout
++    android:id="@+id/widget_np_content"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent"
+     android:gravity="center_vertical"
+     android:orientation="horizontal"
+     android:paddingStart="6dp"
+@@ -38,6 +51,7 @@
+             android:textSize="13sp" />
+ 
+         <LinearLayout
++            android:id="@+id/widget_np_controls"
+             android:layout_width="match_parent"
+             android:layout_height="32dp"
+             android:layout_marginTop="2dp"
+@@ -101,3 +115,4 @@
+         </LinearLayout>
+     </LinearLayout>
+ </LinearLayout>
++</FrameLayout>
+diff --git a/app/src/main/res/layout/widget_np_4x2.xml b/app/src/main/res/layout/widget_np_4x2.xml
+index 000cc03..009cd25 100644
+--- a/app/src/main/res/layout/widget_np_4x2.xml
++++ b/app/src/main/res/layout/widget_np_4x2.xml
+@@ -18,6 +18,7 @@
+     <LinearLayout
+         android:layout_width="match_parent"
+         android:layout_height="match_parent"
++        android:id="@+id/widget_np_content"
+         android:background="@drawable/widget_np_overlay"
+         android:gravity="center_vertical"
+         android:orientation="horizontal"
+@@ -163,6 +164,7 @@
+             android:src="@drawable/widget_np_art_placeholder" />
+ 
+         <LinearLayout
++            android:id="@+id/widget_np_controls"
+             android:layout_width="40dp"
+             android:layout_height="match_parent"
+             android:layout_marginStart="4dp"
+diff --git a/app/src/main/res/layout/widget_turntable.xml b/app/src/main/res/layout/widget_turntable.xml
+index e12309f..b06a8db 100644
+--- a/app/src/main/res/layout/widget_turntable.xml
++++ b/app/src/main/res/layout/widget_turntable.xml
+@@ -4,9 +4,23 @@
+     android:id="@android:id/background"
+     android:layout_width="match_parent"
+     android:layout_height="match_parent"
+-    android:padding="4dp"
++    android:background="@drawable/widget_np_gradient"
++    android:clipToOutline="true"
+     android:theme="@style/Theme.Widget.mochy">
+ 
++    <ImageView
++        android:id="@+id/widget_np_backdrop"
++        android:layout_width="match_parent"
++        android:layout_height="match_parent"
++        android:importantForAccessibility="no"
++        android:scaleType="centerCrop" />
++
++<FrameLayout
++    android:id="@+id/widget_np_content"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent"
++    android:padding="4dp">
++
+     <!-- Album Art - circular bitmap set programmatically -->
+     <ImageView
+         android:id="@+id/widget_turntable_album_art"
+@@ -72,3 +86,4 @@
+     </FrameLayout>
+ 
+ </FrameLayout>
++</FrameLayout>
+diff --git a/app/src/test/kotlin/com/mochyy/mochymusic/widget/WidgetLookTest.kt b/app/src/test/kotlin/com/mochyy/mochymusic/widget/WidgetLookTest.kt
+index b039a43..27703bd 100644
+--- a/app/src/test/kotlin/com/mochyy/mochymusic/widget/WidgetLookTest.kt
++++ b/app/src/test/kotlin/com/mochyy/mochymusic/widget/WidgetLookTest.kt
+@@ -69,9 +69,9 @@ class WidgetLookTest {
+     @Test
+     fun `defaults are stable`() {
+         val defaults = WidgetLookConfig.DEFAULT
+-        assertEquals(WidgetLookStyle.PLAIN, defaults.style)
++        assertEquals(WidgetLookStyle.GLASS, defaults.style)
+         assertEquals(WidgetLookPreset.MALAM, defaults.preset)
+-        assertTrue(defaults.capsule && defaults.card && defaults.cover)
++        assertTrue(!defaults.capsule && !defaults.card && defaults.cover)
+         assertEquals(50, defaults.lightness)
+         // and the lightness maths agrees with the default, so the default draws untouched
+         assertEquals(0xFF404040.toInt(), applyLightness(0xFF404040.toInt(), defaults.lightness - 50))
