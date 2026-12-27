@@ -154,12 +154,31 @@ fun PlayerProgressSlider(
         com.mochyy.mochymusic.constants.SeekBarStyleKey,
         com.mochyy.mochymusic.ui.component.SeekBarStyle.DEFAULT,
     )
+    // F6: chorus ("reff") markers for the expressive wave, written by the lyrics pipeline
+    val (reffMarkersRaw) = com.mochyy.mochymusic.utils.rememberPreference(
+        com.mochyy.mochymusic.constants.ReffMarkersKey,
+        "",
+    )
+    val reffRatios by remember(reffMarkersRaw) {
+        derivedStateOf {
+            com.mochyy.mochymusic.ui.component.parseReffSegments(reffMarkersRaw)
+                .map { com.mochyy.mochymusic.ui.component.reffRatio(it.first, progress.value.duration)..com.mochyy.mochymusic.ui.component.reffRatio(it.last, progress.value.duration) }
+        }
+    }
 
     // the material 3 bars follow the artwork palette while the plain and default bars stay white so they keep working over any cover
     val artworkColor = com.mochyy.mochymusic.LocalArtworkColor.current
     val isM3Bar = seekBarStyle == com.mochyy.mochymusic.ui.component.SeekBarStyle.M3_EXPRESSIVE ||
-        seekBarStyle == com.mochyy.mochymusic.ui.component.SeekBarStyle.M3_EXPRESSIVE_LINE
-    val barActiveColor = if (isM3Bar) {
+        seekBarStyle == com.mochyy.mochymusic.ui.component.SeekBarStyle.M3_EXPRESSIVE_LINE ||
+        seekBarStyle == com.mochyy.mochymusic.ui.component.SeekBarStyle.EXPRESSIVE_WAVE
+    // F6: lets the default seek bar take the cover colour; other styles ignore the setting
+    val (barFollowsSong) = com.mochyy.mochymusic.utils.rememberPreference(
+        com.mochyy.mochymusic.constants.PlayerBottomBarArtworkColorKey,
+        false,
+    )
+    val barActiveColor = if (
+        isM3Bar || (barFollowsSong && seekBarStyle == com.mochyy.mochymusic.ui.component.SeekBarStyle.DEFAULT)
+    ) {
         com.mochyy.mochymusic.ui.theme.ArtworkPalette.from(artworkColor).accent
     } else {
         Color.White
@@ -242,6 +261,7 @@ fun PlayerProgressSlider(
                     loading = showBuffering,
                     clockRunning = active,
                     expandProvider = { expand.value },
+                    reffRatios = reffRatios,
                 )
             },
             modifier = Modifier

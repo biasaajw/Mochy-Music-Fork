@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="w_section_title">Tampilan Widget</string>
+    <string name="w_preview">Pratinjau</string>
+    <string name="w_style">Gaya</string>
+    <string name="w_style_plain">Polos</string>
+    <string name="w_style_glass">Kaca</string>
+    <string name="w_style_color">Warna</string>
+    <string name="w_plain_black">Hitam pekat</string>
+    <string name="w_plain_auto">Otomatis</string>
+    <string name="w_glass_blur">Buram</string>
+    <string name="w_glass_clear">Bening</string>
+    <string name="w_color_cover">Dari sampul</string>
+    <string name="w_color_gradient">Gradasi</string>
+    <string name="w_presets">Preset</string>
+    <string name="w_preset_malam">Malam</string>
+    <string name="w_preset_siang">Siang</string>
+    <string name="w_preset_embun">Embun</string>
+    <string name="w_preset_kristal">Kristal</string>
+    <string name="w_preset_senja">Senja</string>
+    <string name="w_advanced">Lanjutan</string>
+    <string name="w_lightness">Kecerahan</string>
+    <string name="w_capsule">Bentuk kapsul</string>
+    <string name="w_card">Kartu</string>
+    <string name="w_cover">Sampul</string>
+</resources>
