@@ -4,8 +4,22 @@
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:padding="4dp"
+    android:background="@drawable/widget_np_gradient"
+    android:clipToOutline="true"
     android:theme="@style/Theme.Widget.mochy">
+
+    <ImageView
+        android:id="@+id/widget_np_backdrop"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop" />
+
+<FrameLayout
+    android:id="@+id/widget_np_content"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:padding="4dp">
 
     <!-- Album Art - circular bitmap set programmatically -->
     <ImageView
@@ -71,4 +85,5 @@
             android:contentDescription="@string/play_pause" />
     </FrameLayout>
 
+</FrameLayout>
 </FrameLayout>
