@@ -165,6 +165,27 @@ fun StudioSheets(
                         }
                     }
                 }
+                // F6: cover colour for the default seek bar, shown only while that bar is selected
+                val (selectedSeekBar) = com.mochyy.mochymusic.utils.rememberEnumPreference(
+                    com.mochyy.mochymusic.constants.SeekBarStyleKey,
+                    com.mochyy.mochymusic.ui.component.SeekBarStyle.DEFAULT,
+                )
+                if (selectedSeekBar == com.mochyy.mochymusic.ui.component.SeekBarStyle.DEFAULT) {
+                    val (barArtworkColor, onBarArtworkColor) = rememberPreference(
+                        com.mochyy.mochymusic.constants.PlayerBottomBarArtworkColorKey,
+                        false,
+                    )
+                    OptionRow(
+                        selected = barArtworkColor,
+                        onClick = { onBarArtworkColor(!barArtworkColor) },
+                        caption = stringResource(R.string.pc_bar_color_song_desc),
+                    ) {
+                        TwoLines(
+                            stringResource(R.string.pc_bar_color_song),
+                            stringResource(R.string.pc_bar_color_song_desc),
+                        )
+                    }
+                }
             }
 
             StudioSheet.END_TIME -> {
