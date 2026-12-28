@@ -1,17 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Compact 4x1 Widget - Single row with album art, song info, like and play buttons -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/background"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="horizontal"
     android:background="@drawable/widget_background"
+    android:clipToOutline="true"
+    android:theme="@style/Theme.Widget.mochy">
+
+    <ImageView
+        android:id="@+id/widget_np_backdrop"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop" />
+
+<LinearLayout
+    android:id="@+id/widget_np_content"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="horizontal"
     android:paddingStart="12dp"
     android:paddingEnd="12dp"
     android:paddingTop="8dp"
     android:paddingBottom="8dp"
-    android:gravity="center_vertical"
-    android:theme="@style/Theme.Widget.mochy">
+    android:gravity="center_vertical">
 
     <!-- Album Art - Square -->
     <ImageView
@@ -24,6 +37,7 @@
 
     <!-- Song Info -->
     <LinearLayout
+        android:id="@+id/widget_np_card_area"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
@@ -55,38 +69,47 @@
             android:layout_marginTop="2dp" />
     </LinearLayout>
 
-    <!-- Like Button -->
-    <FrameLayout
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:layout_marginEnd="8dp"
-        android:background="@drawable/widget_like_button_bg">
+    <LinearLayout
+        android:id="@+id/widget_np_controls"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
-        <ImageButton
-            android:id="@+id/widget_wide_like_button"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:padding="10dp"
-            android:scaleType="fitCenter"
-            android:background="@android:color/transparent"
-            android:src="@drawable/ic_widget_heart_outline_nav"
-            android:contentDescription="@string/like" />
-    </FrameLayout>
+        <!-- Like Button -->
+        <FrameLayout
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/widget_like_button_bg">
 
-    <!-- Play Button -->
-    <FrameLayout
-        android:id="@+id/widget_wide_play_container"
-        android:layout_width="44dp"
-        android:layout_height="44dp"
-        android:background="@drawable/widget_play_button_circular">
+            <ImageButton
+                android:id="@+id/widget_wide_like_button"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:padding="10dp"
+                android:scaleType="fitCenter"
+                android:background="@android:color/transparent"
+                android:src="@drawable/ic_widget_heart_outline_nav"
+                android:contentDescription="@string/like" />
+        </FrameLayout>
 
-        <ImageView
-            android:id="@+id/widget_wide_play_pause"
-            android:layout_width="22dp"
-            android:layout_height="22dp"
-            android:layout_gravity="center"
-            android:src="@drawable/ic_widget_play_low"
-            android:contentDescription="@string/play_pause" />
-    </FrameLayout>
+        <!-- Play Button -->
+        <FrameLayout
+            android:id="@+id/widget_wide_play_container"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="@drawable/widget_play_button_circular">
+
+            <ImageView
+                android:id="@+id/widget_wide_play_pause"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_widget_play_low"
+                android:contentDescription="@string/play_pause" />
+        </FrameLayout>
+    </LinearLayout>
 
 </LinearLayout>
+</FrameLayout>

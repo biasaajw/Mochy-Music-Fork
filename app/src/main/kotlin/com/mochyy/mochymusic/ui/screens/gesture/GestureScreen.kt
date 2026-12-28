@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.mochyy.mochymusic.LocalPlayerAwareWindowInsets
+import com.mochyy.mochymusic.ui.screens.settings.appearance.WidgetLookSection
 import com.mochyy.mochymusic.LocalPlayerConnection
 import com.mochyy.mochymusic.R
 import com.mochyy.mochymusic.constants.HomeStyle
@@ -139,6 +140,7 @@ fun GestureScreen(navController: NavController) = CustomisationScreen(navControl
 // the customize page's parts in order, with what a search or a settings result can find each one by
 private enum class CustomiseSection(@StringRes val titleRes: Int, val keys: List<String>, val words: String) {
     LOOKS(R.string.customise_theme_colors, listOf("Looks", "Latar & panel", "Warna & tema", "Theme & colors", "Preset & looks", "Performa", "Editorial dan advance"), "looks latar panel warna tema theme colors background wallpaper gradient dim opacity transparency panel opacity preset performa performance editorial advance palette accent kontras otomatis readability gaya bilah bawah bottom bar"),
+    WIDGET(R.string.w_section_title, listOf("Widget"), "widget tampilan layar utama home screen lirik lyrics preview pratinjau kecerahan brightness sampul cover gaya preset"),
     ICONS(R.string.customise_icons, listOf("Icons", "App icon"), "icon icons app launcher home screen mochy outline anime material you white black dark transparent"),
     FONT(R.string.customise_font, listOf(FontHighlightKey), "font typeface ttf otf import system heading subheading global bold italic light customizer 폰트 글꼴"),
     ROUNDING(R.string.customise_cover_rounding, listOf("Cover rounding"), "cover rounding corner radius square rounded art"),
@@ -297,6 +299,8 @@ private fun CustomiseSectionContent(section: CustomiseSection, fontSectionState:
     val pagerBleed = if (bleedPager) Modifier.bleedHorizontally(CustomisePageMargin) else Modifier
     when (section) {
         CustomiseSection.LOOKS -> StudioLooksSection(studio, studioValues) { navController.navigate(WallpaperEditorRoute) }
+        // F7: a section of its own, so it stays put whatever the groups above it do
+        CustomiseSection.WIDGET -> WidgetLookSection()
         CustomiseSection.ICONS -> IconsSection()
         CustomiseSection.FONT -> Column {
             FontSection(fontSectionState)

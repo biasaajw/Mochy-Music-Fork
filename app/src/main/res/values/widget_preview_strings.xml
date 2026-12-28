@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="w_background_brightness">Background brightness</string>
+    <string name="w_brightness_reset">Reset</string>
+    <string name="w_brightness_dark">Dark</string>
+    <string name="w_brightness_normal">Normal</string>
+    <string name="w_brightness_light">Light</string>
+    <string name="w_nothing_playing">Nothing playing</string>
+    <string name="w_kind_np_4x2">Lyrics 4x2</string>
+    <string name="w_kind_np_2x2">Lyrics 2x2</string>
+    <string name="w_kind_np_4x1">Bar 4x1</string>
+    <string name="w_kind_classic_large">Classic large</string>
+    <string name="w_kind_classic_wide">Classic wide</string>
+    <string name="w_kind_classic_square">Classic square</string>
+    <string name="w_kind_turntable">Turntable</string>
+    <string name="w_card_subtitle">Preview, style, brightness, and widget content.</string>
+    <string name="w_group_look">Style and presets</string>
+    <string name="w_group_content">Widget content</string>
+    <string name="w_show_lyric">Lyrics</string>
+    <string name="w_show_lyric_desc">Lyrics 4x2 and 2x2 widgets</string>
+    <string name="w_show_next">Next lyric line</string>
+    <string name="w_show_next_desc">Lyrics 4x2 and 2x2 widgets</string>
+    <string name="w_show_progress">Progress and time</string>
+    <string name="w_show_progress_desc">Lyrics 4x2 and classic large</string>
+    <string name="w_show_like">Like button</string>
+    <string name="w_show_like_desc">Lyrics 4x2, bar 4x1, classic large and wide</string>
+    <string name="w_cover_desc">Lyrics 4x2, bar 4x1, classic large and wide</string>
+    <string name="w_text_size">Text size</string>
+    <string name="w_text_small">Small</string>
+    <string name="w_text_large">Large</string>
+</resources>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- F3 game tebak lagu -->
+    <string name="game_title">Guess the Song</string>
+    <string name="game_guess">Guess the song</string>
+    <string name="game_round">Round %1$d/%2$d</string>
+    <string name="game_score">Score: %1$d</string>
+    <string name="game_streak">x%1$d streak! (%2$d correct)</string>
+    <string name="game_correct">Correct!</string>
+    <string name="game_wrong">Wrong</string>
+    <string name="game_result_points">%1$d points</string>
+    <string name="game_result_correct">%1$d of %2$d correct</string>
+    <string name="game_new_record">New record!</string>
+    <string name="game_best">Best: %1$d points</string>
+    <string name="game_share">Share poster</string>
+    <string name="game_again">Play again</string>
+    <string name="game_error">Something went wrong. Try again later.</string>
+    <string name="game_retry">Retry</string>
+    <string name="game_share_failed">Could not share poster</string>
+    <string name="game_timer">Time: %1$ds</string>
+    <string name="game_loading_audio">Loading audio…</string>
+    <string name="game_need_songs">Need at least 4 songs in your library to play</string>
+</resources>
