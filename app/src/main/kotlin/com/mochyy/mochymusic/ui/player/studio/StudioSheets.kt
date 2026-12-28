@@ -151,6 +151,19 @@ fun StudioSheets(
                             )
                         }
                     }
+                    if (style == SeekBarStyle.DEFAULT && seekBarStyle == SeekBarStyle.DEFAULT) {
+                        // F6: cover colour for the default bar, right under its own option
+                        val (barArtworkColor, onBarArtworkColor) = rememberPreference(
+                            com.mochyy.mochymusic.constants.PlayerBottomBarArtworkColorKey,
+                            false,
+                        )
+                        OptionRow(selected = barArtworkColor, onClick = { onBarArtworkColor(!barArtworkColor) }) {
+                            TwoLines(
+                                stringResource(R.string.pc_bar_color_song),
+                                stringResource(R.string.pc_bar_color_song_desc),
+                            )
+                        }
+                    }
                 }
             }
 

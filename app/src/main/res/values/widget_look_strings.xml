@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- F7 widget look -->
+    <string name="w_section_title">Widget</string>
+    <string name="w_preview">Live preview</string>
+    <string name="w_style">Style</string>
+    <string name="w_style_plain">Plain</string>
+    <string name="w_style_glass">Glass</string>
+    <string name="w_style_color">Color</string>
+    <string name="w_plain_black">Black</string>
+    <string name="w_plain_auto">Auto</string>
+    <string name="w_glass_blur">Blurred</string>
+    <string name="w_glass_clear">Clear</string>
+    <string name="w_color_cover">Cover</string>
+    <string name="w_color_gradient">Gradient</string>
+    <string name="w_presets">Ready presets</string>
+    <string name="w_preset_malam">Night</string>
+    <string name="w_preset_siang">Day</string>
+    <string name="w_preset_embun">Dew</string>
+    <string name="w_preset_kristal">Crystal</string>
+    <string name="w_preset_senja">Dusk</string>
+    <string name="w_advanced">Advanced</string>
+    <string name="w_lightness">Color &amp; light</string>
+    <string name="w_capsule">Capsule</string>
+    <string name="w_card">Card</string>
+    <string name="w_cover">Cover</string>
+</resources>

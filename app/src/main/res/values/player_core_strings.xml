@@ -9,6 +9,10 @@
     <string name="pc_seek_m3_expressive_1">Material 3 Expressive 1</string>
     <string name="pc_seek_m3_expressive_2">Material 3 Expressive slider 2</string>
     <string name="pc_seek_plain">Plain</string>
+    <string name="pc_seek_expressive_wave">Expressive wave</string>
+    <string name="pc_seek_expressive_wave_desc">Fluid harmonic wave, with chorus markers</string>
+    <string name="pc_bar_color_song">Cover color on seek bar</string>
+    <string name="pc_bar_color_song_desc">The played part uses the song\'s cover color. When off, it is white</string>
     <string name="pc_creating">Creating…</string>
     <string name="pc_create_playlist">Create playlist</string>
     <string name="pc_playlist_created">Successfully created the playlist</string>
