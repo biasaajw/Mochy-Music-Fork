@@ -912,6 +912,13 @@ fun ProfileScreen(navController: NavController) {
                                 )
                             },
                         )
+                        Spacer(Modifier.height(12.dp))
+                        // F3: the guess-the-song game, right beside the module store on the Mochy page
+                        MascotBannerCard(
+                            mascotRes = R.drawable.stats,
+                            title = stringResource(R.string.game_title),
+                            onClick = { navController.navigate("game_tebak_lagu") },
+                        )
 
                         Spacer(Modifier.height(26.dp))
                         SectionHeading(stringResource(R.string.profile_section_mochy_stuff))

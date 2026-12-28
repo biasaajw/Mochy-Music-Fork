@@ -481,6 +481,10 @@ fun NavGraphBuilder.navigationBuilder(
         com.mochyy.mochymusic.ui.screens.recap.StatsScreen(navController = navController)
     }
 
+    composable("game_tebak_lagu") {
+        com.mochyy.mochymusic.ui.screens.game.GameScreen(navController = navController)
+    }
+
     composable("cipher_settings") {
         com.mochyy.mochymusic.ui.screens.settings.CipherSettingsScreen(navController = navController)
     }
