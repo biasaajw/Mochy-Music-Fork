@@ -5,8 +5,21 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_background"
-    android:padding="12dp"
+    android:clipToOutline="true"
     android:theme="@style/Theme.Widget.mochy">
+
+    <ImageView
+        android:id="@+id/widget_np_backdrop"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop" />
+
+<FrameLayout
+    android:id="@+id/widget_np_content"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:padding="12dp">
 
     <!-- Album Art Container -->
     <FrameLayout
@@ -41,4 +54,5 @@
 
     </FrameLayout>
 
+</FrameLayout>
 </FrameLayout>
