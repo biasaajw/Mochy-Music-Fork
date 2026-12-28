@@ -34,6 +34,7 @@ enum class SeekBarStyle(val displayName: String, @StringRes val labelRes: Int) {
     M3_EXPRESSIVE("Material 3 Expressive 1", R.string.pc_seek_m3_expressive_1),
     M3_EXPRESSIVE_LINE("Material 3 Expressive slider 2", R.string.pc_seek_m3_expressive_2),
     PLAIN("plain", R.string.pc_seek_plain),
+    EXPRESSIVE_WAVE("Expressive wave", R.string.pc_seek_expressive_wave),
 }
 
 private const val WaveSpeedMillis = 1400
@@ -64,6 +65,8 @@ fun SeekBarTrack(
     active: Boolean = false,
     /** The track is still loading: a light sweeps along the bar instead of the wave moving. */
     loading: Boolean = false,
+    /** chorus ("reff") markers as ranges of 0..1 shares of the bar, drawn by the expressive wave */
+    reffRatios: List<ClosedFloatingPointRange<Float>> = emptyList(),
 ) {
     SeekBarTrack(
         style = style,
@@ -74,6 +77,7 @@ fun SeekBarTrack(
         animateWave = animateWave,
         active = active,
         loading = loading,
+        reffRatios = reffRatios,
     )
 }
 
@@ -91,8 +95,20 @@ fun SeekBarTrack(
     clockRunning: Boolean = true,
     // how far the bar has opened under the finger, 0 to 1; without it the bar springs open on its own while active
     expandProvider: (() -> Float)? = null,
+    // chorus ("reff") markers as ranges of 0..1 shares of the bar, drawn by the expressive wave
+    reffRatios: List<ClosedFloatingPointRange<Float>> = emptyList(),
 ) {
-    val wavy = style == SeekBarStyle.M3_EXPRESSIVE || style == SeekBarStyle.M3_EXPRESSIVE_LINE
+    val wavy = style == SeekBarStyle.M3_EXPRESSIVE || style == SeekBarStyle.M3_EXPRESSIVE_LINE ||
+        style == SeekBarStyle.EXPRESSIVE_WAVE
+    // F6: 1 while playing, 0 once paused; the expressive wave turns this into a left to right sweep
+    val playSweep = animateFloatAsState(
+        targetValue = if (animateWave) 1f else 0f,
+        animationSpec = androidx.compose.animation.core.tween(
+            durationMillis = 900,
+            easing = androidx.compose.animation.core.LinearEasing,
+        ),
+        label = "expressiveWaveSweep",
+    )
     val ownExpand = animateFloatAsState(
         targetValue = if (active) 1f else 0f,
         animationSpec = SeekBarExpandSpring,
@@ -135,6 +151,7 @@ fun SeekBarTrack(
         SeekBarStyle.DEFAULT -> 16.dp
         SeekBarStyle.M3_EXPRESSIVE, SeekBarStyle.M3_EXPRESSIVE_LINE -> 20.dp
         SeekBarStyle.PLAIN -> 16.dp
+        SeekBarStyle.EXPRESSIVE_WAVE -> 28.dp
     }
 
     Canvas(
@@ -173,6 +190,18 @@ fun SeekBarTrack(
                 activeColor = activeColor,
                 inactiveColor = inactiveColor,
                 thumb = ThumbShape.LINE,
+            )
+            SeekBarStyle.EXPRESSIVE_WAVE -> drawExpressiveWaveTrack(
+                path = wavePath,
+                fraction = f,
+                open = open,
+                clockMillis = clockMs.longValue,
+                settle = 1f - loadingAlpha.coerceIn(0f, 1f),
+                sweep = playSweep.value,
+                playing = animateWave,
+                activeColor = activeColor,
+                inactiveColor = inactiveColor,
+                reffRatios = reffRatios,
             )
         }
         if (loadingAlpha > 0.005f) {
@@ -265,6 +294,116 @@ private fun DrawScope.drawPlainTrack(fraction: Float, open: Float, activeColor: 
         cap = StrokeCap.Round,
     )
     drawCircle(color = activeColor, radius = thumbRadius, center = Offset(x, y))
+}
+
+// F6 "ekspresif wave": three filled layers in shades of the cover colour, rippling on both sides
+// of the track and flowing toward the thumb. a chorus is a slightly lighter stretch of the same width, flat until the
+// thumb passes it and waving after. pause and play
+// settle and wake the waves from left to right.
+private fun DrawScope.drawExpressiveWaveTrack(
+    path: Path,
+    fraction: Float,
+    open: Float,
+    clockMillis: Long,
+    settle: Float,
+    sweep: Float,
+    playing: Boolean,
+    activeColor: Color,
+    inactiveColor: Color,
+    reffRatios: List<ClosedFloatingPointRange<Float>>,
+) {
+    val y = size.height / 2f
+    val dp = 1.dp.toPx()
+    val track = 5f * dp
+    val x = size.width * fraction.coerceIn(0f, 1f)
+    val scale = (settle * (1f - open)).coerceIn(0f, 1f)
+    val loop = (clockMillis % WaveLoopMillis) / WaveLoopMillis.toFloat()
+
+    fun shade(target: Color, amount: Float) =
+        androidx.compose.ui.graphics.lerp(activeColor, target, amount)
+    val layers = arrayOf(
+        shade(Color.Black, 0.35f).copy(alpha = 0.60f),
+        shade(Color.White, 0.35f).copy(alpha = 0.60f),
+        activeColor,
+    )
+    val reffLayers = Array(layers.size) { i ->
+        androidx.compose.ui.graphics.lerp(layers[i], Color.White, 0.3f).copy(alpha = layers[i].alpha)
+    }
+
+    // one closed blob between from and to: along the top edge, then back along the bottom edge
+    fun buildWave(layer: Int, from: Float, to: Float) {
+        fun edge(px: Float, bottom: Boolean): Float {
+            val rise = expressiveWaveHeight(px / dp, loop, layer, bottom) *
+                expressiveWaveTaper((px - from) / dp, (to - from) / dp) *
+                WavePeaksDp[layer] * dp * scale *
+                expressiveWaveSweep(px / dp, x / dp, sweep, playing)
+            val half = track / 2f
+            return if (bottom) y + half + rise * WaveBottomShare else y - half - rise
+        }
+        path.reset()
+        path.moveTo(from, edge(from, false))
+        var px = from
+        while (px < to) {
+            path.lineTo(px, edge(px, false))
+            px += 2f * dp
+        }
+        path.lineTo(to, edge(to, false))
+        px = to
+        while (px > from) {
+            path.lineTo(px, edge(px, true))
+            px -= 2f * dp
+        }
+        path.lineTo(from, edge(from, true))
+        path.close()
+    }
+
+    fun flatLine(color: Color, from: Float, to: Float, width: Float) {
+        if (to - from <= width) return
+        drawLine(
+            color = color,
+            start = Offset(from + width / 2f, y),
+            end = Offset(to - width / 2f, y),
+            strokeWidth = width,
+            cap = StrokeCap.Round,
+        )
+    }
+
+    flatLine(inactiveColor, 0f, size.width, track)
+
+    // chorus still ahead: same width as the bar, only a little lighter
+    reffRatios.forEach { r ->
+        flatLine(
+            Color.White.copy(alpha = 0.22f),
+            maxOf(size.width * r.start, x),
+            size.width * r.endInclusive,
+            track,
+        )
+    }
+
+    if (x > track) {
+        // rounded start; the waves below cover the rest of it
+        flatLine(activeColor, 0f, x, track)
+        for (layer in 0..2) {
+            buildWave(layer, track / 2f, x)
+            drawPath(path = path, color = layers[layer])
+            // the same wave again in the whiter shade, clipped to each chorus already passed
+            reffRatios.forEach { r ->
+                val canvas = drawContext.canvas
+                canvas.save()
+                canvas.clipRect(size.width * r.start, 0f, size.width * r.endInclusive, size.height)
+                drawPath(path = path, color = reffLayers[layer])
+                canvas.restore()
+            }
+        }
+    }
+
+    // thumb: soft glow, cover colour, thin white ring; a touch larger while held
+    val radius = (6.25f + 0.75f * open) * dp
+    val center = Offset(x, y)
+    drawCircle(color = activeColor.copy(alpha = 0.10f), radius = radius + (3f + 4f * open) * dp, center = center)
+    drawCircle(color = activeColor.copy(alpha = 0.18f), radius = radius + (1.5f + 2f * open) * dp, center = center)
+    drawCircle(color = activeColor, radius = radius, center = center)
+    drawCircle(color = Color.White, radius = radius - 0.5f * dp, center = center, style = Stroke(width = dp))
 }
 
 // material 3's expressive slider, the played part ripples, the rest stays flat and the thumb sits on the boundary between them
